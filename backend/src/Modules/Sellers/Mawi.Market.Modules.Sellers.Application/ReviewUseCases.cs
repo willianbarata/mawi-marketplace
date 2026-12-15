@@ -54,7 +54,11 @@ internal sealed class GetSellerForReviewHandler(ISellerRepository sellers) : IQu
             Map.Address(s.Address),
             s.Members.Count,
             s.Licenses.OrderBy(l => l.ValidUntil).Select(Map.License).ToList(),
-            s.Decisions.OrderByDescending(d => d.DecidedAt).Select(d => new DecisionDto(d.Decision, d.Reason, d.OperatorId, d.DecidedAt)).ToList());
+            s.Decisions.OrderByDescending(d => d.DecidedAt).Select(d => new DecisionDto(d.Decision, d.Reason, d.OperatorId, d.DecidedAt)).ToList(),
+            Map.PublicFileUrl(s.LogoKey),
+            Map.PublicFileUrl(s.LogoThumbKey),
+            Map.PublicFileUrl(s.CoverKey),
+            Map.PublicFileUrl(s.CoverThumbKey));
     }
 }
 

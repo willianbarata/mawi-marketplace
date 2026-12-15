@@ -44,10 +44,32 @@ export default function Store() {
   }
   if (!data) return null;
   const storeOpen = data.status.state === 'open';
+  const coverSrc = data.coverThumbUrl ?? data.coverUrl;
+  const logoSrc = data.logoThumbUrl ?? data.logoUrl;
 
   return (
     <Screen>
-      <Title>{data.tradeName}</Title>
+      {coverSrc ? (
+        <Image
+          source={{ uri: `${apiUrl}${coverSrc}` }}
+          accessibilityLabel={t('store.branding.coverAlt', { name: data.tradeName })}
+          testID="store-cover"
+          style={{ width: '100%', height: 132, borderRadius: 10, backgroundColor: colors.surface.muted }}
+          resizeMode="cover"
+        />
+      ) : null}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        {logoSrc ? (
+          <Image
+            source={{ uri: `${apiUrl}${logoSrc}` }}
+            accessibilityLabel={t('store.branding.logoAlt', { name: data.tradeName })}
+            testID="store-logo"
+            style={{ width: 52, height: 52, borderRadius: 10, backgroundColor: colors.surface.muted }}
+            resizeMode="cover"
+          />
+        ) : null}
+        <Title>{data.tradeName}</Title>
+      </View>
       <Body muted testID="store-rating">
         {[
           t(k(`storeStatus.${data.status.state}`)),

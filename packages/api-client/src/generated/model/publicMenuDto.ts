@@ -12,4 +12,12 @@ export interface PublicMenuDto {
   tradeName: string;
   status: StoreStatusView;
   sections: PublicSectionDto[];
+  /** @nullable */
+  logoUrl?: string | null;
+  /** @nullable */
+  logoThumbUrl?: string | null;
+  /** @nullable */
+  coverUrl?: string | null;
+  /** @nullable */
+  coverThumbUrl?: string | null;
 }

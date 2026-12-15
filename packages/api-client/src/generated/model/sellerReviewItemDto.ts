@@ -15,4 +15,6 @@ export interface SellerReviewItemDto {
   city: string | null;
   /** @nullable */
   submittedAt: string | null;
+  /** @nullable */
+  logoThumbUrl?: string | null;
 }

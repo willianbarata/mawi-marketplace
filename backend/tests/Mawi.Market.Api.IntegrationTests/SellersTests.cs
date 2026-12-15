@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Mawi.Market.Application.Messaging;
+using Mawi.Market.Modules.Catalog.Application;
 using Mawi.Market.Modules.Identity.Application;
 using Mawi.Market.Modules.Identity.Infrastructure;
 using Mawi.Market.Modules.Sellers.Application;
@@ -324,5 +325,160 @@ public sealed class SellersTests(ApiFactory api)
         var id = sellerId.ToString();
         var rows = await db.OutboxMessages.Where(m => m.Type.Contains("License")).Select(m => new { m.Type, m.Payload }).ToListAsync();
         return rows.Where(r => r.Payload.Contains(id, StringComparison.Ordinal)).Select(r => (r.Type, r.Payload)).ToList();
+    }
+
+    [Fact]
+    public async Task CA_WEB_01_Listagem_publica_de_lojas_filtra_aprovadas_em_cidade_aberta()
+    {
+        var approved = await TestMarket.ApprovedStore(api);
+        var (_, draftId, draftClient) = await NewStore();
+        var draftProfile = (await draftClient.GetFromJsonAsync<SellerProfileDto>("/api/v1/seller/profile"))!;
+
+        var list = (await api.CreateClient().GetFromJsonAsync<List<PublicSellerCardDto>>("/api/v1/public/sellers"))!;
+        list.ShouldContain(s => s.Slug == approved.Slug);
+        list.ShouldNotContain(s => s.Slug == draftProfile.Slug);
+        draftId.ShouldNotBe(Guid.Empty);
+
+        // RN-WEB-03: página pública traz razão social e CNPJ formatado (Decreto 7.962/2013).
+        var detail = (await api.CreateClient().GetFromJsonAsync<PublicSellerDto>($"/api/v1/public/sellers/{approved.Slug}"))!;
+        detail.LegalName.ShouldNotBeNullOrWhiteSpace();
+        detail.Cnpj.ShouldContain("/");
+    }
+
+    [Fact]
+    public async Task CA_SEL3_01_Upload_de_logo_e_capa_salva_miniaturas_publicas_e_audita()
+    {
+        var store = await TestMarket.ApprovedStore(api);
+
+        var logoRes = await store.Owner.PutAsync("/api/v1/seller/logo", FilesTests.Upload(FilesTests.TinyPng(), "logo.png"));
+        logoRes.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var afterLogo = (await logoRes.Content.ReadFromJsonAsync<SellerProfileDto>())!;
+        afterLogo.LogoUrl.ShouldStartWith($"/api/v1/files/public/sellers/{store.SellerId:N}/logo/");
+        afterLogo.LogoThumbUrl.ShouldEndWith("_thumb.jpg");
+
+        var coverRes = await store.Owner.PutAsync("/api/v1/seller/cover", FilesTests.Upload(FilesTests.TinyPng(), "capa.png"));
+        coverRes.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var afterCover = (await coverRes.Content.ReadFromJsonAsync<SellerProfileDto>())!;
+        afterCover.CoverUrl.ShouldStartWith($"/api/v1/files/public/sellers/{store.SellerId:N}/cover/");
+        afterCover.CoverThumbUrl.ShouldEndWith("_thumb.jpg");
+
+        var anon = api.CreateClient();
+        (await anon.GetAsync(afterCover.LogoUrl!)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        var logoThumb = await anon.GetAsync(afterCover.LogoThumbUrl!);
+        logoThumb.StatusCode.ShouldBe(HttpStatusCode.OK);
+        logoThumb.Content.Headers.ContentType!.MediaType.ShouldBe("image/jpeg");
+        (await anon.GetAsync(afterCover.CoverUrl!)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await anon.GetAsync(afterCover.CoverThumbUrl!)).StatusCode.ShouldBe(HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task CA_SEL3_02_Imagem_invalida_ou_grande_demais_e_recusada()
+    {
+        var store = await TestMarket.ApprovedStore(api);
+
+        var fake = await store.Owner.PutAsync("/api/v1/seller/logo", FilesTests.Upload("isto nao e imagem"u8.ToArray(), "logo.png"));
+        fake.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await CodeOf(fake)).ShouldBe("sellers.image_invalid");
+
+        var pdf = await store.Owner.PutAsync("/api/v1/seller/cover", FilesTests.Upload("%PDF-1.4\n%mawi\n"u8.ToArray(), "capa.pdf", "application/pdf"));
+        pdf.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await CodeOf(pdf)).ShouldBe("sellers.image_invalid");
+
+        var tooBig = new byte[(5 * 1024 * 1024) + 64];
+        var oversized = await store.Owner.PutAsync("/api/v1/seller/logo", FilesTests.Upload(tooBig, "enorme.png"));
+        oversized.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await CodeOf(oversized)).ShouldBe("files.too_big");
+
+        var profile = (await store.Owner.GetFromJsonAsync<SellerProfileDto>("/api/v1/seller/profile"))!;
+        profile.LogoUrl.ShouldBeNull();
+        profile.CoverUrl.ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task CA_SEL3_03_Substituir_e_remover_logo_e_capa_apaga_arquivos_antigos()
+    {
+        var store = await TestMarket.ApprovedStore(api);
+        var anon = api.CreateClient();
+
+        var first = (await (await store.Owner.PutAsync("/api/v1/seller/logo", FilesTests.Upload(FilesTests.TinyPng(), "v1.png"))).Content.ReadFromJsonAsync<SellerProfileDto>())!;
+        var second = (await (await store.Owner.PutAsync("/api/v1/seller/logo", FilesTests.Upload(FilesTests.TinyPng(), "v2.png"))).Content.ReadFromJsonAsync<SellerProfileDto>())!;
+        second.LogoUrl.ShouldNotBe(first.LogoUrl);
+        (await anon.GetAsync(first.LogoUrl!)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        (await anon.GetAsync(first.LogoThumbUrl!)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        (await anon.GetAsync(second.LogoUrl!)).StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        var removed = await store.Owner.DeleteAsync("/api/v1/seller/logo");
+        removed.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var afterDelete = (await removed.Content.ReadFromJsonAsync<SellerProfileDto>())!;
+        afterDelete.LogoUrl.ShouldBeNull();
+        afterDelete.LogoThumbUrl.ShouldBeNull();
+        (await anon.GetAsync(second.LogoUrl!)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        (await anon.GetAsync(second.LogoThumbUrl!)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+
+        // Idempotente quando já removido.
+        (await store.Owner.DeleteAsync("/api/v1/seller/logo")).StatusCode.ShouldBe(HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task CA_SEL3_04_Atendente_nao_pode_alterar_logo_nem_capa()
+    {
+        var store = await TestMarket.ApprovedStore(api);
+        var (attendant, _) = await TestMarket.Member(api, store, "attendant");
+
+        var putLogo = await attendant.PutAsync("/api/v1/seller/logo", FilesTests.Upload(FilesTests.TinyPng(), "logo.png"));
+        putLogo.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await CodeOf(putLogo)).ShouldBe("sellers.role_forbidden");
+
+        var deleteCover = await attendant.DeleteAsync("/api/v1/seller/cover");
+        deleteCover.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await CodeOf(deleteCover)).ShouldBe("sellers.role_forbidden");
+
+        // Gerente pode alterar normalmente.
+        var (manager, _) = await TestMarket.Member(api, store, "manager");
+        (await manager.PutAsync("/api/v1/seller/logo", FilesTests.Upload(FilesTests.TinyPng(), "logo.png"))).StatusCode.ShouldBe(HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task CA_SEL3_05_Loja_em_analise_nao_permite_alterar_logo_ou_capa()
+    {
+        var (_, _, client) = await NewStore();
+        (await client.PostAsync("/api/v1/seller/submit", null)).StatusCode.ShouldBe(HttpStatusCode.Accepted);
+
+        var put = await client.PutAsync("/api/v1/seller/logo", FilesTests.Upload(FilesTests.TinyPng(), "logo.png"));
+        put.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        (await CodeOf(put)).ShouldBe("sellers.not_editable");
+
+        var del = await client.DeleteAsync("/api/v1/seller/cover");
+        del.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        (await CodeOf(del)).ShouldBe("sellers.not_editable");
+    }
+
+    [Fact]
+    public async Task CA_SEL3_06_Vitrine_publica_cardapio_e_backoffice_expoem_logo_e_capa()
+    {
+        var store = await TestMarket.ApprovedStore(api);
+        var profile = (await (await store.Owner.PutAsync("/api/v1/seller/logo", FilesTests.Upload(FilesTests.TinyPng(), "logo.png"))).Content.ReadFromJsonAsync<SellerProfileDto>())!;
+        profile = (await (await store.Owner.PutAsync("/api/v1/seller/cover", FilesTests.Upload(FilesTests.TinyPng(), "capa.png"))).Content.ReadFromJsonAsync<SellerProfileDto>())!;
+
+        var anon = api.CreateClient();
+        var cards = (await anon.GetFromJsonAsync<List<PublicSellerCardDto>>("/api/v1/public/sellers"))!;
+        var card = cards.Single(c => c.Slug == store.Slug);
+        card.LogoThumbUrl.ShouldBe(profile.LogoThumbUrl);
+        card.CoverThumbUrl.ShouldBe(profile.CoverThumbUrl);
+
+        var publicSeller = (await anon.GetFromJsonAsync<PublicSellerDto>($"/api/v1/public/sellers/{store.Slug}"))!;
+        publicSeller.LogoUrl.ShouldBe(profile.LogoUrl);
+        publicSeller.CoverUrl.ShouldBe(profile.CoverUrl);
+
+        var menu = (await anon.GetFromJsonAsync<PublicMenuDto>($"/api/v1/public/sellers/{store.Slug}/menu"))!;
+        menu.LogoUrl.ShouldBe(profile.LogoUrl);
+        menu.LogoThumbUrl.ShouldBe(profile.LogoThumbUrl);
+        menu.CoverUrl.ShouldBe(profile.CoverUrl);
+        menu.CoverThumbUrl.ShouldBe(profile.CoverThumbUrl);
+
+        var review = (await Operator().GetFromJsonAsync<SellerReviewDetailDto>($"/api/v1/admin/sellers/{store.SellerId}"))!;
+        review.LogoUrl.ShouldBe(profile.LogoUrl);
+        review.CoverUrl.ShouldBe(profile.CoverUrl);
+        review.Seller.LogoThumbUrl.ShouldBe(profile.LogoThumbUrl);
     }
 }

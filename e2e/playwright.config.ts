@@ -24,6 +24,13 @@ export default defineConfig({
       timeout: 180_000,
     },
     {
+      command: 'pnpm --filter @mawi-market/web dev',
+      cwd: '..',
+      url: 'http://localhost:3100',
+      reuseExistingServer: true,
+      timeout: 180_000,
+    },
+    {
       command: 'pnpm --filter @mawi-market/partner-web dev',
       cwd: '..',
       url: 'http://localhost:3101',

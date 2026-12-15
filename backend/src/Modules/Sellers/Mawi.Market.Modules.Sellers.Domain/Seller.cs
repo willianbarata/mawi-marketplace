@@ -22,6 +22,13 @@ public enum SellerStatus
     Suspended = 5,
 }
 
+/// <summary>Slot de identidade visual da loja (SPEC-SEL-003).</summary>
+public enum StoreImageSlot
+{
+    Logo = 0,
+    Cover = 1,
+}
+
 /// <summary>Dados da empresa na base pública (RN-SEL-05).</summary>
 public sealed record CompanyRecord(string LegalName, string? TradeName, string? Cnae, bool IsActive);
 
@@ -91,6 +98,15 @@ public sealed class Seller : AggregateRoot<SellerId>
 
     /// <summary>Dados de recebimento provisórios (chave Pix) até o PSP do ADR-005. Só o dono altera (RN-SEL-03).</summary>
     public string? PayoutPixKey { get; private set; }
+
+    /// <summary>Chaves públicas de logo e capa da loja no armazenamento (SPEC-SEL-003).</summary>
+    public string? LogoKey { get; private set; }
+
+    public string? LogoThumbKey { get; private set; }
+
+    public string? CoverKey { get; private set; }
+
+    public string? CoverThumbKey { get; private set; }
 
     public SellerStatus Status { get; private set; }
 
@@ -219,6 +235,72 @@ public sealed class Seller : AggregateRoot<SellerId>
         }
 
         return Result.Success();
+    }
+
+    /// <summary>Verifica permissão e situação editável para logo e capa (SPEC-SEL-003 RN-SEL3-01/02).</summary>
+    public Result CanEditBranding(Membership actor)
+    {
+        if (!actor.Role.CanEditStore())
+        {
+            return SellerErrors.RoleForbidden;
+        }
+
+        if (Status is SellerStatus.InReview or SellerStatus.Rejected)
+        {
+            return SellerErrors.NotEditable;
+        }
+
+        return Result.Success();
+    }
+
+    /// <summary>Define logo ou capa da loja, devolvendo as chaves antigas para limpeza (RN-SEL3-04).</summary>
+    public Result<(string? OldKey, string? OldThumbKey)> SetImage(Membership actor, StoreImageSlot slot, string key, string thumbKey)
+    {
+        var check = CanEditBranding(actor);
+        if (check.IsFailure)
+        {
+            return check.Error;
+        }
+
+        if (slot == StoreImageSlot.Logo)
+        {
+            var old = (LogoKey, LogoThumbKey);
+            LogoKey = key;
+            LogoThumbKey = thumbKey;
+            return old;
+        }
+        else
+        {
+            var old = (CoverKey, CoverThumbKey);
+            CoverKey = key;
+            CoverThumbKey = thumbKey;
+            return old;
+        }
+    }
+
+    /// <summary>Remove logo ou capa da loja, devolvendo as chaves antigas para limpeza (RN-SEL3-04).</summary>
+    public Result<(string? OldKey, string? OldThumbKey)> RemoveImage(Membership actor, StoreImageSlot slot)
+    {
+        var check = CanEditBranding(actor);
+        if (check.IsFailure)
+        {
+            return check.Error;
+        }
+
+        if (slot == StoreImageSlot.Logo)
+        {
+            var old = (LogoKey, LogoThumbKey);
+            LogoKey = null;
+            LogoThumbKey = null;
+            return old;
+        }
+        else
+        {
+            var old = (CoverKey, CoverThumbKey);
+            CoverKey = null;
+            CoverThumbKey = null;
+            return old;
+        }
     }
 
     /// <summary>Dados de recebimento: só o dono (RN-SEL-03, CA-SEL-05).</summary>

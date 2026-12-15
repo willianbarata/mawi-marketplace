@@ -19,4 +19,12 @@ export interface SellerReviewDetailDto {
   memberCount: number;
   licenses: LicenseDto[];
   decisions: DecisionDto[];
+  /** @nullable */
+  logoUrl?: string | null;
+  /** @nullable */
+  logoThumbUrl?: string | null;
+  /** @nullable */
+  coverUrl?: string | null;
+  /** @nullable */
+  coverThumbUrl?: string | null;
 }

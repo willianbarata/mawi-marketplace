@@ -82,6 +82,10 @@ internal sealed class SellerConfiguration : IEntityTypeConfiguration<Seller>
         builder.Property(x => x.Slug).HasMaxLength(100).IsRequired();
         builder.Property(x => x.PublicPhone).HasMaxLength(13);
         builder.Property(x => x.PayoutPixKey).HasMaxLength(77);
+        builder.Property(x => x.LogoKey).HasMaxLength(200);
+        builder.Property(x => x.LogoThumbKey).HasMaxLength(200);
+        builder.Property(x => x.CoverKey).HasMaxLength(200);
+        builder.Property(x => x.CoverThumbKey).HasMaxLength(200);
         builder.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
         builder.Property(x => x.Address)
             .HasConversion(a => a == null ? null : AddressJson.Write(a), s => s == null ? null : AddressJson.Read(s), AddressJson.Comparer)

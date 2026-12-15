@@ -6,6 +6,7 @@ using Mawi.Market.Modules.Sellers.Domain;
 using Mawi.Market.SharedKernel.Results;
 using Mawi.Market.SharedKernel.Time;
 using Mawi.Market.SharedKernel.ValueObjects;
+using Microsoft.Extensions.Logging;
 
 namespace Mawi.Market.Modules.Sellers.Application;
 
@@ -274,11 +275,227 @@ internal sealed class GetPublicSellerHandler(ISellerRepository sellers, ICityDir
         return new PublicSellerDto(
             seller.Slug,
             seller.TradeName,
+            seller.LegalName,
+            Map.FormatCnpj(seller.Cnpj),
             seller.PublicPhone is null ? null : Map.FormatPhone(seller.PublicPhone),
             seller.Address?.District,
             seller.Address?.City,
             seller.Address?.State,
             Hours.Status(seller.StatusAt(clock.UtcNow, Hours.Zone)),
-            Hours.ToDto(seller.OpeningHours));
+            Hours.ToDto(seller.OpeningHours),
+            Map.PublicFileUrl(seller.LogoKey),
+            Map.PublicFileUrl(seller.LogoThumbKey),
+            Map.PublicFileUrl(seller.CoverKey),
+            Map.PublicFileUrl(seller.CoverThumbKey));
+    }
+}
+
+/// <summary>Listagem pública de lojas aprovadas em cidades abertas (SPEC-WEB-001 CA-WEB-01, sitemap e home do site).</summary>
+public sealed record ListPublicSellersQuery(string? City, string? State) : IQuery<IReadOnlyList<PublicSellerCardDto>>;
+
+internal sealed class ListPublicSellersHandler(ISellerRepository sellers, ICityDirectory cities, IClock clock)
+    : IQueryHandler<ListPublicSellersQuery, IReadOnlyList<PublicSellerCardDto>>
+{
+    public async Task<Result<IReadOnlyList<PublicSellerCardDto>>> Handle(ListPublicSellersQuery request, CancellationToken cancellationToken)
+    {
+        var approved = await sellers.ListByStatusAsync(SellerStatus.Approved, cancellationToken);
+        var cityFilter = string.IsNullOrWhiteSpace(request.City) ? null : request.City.Trim();
+        var stateFilter = string.IsNullOrWhiteSpace(request.State) ? null : request.State.Trim();
+        var openCityCache = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
+        var now = clock.UtcNow;
+        var result = new List<PublicSellerCardDto>();
+
+        foreach (var seller in approved.OrderBy(s => s.TradeName, StringComparer.OrdinalIgnoreCase))
+        {
+            if (seller.Address is not { } address)
+            {
+                continue;
+            }
+
+            if (cityFilter is not null && !string.Equals(address.City, cityFilter, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            if (stateFilter is not null && !string.Equals(address.State, stateFilter, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            var key = $"{address.City}|{address.State}";
+            if (!openCityCache.TryGetValue(key, out var isOpen))
+            {
+                isOpen = await cities.FindByNameAsync(address.City, address.State, cancellationToken) is { IsOpen: true };
+                openCityCache[key] = isOpen;
+            }
+
+            if (!isOpen)
+            {
+                continue;
+            }
+
+            result.Add(new PublicSellerCardDto(
+                seller.Slug,
+                seller.TradeName,
+                address.District,
+                address.City,
+                address.State,
+                Hours.Status(seller.StatusAt(now, Hours.Zone)),
+                Map.PublicFileUrl(seller.LogoKey),
+                Map.PublicFileUrl(seller.LogoThumbKey),
+                Map.PublicFileUrl(seller.CoverKey),
+                Map.PublicFileUrl(seller.CoverThumbKey)));
+        }
+
+        return result;
+    }
+}
+
+/// <summary>Upload de logo ou capa da loja (SPEC-SEL-003 RN-SEL3-01..07).</summary>
+public sealed record UploadSellerImageCommand(StoreImageSlot Slot, byte[] Bytes) : ICommand<SellerProfileDto>;
+
+internal sealed class UploadSellerImageHandler(
+    ISellerRepository sellers,
+    ISellersUnitOfWork unitOfWork,
+    ISellerContext context,
+    ICurrentUser user,
+    IFileStorage files,
+    IImageProcessor images,
+    IAuditTrail audit,
+    ILogger<UploadSellerImageHandler> logger)
+    : ICommandHandler<UploadSellerImageCommand, SellerProfileDto>
+{
+    public const int LogoThumbSize = 256;
+    public const int CoverThumbSize = 800;
+
+    public async Task<Result<SellerProfileDto>> Handle(UploadSellerImageCommand request, CancellationToken cancellationToken)
+    {
+        var access = await Store.LoadAsync(sellers, context, user, cancellationToken);
+        if (access.IsFailure)
+        {
+            return access.Error;
+        }
+
+        var seller = access.Value.Seller;
+        var member = access.Value.Member;
+        var editable = seller.CanEditBranding(member);
+        if (editable.IsFailure)
+        {
+            return editable.Error;
+        }
+
+        var thumbSize = request.Slot == StoreImageSlot.Logo ? LogoThumbSize : CoverThumbSize;
+        var image = request.Bytes.Length > 0 && request.Bytes.Length <= FileKinds.MaxImageBytes ? images.Process(request.Bytes, thumbSize) : null;
+        if (image is null)
+        {
+            return SellerErrors.ImageInvalid;
+        }
+
+        var id = Guid.CreateVersion7();
+        var slotName = request.Slot == StoreImageSlot.Logo ? "logo" : "cover";
+        var extension = image.ContentType switch { "image/png" => "png", "image/webp" => "webp", _ => "jpg" };
+        var key = $"public/sellers/{seller.Id.Value:N}/{slotName}/{id:N}.{extension}";
+        var thumbKey = $"public/sellers/{seller.Id.Value:N}/{slotName}/{id:N}_thumb.jpg";
+
+        await files.PutAsync(key, new MemoryStream(image.Original), image.ContentType, cancellationToken);
+        await files.PutAsync(thumbKey, new MemoryStream(image.Thumbnail), "image/jpeg", cancellationToken);
+
+        var updated = seller.SetImage(member, request.Slot, key, thumbKey);
+        if (updated.IsFailure)
+        {
+            await SafeDeleteAsync(key, thumbKey, cancellationToken);
+            return updated.Error;
+        }
+
+        var (oldKey, oldThumbKey) = updated.Value;
+        audit.Record(new AuditChange(
+            seller.Id.Value,
+            "seller",
+            seller.Id.Value,
+            $"seller.{slotName}_updated",
+            Changes.One(slotName, oldKey),
+            Changes.One(slotName, key)));
+
+        try
+        {
+            await unitOfWork.SaveChangesAsync(cancellationToken);
+        }
+        catch
+        {
+            await SafeDeleteAsync(key, thumbKey, cancellationToken);
+            throw;
+        }
+
+        await SafeDeleteAsync(oldKey, oldThumbKey, cancellationToken);
+        logger.LogInformation("Identidade visual atualizada: loja {SellerId}, slot {Slot}, {Width}x{Height}, {Bytes} bytes", seller.Id.Value, slotName, image.Width, image.Height, request.Bytes.Length);
+        return Map.Profile(seller, member);
+    }
+
+    private async Task SafeDeleteAsync(string? key, string? thumbKey, CancellationToken ct)
+    {
+        if (key is not null)
+        {
+            await files.DeleteAsync(key, ct);
+        }
+
+        if (thumbKey is not null)
+        {
+            await files.DeleteAsync(thumbKey, ct);
+        }
+    }
+}
+
+/// <summary>Remoção de logo ou capa da loja (SPEC-SEL-003 RN-SEL3-04/07).</summary>
+public sealed record RemoveSellerImageCommand(StoreImageSlot Slot) : ICommand<SellerProfileDto>;
+
+internal sealed class RemoveSellerImageHandler(
+    ISellerRepository sellers,
+    ISellersUnitOfWork unitOfWork,
+    ISellerContext context,
+    ICurrentUser user,
+    IFileStorage files,
+    IAuditTrail audit)
+    : ICommandHandler<RemoveSellerImageCommand, SellerProfileDto>
+{
+    public async Task<Result<SellerProfileDto>> Handle(RemoveSellerImageCommand request, CancellationToken cancellationToken)
+    {
+        var access = await Store.LoadAsync(sellers, context, user, cancellationToken);
+        if (access.IsFailure)
+        {
+            return access.Error;
+        }
+
+        var seller = access.Value.Seller;
+        var member = access.Value.Member;
+        var removed = seller.RemoveImage(member, request.Slot);
+        if (removed.IsFailure)
+        {
+            return removed.Error;
+        }
+
+        var (oldKey, oldThumbKey) = removed.Value;
+        var slotName = request.Slot == StoreImageSlot.Logo ? "logo" : "cover";
+        if (oldKey is not null || oldThumbKey is not null)
+        {
+            audit.Record(new AuditChange(
+                seller.Id.Value,
+                "seller",
+                seller.Id.Value,
+                $"seller.{slotName}_removed",
+                Changes.One(slotName, oldKey),
+                Changes.One(slotName, null)));
+            await unitOfWork.SaveChangesAsync(cancellationToken);
+            if (oldKey is not null)
+            {
+                await files.DeleteAsync(oldKey, cancellationToken);
+            }
+
+            if (oldThumbKey is not null)
+            {
+                await files.DeleteAsync(oldThumbKey, cancellationToken);
+            }
+        }
+
+        return Map.Profile(seller, member);
     }
 }

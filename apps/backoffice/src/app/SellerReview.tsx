@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Alert from '@mui/material/Alert';
+import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
@@ -15,7 +16,7 @@ import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { useQueryClient } from '@tanstack/react-query';
-import { ApiError, openBlob } from '@mawi-market/api-client';
+import { ApiError, apiUrl, openBlob } from '@mawi-market/api-client';
 import {
   approveSeller,
   approveSellerLicense,
@@ -31,6 +32,7 @@ import {
 } from '@mawi-market/api-client/generated';
 import type { PagedResultOfAuditEntryDto } from '@mawi-market/api-client/generated';
 import { t, type MessageKey } from '@mawi-market/i18n';
+import { colors } from '@mawi-market/tokens';
 import { AuditTrailList } from '@mawi-market/ui';
 
 const k = (key: string) => key as MessageKey;
@@ -152,6 +154,69 @@ function SellerDetail({ id, onBack }: { id: string; onBack: () => void }) {
           <Typography>
             {d.publicPhone ?? '—'} · {t('review.members', { count: d.memberCount })}
           </Typography>
+        </CardContent>
+      </Card>
+
+      <Card variant="outlined" data-testid="review-branding">
+        <CardContent>
+          <Typography fontWeight={700} sx={{ mb: 1.5 }}>
+            {t('store.branding.title')}
+          </Typography>
+          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems="flex-start">
+            <Box>
+              <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 0.5 }}>
+                {t('store.branding.logo')}
+              </Typography>
+              {d.logoThumbUrl || d.logoUrl ? (
+                <Box
+                  component="img"
+                  src={apiUrl(d.logoThumbUrl ?? d.logoUrl!)}
+                  alt={t('store.branding.logoAlt', { name: s.tradeName })}
+                  data-testid="review-logo"
+                  sx={{
+                    width: 72,
+                    height: 72,
+                    borderRadius: 1.5,
+                    objectFit: 'cover',
+                    border: 1,
+                    borderColor: colors.surface.border,
+                    bgcolor: colors.surface.muted,
+                  }}
+                />
+              ) : (
+                <Typography variant="body2" color="text.secondary">
+                  {t('store.branding.emptyLogo')}
+                </Typography>
+              )}
+            </Box>
+            <Box sx={{ flex: 1, minWidth: 0 }}>
+              <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 0.5 }}>
+                {t('store.branding.cover')}
+              </Typography>
+              {d.coverThumbUrl || d.coverUrl ? (
+                <Box
+                  component="img"
+                  src={apiUrl(d.coverThumbUrl ?? d.coverUrl!)}
+                  alt={t('store.branding.coverAlt', { name: s.tradeName })}
+                  data-testid="review-cover"
+                  sx={{
+                    width: '100%',
+                    maxWidth: 360,
+                    height: 108,
+                    borderRadius: 1.5,
+                    objectFit: 'cover',
+                    border: 1,
+                    borderColor: colors.surface.border,
+                    bgcolor: colors.surface.muted,
+                  }}
+                />
+              ) : (
+                <Typography variant="body2" color="text.secondary">
+                  {t('store.branding.emptyCover')}
+                </Typography>
+              )}
+            </Box>
+          </Stack>
         </CardContent>
       </Card>
 

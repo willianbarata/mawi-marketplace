@@ -10,6 +10,8 @@ import type { OpeningHoursDto } from './openingHoursDto';
 export interface PublicSellerDto {
   slug: string;
   tradeName: string;
+  legalName: string;
+  cnpj: string;
   /** @nullable */
   publicPhone: string | null;
   /** @nullable */
@@ -20,4 +22,12 @@ export interface PublicSellerDto {
   state: string | null;
   status: StoreStatusDto;
   hours: OpeningHoursDto;
+  /** @nullable */
+  logoUrl?: string | null;
+  /** @nullable */
+  logoThumbUrl?: string | null;
+  /** @nullable */
+  coverUrl?: string | null;
+  /** @nullable */
+  coverThumbUrl?: string | null;
 }

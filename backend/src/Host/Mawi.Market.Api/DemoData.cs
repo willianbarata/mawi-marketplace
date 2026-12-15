@@ -21,6 +21,7 @@ using Mawi.Market.Modules.Sellers.Infrastructure.Persistence;
 using Mawi.Market.SharedKernel.ValueObjects;
 using Mawi.Market.Modules.Template.Domain;
 using Mawi.Market.Modules.Template.Infrastructure.Persistence;
+using SkiaSharp;
 
 namespace Mawi.Market.Api;
 
@@ -165,6 +166,68 @@ public static class DemoData
         }
 
         await db.SaveChangesAsync(cancellationToken);
+
+        // Identidade visual (SPEC-SEL-003): semeia logo e capa simples na primeira loja demo se ainda estiverem vazias.
+        var files = scope.ServiceProvider.GetRequiredService<IFileStorage>();
+        var images = scope.ServiceProvider.GetRequiredService<IImageProcessor>();
+        var pizzaria = await db.Sellers.Include(s => s.Members).SingleOrDefaultAsync(s => s.Id == new SellerId(Sellers[0].Id), cancellationToken);
+        if (pizzaria is not null && (pizzaria.LogoKey is null || pizzaria.CoverKey is null))
+        {
+            var owner = pizzaria.Members.First(m => m.Role == SellerRole.Owner);
+            if (pizzaria.LogoKey is null)
+            {
+                var logoBytes = RenderDemoPng(256, 256, new SKColor(0xD9, 0x38, 0x1E), new SKColor(0xF5, 0x9E, 0x0B));
+                var processed = images.Process(logoBytes, 256)!;
+                var key = $"public/sellers/{pizzaria.Id.Value:N}/logo/demo-logo.png";
+                var thumbKey = $"public/sellers/{pizzaria.Id.Value:N}/logo/demo-logo_thumb.jpg";
+                await files.PutAsync(key, new MemoryStream(processed.Original), processed.ContentType, cancellationToken);
+                await files.PutAsync(thumbKey, new MemoryStream(processed.Thumbnail), "image/jpeg", cancellationToken);
+                pizzaria.SetImage(owner, StoreImageSlot.Logo, key, thumbKey);
+            }
+
+            if (pizzaria.CoverKey is null)
+            {
+                var coverBytes = RenderDemoPng(960, 320, new SKColor(0x9A, 0x24, 0x12), new SKColor(0xD9, 0x38, 0x1E));
+                var processed = images.Process(coverBytes, 800)!;
+                var key = $"public/sellers/{pizzaria.Id.Value:N}/cover/demo-cover.png";
+                var thumbKey = $"public/sellers/{pizzaria.Id.Value:N}/cover/demo-cover_thumb.jpg";
+                await files.PutAsync(key, new MemoryStream(processed.Original), processed.ContentType, cancellationToken);
+                await files.PutAsync(thumbKey, new MemoryStream(processed.Thumbnail), "image/jpeg", cancellationToken);
+                pizzaria.SetImage(owner, StoreImageSlot.Cover, key, thumbKey);
+            }
+
+            await db.SaveChangesAsync(cancellationToken);
+            logger.LogInformation("Demo: logo e capa semeadas em {Seller}", pizzaria.TradeName);
+        }
+    }
+
+    private static byte[] RenderDemoPng(int width, int height, SKColor primary, SKColor accent)
+    {
+        using var surface = SKSurface.Create(new SKImageInfo(width, height));
+        var canvas = surface.Canvas;
+        using var bgPaint = new SKPaint
+        {
+            Shader = SKShader.CreateLinearGradient(
+                new SKPoint(0, 0),
+                new SKPoint(width, height),
+                [primary, accent],
+                null,
+                SKShaderTileMode.Clamp),
+        };
+        canvas.DrawRect(0, 0, width, height, bgPaint);
+
+        using var ringPaint = new SKPaint
+        {
+            Color = new SKColor(0xFF, 0xFF, 0xFF, 0x45),
+            Style = SKPaintStyle.Stroke,
+            StrokeWidth = Math.Max(4, Math.Min(width, height) / 24f),
+            IsAntialias = true,
+        };
+        canvas.DrawCircle(width / 2f, height / 2f, Math.Min(width, height) * 0.32f, ringPaint);
+
+        using var img = surface.Snapshot();
+        using var data = img.Encode(SKEncodedImageFormat.Png, 90);
+        return data.ToArray();
     }
 
     private sealed record DemoItem(string Section, string Category, string Name, long PriceCents, (string Name, long Price)[]? Sizes = null, string[]? Groups = null, Dictionary<string, string>? Attributes = null, bool HalfAndHalf = false, TimeOnly? From = null, TimeOnly? To = null);

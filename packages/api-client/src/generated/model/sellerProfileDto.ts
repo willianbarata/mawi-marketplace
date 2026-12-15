@@ -22,4 +22,12 @@ export interface SellerProfileDto {
   myRole: string;
   /** @nullable */
   reviewNote: string | null;
+  /** @nullable */
+  logoUrl?: string | null;
+  /** @nullable */
+  logoThumbUrl?: string | null;
+  /** @nullable */
+  coverUrl?: string | null;
+  /** @nullable */
+  coverThumbUrl?: string | null;
 }

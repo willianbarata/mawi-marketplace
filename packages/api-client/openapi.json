@@ -213,6 +213,45 @@
         }
       }
     },
+    "/api/v1/public/sellers": {
+      "get": {
+        "tags": [
+          "Public"
+        ],
+        "operationId": "ListPublicSellers",
+        "parameters": [
+          {
+            "name": "city",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PublicSellerCardDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/public/sellers/{slug}": {
       "get": {
         "tags": [
@@ -2032,6 +2071,218 @@
           },
           "403": {
             "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/seller/logo": {
+      "put": {
+        "tags": [
+          "Store"
+        ],
+        "operationId": "UploadSellerLogo",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "required": [
+                  "file"
+                ],
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "$ref": "#/components/schemas/IFormFile"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerProfileDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Store"
+        ],
+        "operationId": "DeleteSellerLogo",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerProfileDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/seller/cover": {
+      "put": {
+        "tags": [
+          "Store"
+        ],
+        "operationId": "UploadSellerCover",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "required": [
+                  "file"
+                ],
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "$ref": "#/components/schemas/IFormFile"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerProfileDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Store"
+        ],
+        "operationId": "DeleteSellerCover",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerProfileDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -10285,6 +10536,26 @@
             "items": {
               "$ref": "#/components/schemas/PublicSectionDto"
             }
+          },
+          "logoUrl": {
+            "type": "string",
+            "default": null,
+            "nullable": true
+          },
+          "logoThumbUrl": {
+            "type": "string",
+            "default": null,
+            "nullable": true
+          },
+          "coverUrl": {
+            "type": "string",
+            "default": null,
+            "nullable": true
+          },
+          "coverThumbUrl": {
+            "type": "string",
+            "default": null,
+            "nullable": true
           }
         }
       },
@@ -10361,10 +10632,66 @@
           }
         }
       },
+      "PublicSellerCardDto": {
+        "required": [
+          "slug",
+          "tradeName",
+          "district",
+          "city",
+          "state",
+          "status"
+        ],
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "tradeName": {
+            "type": "string"
+          },
+          "district": {
+            "type": "string",
+            "nullable": true
+          },
+          "city": {
+            "type": "string",
+            "nullable": true
+          },
+          "state": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "$ref": "#/components/schemas/StoreStatusDto"
+          },
+          "logoUrl": {
+            "type": "string",
+            "default": null,
+            "nullable": true
+          },
+          "logoThumbUrl": {
+            "type": "string",
+            "default": null,
+            "nullable": true
+          },
+          "coverUrl": {
+            "type": "string",
+            "default": null,
+            "nullable": true
+          },
+          "coverThumbUrl": {
+            "type": "string",
+            "default": null,
+            "nullable": true
+          }
+        }
+      },
       "PublicSellerDto": {
         "required": [
           "slug",
           "tradeName",
+          "legalName",
+          "cnpj",
           "publicPhone",
           "district",
           "city",
@@ -10378,6 +10705,12 @@
             "type": "string"
           },
           "tradeName": {
+            "type": "string"
+          },
+          "legalName": {
+            "type": "string"
+          },
+          "cnpj": {
             "type": "string"
           },
           "publicPhone": {
@@ -10401,6 +10734,26 @@
           },
           "hours": {
             "$ref": "#/components/schemas/OpeningHoursDto"
+          },
+          "logoUrl": {
+            "type": "string",
+            "default": null,
+            "nullable": true
+          },
+          "logoThumbUrl": {
+            "type": "string",
+            "default": null,
+            "nullable": true
+          },
+          "coverUrl": {
+            "type": "string",
+            "default": null,
+            "nullable": true
+          },
+          "coverThumbUrl": {
+            "type": "string",
+            "default": null,
+            "nullable": true
           }
         }
       },
@@ -11338,6 +11691,26 @@
           "reviewNote": {
             "type": "string",
             "nullable": true
+          },
+          "logoUrl": {
+            "type": "string",
+            "default": null,
+            "nullable": true
+          },
+          "logoThumbUrl": {
+            "type": "string",
+            "default": null,
+            "nullable": true
+          },
+          "coverUrl": {
+            "type": "string",
+            "default": null,
+            "nullable": true
+          },
+          "coverThumbUrl": {
+            "type": "string",
+            "default": null,
+            "nullable": true
           }
         }
       },
@@ -11382,6 +11755,26 @@
             "items": {
               "$ref": "#/components/schemas/DecisionDto"
             }
+          },
+          "logoUrl": {
+            "type": "string",
+            "default": null,
+            "nullable": true
+          },
+          "logoThumbUrl": {
+            "type": "string",
+            "default": null,
+            "nullable": true
+          },
+          "coverUrl": {
+            "type": "string",
+            "default": null,
+            "nullable": true
+          },
+          "coverThumbUrl": {
+            "type": "string",
+            "default": null,
+            "nullable": true
           }
         }
       },
@@ -11492,6 +11885,11 @@
           "submittedAt": {
             "type": "string",
             "format": "date-time",
+            "nullable": true
+          },
+          "logoThumbUrl": {
+            "type": "string",
+            "default": null,
             "nullable": true
           }
         }

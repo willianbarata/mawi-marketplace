@@ -79,7 +79,17 @@ public interface ISellerDirectory
     Task<IReadOnlyList<Guid>> MembersWithRoleAsync(Guid sellerId, string role, CancellationToken cancellationToken);
 }
 
-public sealed record VisibleSellerRef(Guid Id, string Slug, string TradeName, string City, string State, string? PublicPhone = null);
+public sealed record VisibleSellerRef(
+    Guid Id,
+    string Slug,
+    string TradeName,
+    string City,
+    string State,
+    string? PublicPhone = null,
+    string? LogoUrl = null,
+    string? LogoThumbUrl = null,
+    string? CoverUrl = null,
+    string? CoverThumbUrl = null);
 
 /// <summary>Estado efetivo da loja (SPEC-SEL-002): open, closed, paused ou closed_manually; <c>Until</c> = fim da pausa ou próxima abertura.</summary>
 public sealed record StoreStatusRef(string State, DateTimeOffset? Until)

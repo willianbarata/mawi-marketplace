@@ -17,7 +17,7 @@ import Tabs from '@mui/material/Tabs';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { useQueryClient } from '@tanstack/react-query';
-import { ApiError, openBlob, type AuthSession } from '@mawi-market/api-client';
+import { ApiError, apiUrl, openBlob, type AuthSession } from '@mawi-market/api-client';
 import {
   acceptInvitation,
   addSellerLicense,
@@ -52,6 +52,7 @@ import { FinanceTab } from './FinanceTab';
 import { MenuEditor } from './MenuEditor';
 import { HoursTab, OrdersTab } from './OrdersTab';
 import { ReviewsTab } from './ReviewsTab';
+import { StoreBranding } from './StoreBranding';
 import { SupportTab } from './SupportTab';
 
 /** Loja em nome de quem o portal age (cabeçalho X-Seller-Id). Lido pelo cliente HTTP a cada requisição. */
@@ -227,7 +228,15 @@ function StoreView() {
   return (
     <Card variant="outlined">
       <CardContent>
-        <Stack direction="row" alignItems="center" spacing={1} sx={{ mb: 1 }}>
+        <Stack direction="row" alignItems="center" spacing={1.5} sx={{ mb: 1 }}>
+          {(store.logoThumbUrl || store.logoUrl) && (
+            <Box
+              component="img"
+              src={apiUrl(store.logoThumbUrl ?? store.logoUrl!)}
+              alt={t('store.branding.logoAlt', { name: store.tradeName })}
+              sx={{ width: 40, height: 40, borderRadius: 1.5, objectFit: 'cover', flexShrink: 0 }}
+            />
+          )}
           <Typography variant="h5" component="h2" fontWeight={800}>
             {store.tradeName}
           </Typography>
@@ -308,10 +317,16 @@ function ProfileTab({ store, canEdit }: { store: SellerProfileDto; canEdit: bool
   }
 
   return (
-    <Stack component="form" onSubmit={save} spacing={1.5}>
-      <Typography color="text.secondary">
-        {t('store.cnpj')}: {store.cnpj} · {t('store.legalName')}: {store.legalName}
-      </Typography>
+    <Stack spacing={2}>
+      <StoreBranding
+        store={store}
+        editable={editable}
+        onChanged={() => queryClient.invalidateQueries({ queryKey: getGetSellerProfileQueryKey() })}
+      />
+      <Stack component="form" onSubmit={save} spacing={1.5}>
+        <Typography color="text.secondary">
+          {t('store.cnpj')}: {store.cnpj} · {t('store.legalName')}: {store.legalName}
+        </Typography>
       <TextField label={t('store.tradeName')} value={tradeName} onChange={(e) => setTradeName(e.target.value)} disabled={!editable} />
       <TextField
         label={t('store.publicPhone')}
@@ -349,6 +364,7 @@ function ProfileTab({ store, canEdit }: { store: SellerProfileDto; canEdit: bool
         </Stack>
       )}
       {message && <Alert severity={message.ok ? 'success' : 'error'}>{message.text}</Alert>}
+      </Stack>
     </Stack>
   );
 }

@@ -45,7 +45,9 @@ import type {
   StoreHoursDto,
   StoreStatusDto,
   UpdateSellerProfileCommand,
-  UploadSellerLicenseDocumentBody
+  UploadSellerCoverBody,
+  UploadSellerLicenseDocumentBody,
+  UploadSellerLogoBody
 } from '../../model';
 
 import { marketFetch } from '../../../http';
@@ -672,6 +674,374 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
 
       const mutationOptions = getUpdateSellerProfileMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type uploadSellerLogoResponse200 = {
+  data: SellerProfileDto
+  status: 200
+}
+
+export type uploadSellerLogoResponse400 = {
+  data: HttpValidationProblemDetails
+  status: 400
+}
+
+export type uploadSellerLogoResponse403 = {
+  data: ProblemDetails
+  status: 403
+}
+
+export type uploadSellerLogoResponse409 = {
+  data: ProblemDetails
+  status: 409
+}
+    
+export type uploadSellerLogoResponseSuccess = (uploadSellerLogoResponse200) & {
+  headers: Headers;
+};
+export type uploadSellerLogoResponseError = (uploadSellerLogoResponse400 | uploadSellerLogoResponse403 | uploadSellerLogoResponse409) & {
+  headers: Headers;
+};
+
+export type uploadSellerLogoResponse = (uploadSellerLogoResponseSuccess | uploadSellerLogoResponseError)
+
+export const getUploadSellerLogoUrl = () => {
+
+
+  
+
+  return `/api/v1/seller/logo`
+}
+
+export const uploadSellerLogo = async (uploadSellerLogoBody: UploadSellerLogoBody, options?: RequestInit): Promise<uploadSellerLogoResponse> => {
+    const formData = new FormData();
+formData.append(`file`, uploadSellerLogoBody.file)
+
+  return marketFetch<uploadSellerLogoResponse>(getUploadSellerLogoUrl(),
+  {      
+    ...options,
+    method: 'PUT'
+    ,
+    body: 
+      formData,
+  }
+);}
+
+
+
+
+export const getUploadSellerLogoMutationOptions = <TError = HttpValidationProblemDetails | ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof uploadSellerLogo>>, TError,{data: UploadSellerLogoBody}, TContext>, request?: SecondParameter<typeof marketFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof uploadSellerLogo>>, TError,{data: UploadSellerLogoBody}, TContext> => {
+
+const mutationKey = ['uploadSellerLogo'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof uploadSellerLogo>>, {data: UploadSellerLogoBody}> = (props) => {
+          const {data} = props ?? {};
+
+          return  uploadSellerLogo(data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UploadSellerLogoMutationResult = NonNullable<Awaited<ReturnType<typeof uploadSellerLogo>>>
+    export type UploadSellerLogoMutationBody = UploadSellerLogoBody
+    export type UploadSellerLogoMutationError = HttpValidationProblemDetails | ProblemDetails
+
+    export const useUploadSellerLogo = <TError = HttpValidationProblemDetails | ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof uploadSellerLogo>>, TError,{data: UploadSellerLogoBody}, TContext>, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof uploadSellerLogo>>,
+        TError,
+        {data: UploadSellerLogoBody},
+        TContext
+      > => {
+
+      const mutationOptions = getUploadSellerLogoMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type deleteSellerLogoResponse200 = {
+  data: SellerProfileDto
+  status: 200
+}
+
+export type deleteSellerLogoResponse403 = {
+  data: ProblemDetails
+  status: 403
+}
+
+export type deleteSellerLogoResponse409 = {
+  data: ProblemDetails
+  status: 409
+}
+    
+export type deleteSellerLogoResponseSuccess = (deleteSellerLogoResponse200) & {
+  headers: Headers;
+};
+export type deleteSellerLogoResponseError = (deleteSellerLogoResponse403 | deleteSellerLogoResponse409) & {
+  headers: Headers;
+};
+
+export type deleteSellerLogoResponse = (deleteSellerLogoResponseSuccess | deleteSellerLogoResponseError)
+
+export const getDeleteSellerLogoUrl = () => {
+
+
+  
+
+  return `/api/v1/seller/logo`
+}
+
+export const deleteSellerLogo = async ( options?: RequestInit): Promise<deleteSellerLogoResponse> => {
+  
+  return marketFetch<deleteSellerLogoResponse>(getDeleteSellerLogoUrl(),
+  {      
+    ...options,
+    method: 'DELETE'
+    
+    
+  }
+);}
+
+
+
+
+export const getDeleteSellerLogoMutationOptions = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteSellerLogo>>, TError,void, TContext>, request?: SecondParameter<typeof marketFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteSellerLogo>>, TError,void, TContext> => {
+
+const mutationKey = ['deleteSellerLogo'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteSellerLogo>>, void> = () => {
+          
+
+          return  deleteSellerLogo(requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteSellerLogoMutationResult = NonNullable<Awaited<ReturnType<typeof deleteSellerLogo>>>
+    
+    export type DeleteSellerLogoMutationError = ProblemDetails
+
+    export const useDeleteSellerLogo = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteSellerLogo>>, TError,void, TContext>, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteSellerLogo>>,
+        TError,
+        void,
+        TContext
+      > => {
+
+      const mutationOptions = getDeleteSellerLogoMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type uploadSellerCoverResponse200 = {
+  data: SellerProfileDto
+  status: 200
+}
+
+export type uploadSellerCoverResponse400 = {
+  data: HttpValidationProblemDetails
+  status: 400
+}
+
+export type uploadSellerCoverResponse403 = {
+  data: ProblemDetails
+  status: 403
+}
+
+export type uploadSellerCoverResponse409 = {
+  data: ProblemDetails
+  status: 409
+}
+    
+export type uploadSellerCoverResponseSuccess = (uploadSellerCoverResponse200) & {
+  headers: Headers;
+};
+export type uploadSellerCoverResponseError = (uploadSellerCoverResponse400 | uploadSellerCoverResponse403 | uploadSellerCoverResponse409) & {
+  headers: Headers;
+};
+
+export type uploadSellerCoverResponse = (uploadSellerCoverResponseSuccess | uploadSellerCoverResponseError)
+
+export const getUploadSellerCoverUrl = () => {
+
+
+  
+
+  return `/api/v1/seller/cover`
+}
+
+export const uploadSellerCover = async (uploadSellerCoverBody: UploadSellerCoverBody, options?: RequestInit): Promise<uploadSellerCoverResponse> => {
+    const formData = new FormData();
+formData.append(`file`, uploadSellerCoverBody.file)
+
+  return marketFetch<uploadSellerCoverResponse>(getUploadSellerCoverUrl(),
+  {      
+    ...options,
+    method: 'PUT'
+    ,
+    body: 
+      formData,
+  }
+);}
+
+
+
+
+export const getUploadSellerCoverMutationOptions = <TError = HttpValidationProblemDetails | ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof uploadSellerCover>>, TError,{data: UploadSellerCoverBody}, TContext>, request?: SecondParameter<typeof marketFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof uploadSellerCover>>, TError,{data: UploadSellerCoverBody}, TContext> => {
+
+const mutationKey = ['uploadSellerCover'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof uploadSellerCover>>, {data: UploadSellerCoverBody}> = (props) => {
+          const {data} = props ?? {};
+
+          return  uploadSellerCover(data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UploadSellerCoverMutationResult = NonNullable<Awaited<ReturnType<typeof uploadSellerCover>>>
+    export type UploadSellerCoverMutationBody = UploadSellerCoverBody
+    export type UploadSellerCoverMutationError = HttpValidationProblemDetails | ProblemDetails
+
+    export const useUploadSellerCover = <TError = HttpValidationProblemDetails | ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof uploadSellerCover>>, TError,{data: UploadSellerCoverBody}, TContext>, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof uploadSellerCover>>,
+        TError,
+        {data: UploadSellerCoverBody},
+        TContext
+      > => {
+
+      const mutationOptions = getUploadSellerCoverMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type deleteSellerCoverResponse200 = {
+  data: SellerProfileDto
+  status: 200
+}
+
+export type deleteSellerCoverResponse403 = {
+  data: ProblemDetails
+  status: 403
+}
+
+export type deleteSellerCoverResponse409 = {
+  data: ProblemDetails
+  status: 409
+}
+    
+export type deleteSellerCoverResponseSuccess = (deleteSellerCoverResponse200) & {
+  headers: Headers;
+};
+export type deleteSellerCoverResponseError = (deleteSellerCoverResponse403 | deleteSellerCoverResponse409) & {
+  headers: Headers;
+};
+
+export type deleteSellerCoverResponse = (deleteSellerCoverResponseSuccess | deleteSellerCoverResponseError)
+
+export const getDeleteSellerCoverUrl = () => {
+
+
+  
+
+  return `/api/v1/seller/cover`
+}
+
+export const deleteSellerCover = async ( options?: RequestInit): Promise<deleteSellerCoverResponse> => {
+  
+  return marketFetch<deleteSellerCoverResponse>(getDeleteSellerCoverUrl(),
+  {      
+    ...options,
+    method: 'DELETE'
+    
+    
+  }
+);}
+
+
+
+
+export const getDeleteSellerCoverMutationOptions = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteSellerCover>>, TError,void, TContext>, request?: SecondParameter<typeof marketFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteSellerCover>>, TError,void, TContext> => {
+
+const mutationKey = ['deleteSellerCover'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteSellerCover>>, void> = () => {
+          
+
+          return  deleteSellerCover(requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteSellerCoverMutationResult = NonNullable<Awaited<ReturnType<typeof deleteSellerCover>>>
+    
+    export type DeleteSellerCoverMutationError = ProblemDetails
+
+    export const useDeleteSellerCover = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteSellerCover>>, TError,void, TContext>, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteSellerCover>>,
+        TError,
+        void,
+        TContext
+      > => {
+
+      const mutationOptions = getDeleteSellerCoverMutationOptions(options);
 
       return useMutation(mutationOptions, queryClient);
     }

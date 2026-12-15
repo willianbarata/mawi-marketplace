@@ -39,7 +39,7 @@ npx -y pnpm@10.10.0 dev                                                       # 
   escolhe a loja e esgota/reativa itens.
 - Cardápio (SPEC-CAT-001): a pizzaria, a revenda de água e gás e a lanchonete já vêm com cardápio publicado (aba **Cardápio**
   do Portal). Vitrine pública sem login: app MAWI em `/store/<slug>` (web: http://localhost:8082/store/pizzaria-forno-da-praca-11e001)
-  e site em http://localhost:3100/lojas/pizzaria-forno-da-praca-11e001 (o site mostra o status; o pedido é pelo app). Categorias e
+  e site em http://localhost:3100/lojas/pizzaria-forno-da-praca-11e001 (SSR indexável com SEO, JSON-LD, `/sitemap.xml`, `/robots.txt` e pedido completo pela web em `/entrar`, `/sacola` e `/pedidos`). Categorias e
   regras ficam no Backoffice, aba **Categorias** (operadora).
 - Pedido completo (SPEC-ORD-001, PAY-001, DLV-001, SEL-002): a Ana pede no app MAWI (loja → Adicionar → sacola → endereço "Casa" →
   pagamento). Pix e cartão usam o **PSP simulado** (ADR-005 pendente): o botão "Simular pagamento (dev)" paga o Pix; no cartão,

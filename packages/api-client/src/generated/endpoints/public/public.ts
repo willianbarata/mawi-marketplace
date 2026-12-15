@@ -29,9 +29,11 @@ import type {
   GetCategoryTreeParams,
   HttpValidationProblemDetails,
   JoinWaitlistCommand,
+  ListPublicSellersParams,
   ListPublicStoreReviewsParams,
   ProblemDetails,
   PublicMenuDto,
+  PublicSellerCardDto,
   PublicSellerDto,
   PublicStoreReviewsDto,
   ResolveCityParams,
@@ -159,6 +161,119 @@ export function useGetCategoryTree<TData = Awaited<ReturnType<typeof getCategory
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getGetCategoryTreeQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+export type listPublicSellersResponse200 = {
+  data: PublicSellerCardDto[]
+  status: 200
+}
+    
+export type listPublicSellersResponseSuccess = (listPublicSellersResponse200) & {
+  headers: Headers;
+};
+;
+
+export type listPublicSellersResponse = (listPublicSellersResponseSuccess)
+
+export const getListPublicSellersUrl = (params?: ListPublicSellersParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/public/sellers?${stringifiedParams}` : `/api/v1/public/sellers`
+}
+
+export const listPublicSellers = async (params?: ListPublicSellersParams, options?: RequestInit): Promise<listPublicSellersResponse> => {
+  
+  return marketFetch<listPublicSellersResponse>(getListPublicSellersUrl(params),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+
+
+export const getListPublicSellersQueryKey = (params?: ListPublicSellersParams,) => {
+    return [
+    `/api/v1/public/sellers`, ...(params ? [params]: [])
+    ] as const;
+    }
+
+    
+export const getListPublicSellersQueryOptions = <TData = Awaited<ReturnType<typeof listPublicSellers>>, TError = unknown>(params?: ListPublicSellersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPublicSellers>>, TError, TData>>, request?: SecondParameter<typeof marketFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListPublicSellersQueryKey(params);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listPublicSellers>>> = ({ signal }) => listPublicSellers(params, { signal, ...requestOptions });
+
+      
+
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listPublicSellers>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListPublicSellersQueryResult = NonNullable<Awaited<ReturnType<typeof listPublicSellers>>>
+export type ListPublicSellersQueryError = unknown
+
+
+export function useListPublicSellers<TData = Awaited<ReturnType<typeof listPublicSellers>>, TError = unknown>(
+ params: undefined |  ListPublicSellersParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPublicSellers>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPublicSellers>>,
+          TError,
+          Awaited<ReturnType<typeof listPublicSellers>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListPublicSellers<TData = Awaited<ReturnType<typeof listPublicSellers>>, TError = unknown>(
+ params?: ListPublicSellersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPublicSellers>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPublicSellers>>,
+          TError,
+          Awaited<ReturnType<typeof listPublicSellers>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListPublicSellers<TData = Awaited<ReturnType<typeof listPublicSellers>>, TError = unknown>(
+ params?: ListPublicSellersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPublicSellers>>, TError, TData>>, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useListPublicSellers<TData = Awaited<ReturnType<typeof listPublicSellers>>, TError = unknown>(
+ params?: ListPublicSellersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPublicSellers>>, TError, TData>>, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListPublicSellersQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

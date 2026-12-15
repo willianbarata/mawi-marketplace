@@ -101,6 +101,9 @@ public sealed class SellersModule : IModule, IModuleMigrator
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .WithName("UpdateSellerProfile");
 
+        MapBrandImage(store, "logo", StoreImageSlot.Logo, "UploadSellerLogo", "DeleteSellerLogo");
+        MapBrandImage(store, "cover", StoreImageSlot.Cover, "UploadSellerCover", "DeleteSellerCover");
+
         store.MapPut("/payout", async (PayoutRequest body, IDispatcher dispatcher, CancellationToken ct) =>
                 (await dispatcher.Send(new SetPayoutCommand(body.PixKey), ct)).ToHttp())
             .Produces(StatusCodes.Status204NoContent)
@@ -232,6 +235,15 @@ public sealed class SellersModule : IModule, IModuleMigrator
             .ProducesValidationProblem()
             .WithName("RejectSellerLicense");
 
+        api.MapGet("/public/sellers", async (string? city, string? state, IDispatcher dispatcher, CancellationToken ct) =>
+                (await dispatcher.Send(new ListPublicSellersQuery(city, state), ct)).ToHttp())
+            .WithTags("Public")
+            .AllowAnonymous()
+            .RequireRateLimiting(WebComposition.PublicRateLimit)
+            .Produces<IReadOnlyList<PublicSellerCardDto>>()
+            .CacheOutput(PublicCache.Short)
+            .WithName("ListPublicSellers");
+
         api.MapGet("/public/sellers/{slug}", async (string slug, IDispatcher dispatcher, CancellationToken ct) =>
                 (await dispatcher.Send(new GetPublicSellerQuery(slug), ct)).ToHttp())
             .WithTags("Public")
@@ -247,6 +259,29 @@ public sealed class SellersModule : IModule, IModuleMigrator
     {
         var db = services.GetRequiredService<SellersDbContext>();
         await db.Database.MigrateAsync(cancellationToken);
+    }
+
+    private static void MapBrandImage(RouteGroupBuilder store, string path, StoreImageSlot slot, string uploadName, string deleteName)
+    {
+        store.MapPut($"/{path}", async (IFormFile file, IDispatcher dispatcher, CancellationToken ct) =>
+            {
+                var bytes = await Files.ReadAsync(file, FileKinds.MaxImageBytes, ct);
+                return bytes.IsFailure ? ResultExtensions.Problem(bytes.Error) : (await dispatcher.Send(new UploadSellerImageCommand(slot, bytes.Value), ct)).ToHttp();
+            })
+            .DisableAntiforgery()
+            .Accepts<IFormFile>("multipart/form-data")
+            .Produces<SellerProfileDto>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .WithName(uploadName);
+
+        store.MapDelete($"/{path}", async (IDispatcher dispatcher, CancellationToken ct) =>
+                (await dispatcher.Send(new RemoveSellerImageCommand(slot), ct)).ToHttp())
+            .Produces<SellerProfileDto>()
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .WithName(deleteName);
     }
 
     private static void MapSwitch(RouteGroupBuilder store, string path, StoreSwitch action, string name) =>

@@ -25,5 +25,7 @@ Ordem de implementação proposta: IDN → SEL → AUD → TAX → GEO → CAT (
 | [SPEC-REV-001](SPEC-REV-001-avaliacoes-de-loja-e-entregador.md) — Avaliação de loja e entregador | `reviews` | F2-BE-06, F2-APP-01 | **Aprovada** · implementada (v1.0) |
 | [SPEC-FIN-001](SPEC-FIN-001-financeiro-da-loja.md) — Financeiro da loja (extrato, débitos, CSV, NFS-e) | `finance` | F2-BE-07 | **Aprovada** · implementada (v1.0) |
 | [SPEC-SUP-001](SPEC-SUP-001-suporte-e-reembolso.md) — Suporte: chamados por pedido e reembolso auditado | `support` | F2-BE-08 | **Aprovada** · implementada (v1.0) |
+| [SPEC-WEB-001](SPEC-WEB-001-site-indexavel-e-pedido-web.md) — Site indexável (SEO/SSR) e pedido pela web | `web`, `sellers` | F2-WEB-01 | **Aprovada** · implementada (v1.0) |
+| [SPEC-SEL-003](SPEC-SEL-003-identidade-visual-da-loja.md) — Identidade visual da loja (logo e capa) | `sellers`, `catalog`, `web` | pendência `F1-BE-02` | **Aprovada** · implementada (v1.0) |
 
-Ainda sem spec na F2: site indexável (F2-WEB-01). Ordem sugerida: SEL-002 → ORD-001 → PAY-001 (simulado) → DLV-001.
+Bloco A (F2) concluído em todas as etapas sem dependências externas (Etapas 1 a 6). Etapas 7–10 aguardam contas externas / ADRs (SMS/Google/Apple, ADR-005 PSP, ADR-004 Mapas, repositório remoto); próximo bloco implementável sem bloqueio externo: Bloco B — Etapa 11 (Catálogo de varejo, `SPEC-CAT-002`).

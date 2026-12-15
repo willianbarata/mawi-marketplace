@@ -123,7 +123,15 @@ public sealed record PublicItemDto(
 
 public sealed record PublicSectionDto(Guid Id, string Name, IReadOnlyList<PublicItemDto> Items);
 
-public sealed record PublicMenuDto(string SellerSlug, string TradeName, StoreStatusView Status, IReadOnlyList<PublicSectionDto> Sections);
+public sealed record PublicMenuDto(
+    string SellerSlug,
+    string TradeName,
+    StoreStatusView Status,
+    IReadOnlyList<PublicSectionDto> Sections,
+    string? LogoUrl = null,
+    string? LogoThumbUrl = null,
+    string? CoverUrl = null,
+    string? CoverThumbUrl = null);
 
 /// <summary>Estado da loja (open, closed, paused, closed_manually) e quando muda (SPEC-SEL-002).</summary>
 public sealed record StoreStatusView(string State, DateTimeOffset? Until);
@@ -755,7 +763,11 @@ internal sealed class GetPublicMenuHandler(ICatalogStore store, ISellerDirectory
                             CatalogMap.Photos(i)))
                         .ToList()))
                 .Where(s => s.Items.Count > 0)
-                .ToList());
+                .ToList(),
+            seller.LogoUrl,
+            seller.LogoThumbUrl,
+            seller.CoverUrl,
+            seller.CoverThumbUrl);
     }
 }
 

@@ -28,6 +28,7 @@ public static class SellerErrors
 
     public static readonly Error InvalidHours = Error.Validation("sellers.hours_invalid", "Confira os horários: até 3 turnos por dia, sem sobreposição e com abertura diferente do fechamento.");
     public static readonly Error InvalidPause = Error.Validation("sellers.pause_invalid", "Escolha uma pausa de 15, 30 ou 60 minutos.");
+    public static readonly Error ImageInvalid = Error.Validation("sellers.image_invalid", "Envie uma imagem válida em JPEG, PNG ou WebP de até 5 MB.");
 
     /// <summary>Categoria regulada sem licença válida (CA-SEL-01). Usado pelo catálogo.</summary>
     public static readonly Error LicenseRequired = Error.Validation("sellers.license_required", "Esta categoria exige licença válida cadastrada e aprovada.");
