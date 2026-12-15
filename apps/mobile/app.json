@@ -1,0 +1,29 @@
+{
+  "expo": {
+    "name": "MAWI",
+    "slug": "mawi-market-mobile",
+    "scheme": "mawi",
+    "version": "0.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "O MAWI usa sua localização para mostrar lojas e entregas da sua cidade."
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": false
+    },
+    "ios": {
+      "bundleIdentifier": "app.mawi.mawi"
+    },
+    "android": {
+      "package": "app.mawi.mawi"
+    }
+  }
+}

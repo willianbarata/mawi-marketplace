@@ -1,0 +1,55 @@
+using Mawi.Market.SharedKernel.Events;
+
+namespace Mawi.Market.Modules.Identity.Contracts;
+
+public static class IdentityModuleInfo
+{
+    public const string Code = "identity";
+    public const string Schema = "identity";
+}
+
+/// <summary>Apps que abrem sessão. Cada sessão vale só para o app em que o código foi confirmado (CA-IDN-06).</summary>
+public static class ClientApps
+{
+    public const string Consumer = "consumer";
+    public const string Partner = "partner";
+    public const string Courier = "courier";
+    public const string Backoffice = "backoffice";
+
+    public static readonly IReadOnlyCollection<string> All = [Consumer, Partner, Courier, Backoffice];
+}
+
+public static class IdentityPermissions
+{
+    public const string Block = "identity.block";
+}
+
+public sealed record AccountCreatedIntegrationEvent(Guid AccountId) : IntegrationEvent;
+
+public sealed record AccountDeletedIntegrationEvent(Guid AccountId) : IntegrationEvent;
+
+public sealed record AccountBlockedIntegrationEvent(Guid AccountId, string Reason) : IntegrationEvent;
+
+/// <summary>Muitas tentativas erradas de código: sinal para o antifraude (CA-IDN-02).</summary>
+public sealed record OtpLockedOutIntegrationEvent(string MaskedPhone, string? IpAddress) : IntegrationEvent;
+
+/// <summary>CPF já usado por outra conta: abre verificação manual (RN-IDN-01, CA-IDN-07).</summary>
+public sealed record CpfConflictIntegrationEvent(Guid AccountId, Guid ExistingAccountId) : IntegrationEvent;
+
+/// <summary>Dados mínimos de uma conta para outros módulos (ex.: equipe da loja). Sem CPF, e-mail nem data de nascimento.</summary>
+public sealed record AccountSummary(Guid AccountId, string? Name, string? MaskedPhone);
+
+/// <summary>Consultas de conta que outros módulos podem fazer (implementada pelo módulo identity).</summary>
+public interface IAccountDirectory
+{
+    /// <summary>Telefone (E.164 sem "+") da conta ativa, ou nulo.</summary>
+    Task<string?> GetPhoneAsync(Guid accountId, CancellationToken cancellationToken);
+
+    /// <summary>Data de nascimento declarada (idade mínima de categoria, RN-ORD-09), ou nulo.</summary>
+    Task<DateOnly?> GetBirthDateAsync(Guid accountId, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<AccountSummary>> GetSummariesAsync(IReadOnlyCollection<Guid> accountIds, CancellationToken cancellationToken);
+
+    /// <summary>Conta do telefone (E.164 sem "+"), inclusive bloqueada ou excluída: usado em apuração legal (SPEC-AUD-001).</summary>
+    Task<Guid?> FindByPhoneAsync(string phone, CancellationToken cancellationToken);
+}

@@ -1,0 +1,14 @@
+{
+  "expo": {
+    "name": "MAWI Parceiro",
+    "slug": "mawi-market-partner",
+    "scheme": "mawipartner",
+    "version": "0.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "plugins": ["expo-router", "expo-secure-store"],
+    "experiments": { "typedRoutes": false },
+    "ios": { "bundleIdentifier": "app.mawi.mawipartner" },
+    "android": { "package": "app.mawi.mawipartner" }
+  }
+}

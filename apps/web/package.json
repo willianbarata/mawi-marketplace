@@ -1,0 +1,30 @@
+{
+  "name": "@mawi-market/web",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev --port 3100",
+    "build": "next build",
+    "start": "next start --port 3100",
+    "lint": "eslint src",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@emotion/cache": "^11.14.0",
+    "@emotion/react": "^11.14.0",
+    "@emotion/styled": "^11.14.1",
+    "@mui/material": "^7.3.11",
+    "@mui/material-nextjs": "^7.3.10",
+    "@mawi-market/api-client": "workspace:*",
+    "@mawi-market/domain-ts": "workspace:*",
+    "@mawi-market/i18n": "workspace:*",
+    "@mawi-market/tokens": "workspace:*",
+    "@mawi-market/ui": "workspace:*",
+    "@tanstack/react-query": "^5.108.4",
+    "next": "^15.5.29",
+    "react": "19.3.0",
+    "react-dom": "19.3.0"
+  }
+}

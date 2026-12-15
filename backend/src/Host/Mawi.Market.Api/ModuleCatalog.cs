@@ -1,0 +1,31 @@
+using Mawi.Market.Modules.Audit.Infrastructure;
+using Mawi.Market.Modules.Geo.Infrastructure;
+using Mawi.Market.Modules.Catalog.Infrastructure;
+using Mawi.Market.Modules.Delivery.Infrastructure;
+using Mawi.Market.Modules.Identity.Infrastructure;
+using Mawi.Market.Modules.Ordering.Infrastructure;
+using Mawi.Market.Modules.Payments.Infrastructure;
+using Mawi.Market.Modules.Taxonomy.Infrastructure;
+using Mawi.Market.Modules.Sellers.Infrastructure;
+using Mawi.Market.Modules.Template.Infrastructure;
+using Mawi.Market.Web.Modules;
+
+namespace Mawi.Market.Api;
+
+/// <summary>Todos os módulos do monólito. Módulo novo entra aqui (e na referência do .csproj).</summary>
+public static class ModuleCatalog
+{
+    public static IReadOnlyList<IModule> All { get; } =
+    [
+        new AuditModule(),
+        new GeoModule(),
+        new IdentityModule(),
+        new TaxonomyModule(),
+        new SellersModule(),
+        new CatalogModule(),
+        new OrderingModule(),
+        new PaymentsModule(),
+        new DeliveryModule(),
+        new TemplateModule(),
+    ];
+}

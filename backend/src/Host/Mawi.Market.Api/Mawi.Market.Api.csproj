@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <UserSecretsId>mawi-market-api</UserSecretsId>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Serilog.AspNetCore" />
+    <PackageReference Include="Serilog.Sinks.Seq" />
+    <PackageReference Include="Scalar.AspNetCore" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\BuildingBlocks\Mawi.Market.Web\Mawi.Market.Web.csproj" />
+    <ProjectReference Include="..\..\Modules\Template\Mawi.Market.Modules.Template.Infrastructure\Mawi.Market.Modules.Template.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Identity\Mawi.Market.Modules.Identity.Infrastructure\Mawi.Market.Modules.Identity.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Sellers\Mawi.Market.Modules.Sellers.Infrastructure\Mawi.Market.Modules.Sellers.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Audit\Mawi.Market.Modules.Audit.Infrastructure\Mawi.Market.Modules.Audit.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Geo\Mawi.Market.Modules.Geo.Infrastructure\Mawi.Market.Modules.Geo.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Taxonomy\Mawi.Market.Modules.Taxonomy.Infrastructure\Mawi.Market.Modules.Taxonomy.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Catalog\Mawi.Market.Modules.Catalog.Infrastructure\Mawi.Market.Modules.Catalog.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Ordering\Mawi.Market.Modules.Ordering.Infrastructure\Mawi.Market.Modules.Ordering.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Payments\Mawi.Market.Modules.Payments.Infrastructure\Mawi.Market.Modules.Payments.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Delivery\Mawi.Market.Modules.Delivery.Infrastructure\Mawi.Market.Modules.Delivery.Infrastructure.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Mawi.Market.Api.IntegrationTests" />
+  </ItemGroup>
+</Project>

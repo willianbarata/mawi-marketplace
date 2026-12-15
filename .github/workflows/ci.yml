@@ -1,0 +1,130 @@
+# CI do MAWI Marketplace (F0-OP-02).
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend (.NET)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: backend/global.json
+      - run: dotnet restore Mawi.Market.sln
+      - run: dotnet build Mawi.Market.sln --no-restore -c Release
+      # Unidade, arquitetura e integração (inclui a suíte de isolamento entre vendedores — Testcontainers usa o Docker do runner).
+      - run: dotnet test Mawi.Market.sln --no-build -c Release --logger "trx" --results-directory TestResults
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: backend-test-results
+          path: backend/TestResults
+
+  openapi-contract:
+    name: Contrato OpenAPI
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: backend/global.json
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Sobe a API e exporta o OpenAPI
+        working-directory: backend
+        env:
+          ASPNETCORE_ENVIRONMENT: Development
+          ASPNETCORE_URLS: http://localhost:5180
+          Outbox__Enabled: "false"
+        run: |
+          dotnet run --project src/Host/Mawi.Market.Api -c Release &
+          for i in $(seq 1 60); do curl -sf http://localhost:5180/health/live && break; sleep 2; done
+          curl -sf http://localhost:5180/openapi/v1.json -o ../packages/api-client/openapi.json
+      # O cliente gerado tem de estar em dia com a API: rode `pnpm --filter @mawi-market/api-client openapi generate`.
+      - run: pnpm --filter @mawi-market/api-client generate
+      - run: git diff --exit-code -- packages/api-client
+
+  frontend:
+    name: Web e pacotes
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+
+  mobile:
+    name: Apps Expo (bundle)
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        app: [mobile, partner, courier]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: npx expo export --platform android --output-dir dist
+        working-directory: apps/${{ matrix.app }}
+
+  e2e:
+    name: E2E (Playwright)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgis/postgis:17-3.5
+        env:
+          POSTGRES_USER: mawi_market
+          POSTGRES_PASSWORD: mawi_market_dev
+          POSTGRES_DB: mawi_market
+        ports: ["5434:5432"]
+        options: --health-cmd "pg_isready -U mawi_market" --health-interval 5s --health-retries 10
+    env:
+      ASPNETCORE_ENVIRONMENT: Development
+      Outbox__Enabled: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: backend/global.json
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: dotnet run --project backend/src/Host/Mawi.Market.Api -- migrate
+      - run: dotnet run --project backend/src/Host/Mawi.Market.Api -- seed-demo
+      - run: pnpm --filter @mawi-market/e2e exec playwright install --with-deps chromium webkit
+      - run: pnpm --filter @mawi-market/e2e e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: e2e/playwright-report

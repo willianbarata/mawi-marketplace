@@ -1,0 +1,3 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Núcleo compartilhado de domínio: sem dependências de infraestrutura. -->
+</Project>

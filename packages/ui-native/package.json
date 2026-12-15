@@ -1,0 +1,11 @@
+{
+  "name": "@mawi-market/ui-native",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.tsx" },
+  "scripts": { "lint": "eslint src", "typecheck": "tsc --noEmit", "test": "vitest run --passWithNoTests" },
+  "peerDependencies": { "react": "*", "react-native": "*" },
+  "dependencies": { "@mawi-market/tokens": "workspace:*" },
+  "devDependencies": { "react-native": "0.88.2" }
+}

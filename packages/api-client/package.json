@@ -1,0 +1,26 @@
+{
+  "name": "@mawi-market/api-client",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./generated": "./src/generated/index.ts"
+  },
+  "scripts": {
+    "generate": "orval --config orval.config.ts && node scripts/barrel.mjs",
+    "lint": "eslint src --ignore-pattern src/generated",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --passWithNoTests",
+    "openapi": "curl -sf http://localhost:5180/openapi/v1.json -o openapi.json"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0"
+  },
+  "dependencies": {
+    "@tanstack/react-query": "^5.108.4"
+  },
+  "devDependencies": {
+    "orval": "^7.21.0"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "profiles": {
+    "api": {
+      "commandName": "Project",
+      "applicationUrl": "http://*:5180",
+      "environmentVariables": { "ASPNETCORE_ENVIRONMENT": "Development" }
+    }
+  }
+}

@@ -1,0 +1,52 @@
+# Ambiente local do MAWI Marketplace. Portas diferentes das do MAWI Gestão para os dois rodarem juntos.
+# docker compose -f infra/docker-compose.yml up -d
+name: mawi-market
+
+services:
+  postgres:
+    image: postgis/postgis:17-3.5
+    environment:
+      POSTGRES_USER: mawi_market
+      POSTGRES_PASSWORD: mawi_market_dev
+      POSTGRES_DB: mawi_market
+    ports: ["5434:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mawi_market -d mawi_market"]
+      interval: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports: ["6380:6379"]
+
+  # Motor de busca (ADR-003, proposta). Chave só para desenvolvimento.
+  typesense:
+    image: typesense/typesense:27.1
+    command: ["--data-dir", "/data", "--api-key", "mawi_market_dev", "--enable-cors"]
+    ports: ["8108:8108"]
+    volumes: [searchdata:/data]
+
+  # Armazenamento compatível com S3 (fotos de anúncios e produtos).
+  storage:
+    image: chrislusf/seaweedfs:latest
+    command: "server -s3 -dir=/data"
+    ports: ["9010:8333"]
+    volumes: [storagedata:/data]
+
+  mailpit:
+    image: axllent/mailpit:latest
+    ports: ["1026:1025", "8026:8025"]
+
+  # Logs estruturados da API (Serilog → Seq). Interface em http://localhost:5342
+  seq:
+    image: datalust/seq:latest
+    environment:
+      ACCEPT_EULA: "Y"
+      SEQ_FIRSTRUN_NOAUTHENTICATION: "true"
+    ports: ["5342:80", "5343:5341"]
+
+volumes:
+  pgdata:
+  searchdata:
+  storagedata:

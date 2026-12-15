@@ -1,0 +1,45 @@
+root = true
+
+[*]
+indent_style = space
+indent_size = 4
+end_of_line = lf
+charset = utf-8
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.{json,yml,yaml,props,csproj,xml}]
+indent_size = 2
+
+[*.cs]
+csharp_style_namespace_declarations = file_scoped:warning
+csharp_style_var_for_built_in_types = true:suggestion
+csharp_style_var_when_type_is_apparent = true:suggestion
+csharp_prefer_braces = when_multiline:suggestion
+dotnet_sort_system_directives_first = true
+dotnet_style_qualification_for_field = false:suggestion
+dotnet_naming_rule.private_fields_underscore.symbols = private_fields
+dotnet_naming_rule.private_fields_underscore.style = underscore_camel
+dotnet_naming_rule.private_fields_underscore.severity = suggestion
+dotnet_naming_symbols.private_fields.applicable_kinds = field
+dotnet_naming_symbols.private_fields.applicable_accessibilities = private
+dotnet_naming_style.underscore_camel.required_prefix = _
+dotnet_naming_style.underscore_camel.capitalization = camel_case
+
+# Regras de análise relaxadas de forma consciente
+dotnet_diagnostic.CA1716.severity = none   # nomes como Error/Result
+dotnet_diagnostic.CA1062.severity = none   # nullable reference types já cobre
+dotnet_diagnostic.CA2007.severity = none   # ConfigureAwait desnecessário no ASP.NET Core
+dotnet_diagnostic.CA1848.severity = none   # LoggerMessage delegates (otimização posterior)
+dotnet_diagnostic.CA1711.severity = none   # sufixos como EventHandler/Collection em nomes de domínio
+dotnet_diagnostic.CA1000.severity = none   # membros estáticos em tipos genéricos (Result<T>.Success)
+dotnet_diagnostic.CA1707.severity = none   # underscores em nomes de testes (CA_POS_01_...)
+dotnet_diagnostic.CA2225.severity = none   # operadores sem método nomeado alternativo
+dotnet_diagnostic.CA1515.severity = none   # tipos públicos em aplicações
+dotnet_diagnostic.CA1812.severity = none   # classes instanciadas por DI
+dotnet_diagnostic.CA1822.severity = suggestion
+dotnet_diagnostic.CA1305.severity = suggestion
+dotnet_diagnostic.CA1307.severity = suggestion
+dotnet_diagnostic.CA1310.severity = suggestion
+dotnet_diagnostic.CA1308.severity = none   # ToLowerInvariant é intencional (slugs/e-mails)
+dotnet_diagnostic.IDE0005.severity = none

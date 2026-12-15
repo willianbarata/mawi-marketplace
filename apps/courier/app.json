@@ -1,0 +1,14 @@
+{
+  "expo": {
+    "name": "MAWI Entregador",
+    "slug": "mawi-market-courier",
+    "scheme": "mawicourier",
+    "version": "0.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "plugins": ["expo-router"],
+    "experiments": { "typedRoutes": false },
+    "ios": { "bundleIdentifier": "app.mawi.mawicourier" },
+    "android": { "package": "app.mawi.mawicourier" }
+  }
+}

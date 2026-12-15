@@ -1,0 +1,20 @@
+# Fluxo de exemplo da F0 (F0-QA-01) no app MAWI Parceiro.
+# Pré-requisitos: API no ar com `seed-demo`, app aberto no emulador/aparelho (Expo Go ou build de desenvolvimento).
+# Rodar: maestro test apps/partner/.maestro/demo-login-products.yaml
+appId: host.exp.exponent
+---
+- assertVisible: "Carlos (revenda de água e gás)"
+- tapOn:
+    id: "account-carlos@demo.mawi.app"
+- assertVisible: "Água & Gás Nascente"
+- tapOn:
+    id: "product-name"
+- inputText: "Produto Maestro"
+- tapOn:
+    id: "product-price"
+- inputText: "10"
+- tapOn:
+    id: "product-add"
+- assertVisible: "Produto Maestro"
+- tapOn: "Sair"
+- assertVisible: "Marina (dona da pizzaria)"

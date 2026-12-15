@@ -1,0 +1,16 @@
+node_modules/
+.next/
+dist/
+coverage/
+.turbo/
+*.tsbuildinfo
+.expo/
+ios/
+android/
+bin/
+obj/
+*.user
+.vs/
+.env*.local
+test-results/
+playwright-report/

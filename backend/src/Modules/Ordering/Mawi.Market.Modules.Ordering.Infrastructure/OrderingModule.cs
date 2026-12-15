@@ -1,0 +1,207 @@
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using Mawi.Market.Application;
+using Mawi.Market.Application.Messaging;
+using Mawi.Market.Infrastructure.Outbox;
+using Mawi.Market.Infrastructure.Persistence;
+using Mawi.Market.Modules.Ordering.Application;
+using Mawi.Market.Modules.Ordering.Contracts;
+using Mawi.Market.Modules.Ordering.Infrastructure.Persistence;
+using Mawi.Market.Web.Http;
+using Mawi.Market.Web.Idempotency;
+using Mawi.Market.Web.Modules;
+using Mawi.Market.Web.Sellers;
+
+namespace Mawi.Market.Modules.Ordering.Infrastructure;
+
+/// <summary>Carrinho, checkout e pedido de delivery (SPEC-ORD-001).</summary>
+public sealed class OrderingModule : IModule, IModuleMigrator
+{
+    public string Code => OrderingModuleInfo.Code;
+
+    public bool IsCore => true;
+
+    public void Register(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddModuleDbContext<OrderingDbContext>(
+            OrderingModuleInfo.Schema,
+            sp => sp.GetRequiredService<IOptions<DatabaseOptions>>().Value.ConnectionString);
+        services.AddScoped<IOrderingStore, OrderingStore>();
+        services.AddSingleton(configuration.GetSection(OrderingOptions.Section).Get<OrderingOptions>() ?? new OrderingOptions());
+        services.AddScoped<CartView>();
+        services.AddScoped<Checkout>();
+        services.AddScoped<Money>();
+        services.AddScoped<IOrderPayments, OrderPayments>();
+        services.AddScoped<IOrderDeliveries, OrderDeliveries>();
+        services.AddHandlersFromAssembly(typeof(IOrderingStore).Assembly);
+        if (configuration.GetValue("Outbox:Enabled", true))
+        {
+            services.AddSingleton<IHostedService, OutboxProcessor<OrderingDbContext>>();
+            services.AddSingleton<IHostedService, OrderTimeoutsJob>();
+        }
+    }
+
+    public void MapEndpoints(IEndpointRouteBuilder api)
+    {
+        var me = api.MapGroup("/me").WithTags("MyOrders").RequireAuthorization();
+
+        me.MapGet("/cart", async (IDispatcher d, CancellationToken ct) => (await d.Send(new GetCartQuery(), ct)).ToHttp())
+            .Produces<CartDto>()
+            .WithName("GetCart");
+
+        me.MapPut("/cart/lines", async (PutCartLineCommand body, IDispatcher d, CancellationToken ct) => (await d.Send(body, ct)).ToHttp())
+            .Produces<CartDto>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .WithName("PutCartLine");
+
+        me.MapDelete("/cart/lines/{lineId:guid}", async (Guid lineId, IDispatcher d, CancellationToken ct) => (await d.Send(new RemoveCartLineCommand(lineId), ct)).ToHttp())
+            .Produces<CartDto>()
+            .WithName("RemoveCartLine");
+
+        me.MapDelete("/cart", async (IDispatcher d, CancellationToken ct) => (await d.Send(new ClearCartCommand(), ct)).ToHttp())
+            .Produces(StatusCodes.Status204NoContent)
+            .WithName("ClearCart");
+
+        me.MapPost("/checkout/quote", async (QuoteCheckoutQuery body, IDispatcher d, CancellationToken ct) => (await d.Send(body, ct)).ToHttp())
+            .Produces<CheckoutQuoteDto>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .WithName("QuoteCheckout");
+
+        me.MapPost("/orders", async (PlaceOrderCommand body, IDispatcher d, CancellationToken ct) =>
+                (await d.Send(body, ct)).ToCreated(o => $"/api/v1/me/orders/{o.Id}"))
+            .WithIdempotency()
+            .Produces<PlacedOrderDto>(StatusCodes.Status201Created)
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .WithName("PlaceOrder");
+
+        me.MapGet("/orders", async (IDispatcher d, CancellationToken ct) => (await d.Send(new ListMyOrdersQuery(), ct)).ToHttp())
+            .Produces<IReadOnlyList<OrderDto>>()
+            .WithName("ListMyOrders");
+
+        me.MapGet("/orders/{id:guid}", async (Guid id, IDispatcher d, CancellationToken ct) => (await d.Send(new GetMyOrderQuery(id), ct)).ToHttp())
+            .Produces<OrderDto>()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .WithName("GetMyOrder");
+
+        me.MapPost("/orders/{id:guid}/cancel", async (Guid id, ReasonBody? body, IDispatcher d, CancellationToken ct) => (await d.Send(new CancelMyOrderCommand(id, body?.Reason), ct)).ToHttp())
+            .Produces<OrderDto>()
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .WithName("CancelMyOrder");
+
+        me.MapPost("/orders/{id:guid}/substitution", async (Guid id, AnswerBody body, IDispatcher d, CancellationToken ct) => (await d.Send(new AnswerSubstitutionCommand(id, body.Accept), ct)).ToHttp())
+            .Produces<OrderDto>()
+            .WithName("AnswerSubstitution");
+
+        me.MapPost("/orders/{id:guid}/reorder", async (Guid id, IDispatcher d, CancellationToken ct) => (await d.Send(new ReorderCommand(id), ct)).ToHttp())
+            .Produces<CartDto>()
+            .WithName("Reorder");
+
+        me.MapGet("/repurchase", async (IDispatcher d, CancellationToken ct) => (await d.Send(new GetRepurchaseQuery(), ct)).ToHttp())
+            .Produces<IReadOnlyList<RepurchaseDto>>()
+            .WithName("GetRepurchaseSuggestions");
+
+        var store = api.MapGroup("/seller").WithTags("StoreOrders").RequireSeller();
+
+        store.MapGet("/orders", async (string? scope, IDispatcher d, CancellationToken ct) => (await d.Send(new ListSellerOrdersQuery(scope), ct)).ToHttp())
+            .Produces<IReadOnlyList<SellerOrderDto>>()
+            .WithName("ListSellerOrders");
+
+        store.MapGet("/orders/{id:guid}", async (Guid id, IDispatcher d, CancellationToken ct) => (await d.Send(new GetSellerOrderQuery(id), ct)).ToHttp())
+            .Produces<SellerOrderDto>()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .WithName("GetSellerOrder");
+
+        store.MapPost("/orders/{id:guid}/accept", async (Guid id, AcceptBody? body, IDispatcher d, CancellationToken ct) =>
+                (await d.Send(new SellerOrderCommand(id, SellerOrderAction.Accept, PrepMinutes: body?.PrepMinutes), ct)).ToHttp())
+            .Produces<SellerOrderDto>()
+            .WithName("AcceptOrder");
+
+        store.MapPost("/orders/{id:guid}/reject", async (Guid id, ReasonBody body, IDispatcher d, CancellationToken ct) =>
+                (await d.Send(new SellerOrderCommand(id, SellerOrderAction.Reject, Reason: body.Reason), ct)).ToHttp())
+            .Produces<SellerOrderDto>()
+            .WithName("RejectOrder");
+
+        store.MapPost("/orders/{id:guid}/preparing", async (Guid id, IDispatcher d, CancellationToken ct) =>
+                (await d.Send(new SellerOrderCommand(id, SellerOrderAction.Preparing), ct)).ToHttp())
+            .Produces<SellerOrderDto>()
+            .WithName("MarkOrderPreparing");
+
+        store.MapPost("/orders/{id:guid}/ready", async (Guid id, IDispatcher d, CancellationToken ct) =>
+                (await d.Send(new SellerOrderCommand(id, SellerOrderAction.Ready), ct)).ToHttp())
+            .Produces<SellerOrderDto>()
+            .WithName("MarkOrderReady");
+
+        store.MapPost("/orders/{id:guid}/cancel", async (Guid id, ReasonBody body, IDispatcher d, CancellationToken ct) =>
+                (await d.Send(new SellerOrderCommand(id, SellerOrderAction.Cancel, Reason: body.Reason), ct)).ToHttp())
+            .Produces<SellerOrderDto>()
+            .WithName("CancelOrderByStore");
+
+        store.MapPost("/orders/{id:guid}/lines/{lineId:guid}/remove", async (Guid id, Guid lineId, ReasonBody body, IDispatcher d, CancellationToken ct) =>
+                (await d.Send(new SellerOrderCommand(id, SellerOrderAction.RemoveLine, Reason: body.Reason, LineId: lineId), ct)).ToHttp())
+            .Produces<SellerOrderDto>()
+            .WithName("RemoveOrderLine");
+
+        store.MapPost("/orders/{id:guid}/lines/{lineId:guid}/substitution", async (Guid id, Guid lineId, SubstitutionBody body, IDispatcher d, CancellationToken ct) =>
+                (await d.Send(new SellerOrderCommand(id, SellerOrderAction.ProposeSubstitution, LineId: lineId, ReplacementItemId: body.ItemId, ReplacementSizeId: body.SizeId), ct)).ToHttp())
+            .Produces<SellerOrderDto>()
+            .WithName("ProposeSubstitution");
+
+        store.MapGet("/order-settings", async (IDispatcher d, CancellationToken ct) => (await d.Send(new GetOrderSettingsQuery(), ct)).ToHttp())
+            .Produces<OrderSettingsDto>()
+            .WithName("GetOrderSettings");
+
+        store.MapPut("/order-settings", async (UpdateOrderSettingsCommand body, IDispatcher d, CancellationToken ct) => (await d.Send(body, ct)).ToHttp())
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesValidationProblem()
+            .WithName("UpdateOrderSettings");
+    }
+
+    public async Task MigrateAsync(IServiceProvider services, CancellationToken cancellationToken)
+    {
+        var db = services.GetRequiredService<OrderingDbContext>();
+        await db.Database.MigrateAsync(cancellationToken);
+    }
+}
+
+public sealed record ReasonBody(string? Reason);
+
+public sealed record AnswerBody(bool Accept);
+
+public sealed record AcceptBody(int? PrepMinutes);
+
+public sealed record SubstitutionBody(Guid ItemId, Guid? SizeId);
+
+/// <summary>Prazos do pedido a cada 30 s (CA-ORD-03, RN-DLV-06, RN-PAY-05).</summary>
+internal sealed class OrderTimeoutsJob(IServiceScopeFactory scopes, ILogger<OrderTimeoutsJob> logger) : BackgroundService
+{
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(30));
+        while (await timer.WaitForNextTickAsync(stoppingToken))
+        {
+            try
+            {
+                await using var scope = scopes.CreateAsyncScope();
+                var result = await scope.ServiceProvider.GetRequiredService<IDispatcher>().Send(new ProcessOrderTimeoutsCommand(), stoppingToken);
+                if (result.IsSuccess && result.Value is { } r && r.Expired + r.SubstitutionsResolved + r.UnpaidCancelled > 0)
+                {
+                    logger.LogInformation("Prazos de pedido: {Expired} expirados, {Substitutions} trocas sem resposta, {Unpaid} sem pagamento", r.Expired, r.SubstitutionsResolved, r.UnpaidCancelled);
+                }
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                logger.LogWarning(ex, "Falha na rotina de prazos de pedido");
+            }
+        }
+    }
+}

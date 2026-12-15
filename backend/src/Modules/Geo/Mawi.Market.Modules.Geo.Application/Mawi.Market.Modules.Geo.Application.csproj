@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\Mawi.Market.Application\Mawi.Market.Application.csproj" />
+    <ProjectReference Include="..\Mawi.Market.Modules.Geo.Domain\Mawi.Market.Modules.Geo.Domain.csproj" />
+    <ProjectReference Include="..\Mawi.Market.Modules.Geo.Contracts\Mawi.Market.Modules.Geo.Contracts.csproj" />
+    <ProjectReference Include="..\..\Sellers\Mawi.Market.Modules.Sellers.Contracts\Mawi.Market.Modules.Sellers.Contracts.csproj" />
+    <ProjectReference Include="..\..\Audit\Mawi.Market.Modules.Audit.Contracts\Mawi.Market.Modules.Audit.Contracts.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Mawi.Market.Modules.Geo.Infrastructure" />
+    <InternalsVisibleTo Include="Mawi.Market.Modules.Geo.UnitTests" />
+  </ItemGroup>
+</Project>

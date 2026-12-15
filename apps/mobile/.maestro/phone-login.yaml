@@ -1,0 +1,24 @@
+# SPEC-IDN-001 no App MAWI: login por telefone com o envio simulado (código lido da tela de desenvolvimento).
+# Pré-requisitos: API no ar em Development; app aberto (Expo Go ou build de desenvolvimento).
+# Rodar: maestro test apps/mobile/.maestro/phone-login.yaml
+appId: host.exp.exponent
+---
+- tapOn:
+    id: "sign-in"
+- tapOn:
+    id: "phone"
+- inputText: "11977776655"
+- tapOn:
+    id: "send-code"
+- copyTextFrom:
+    text: "Ambiente de desenvolvimento.*"
+- evalScript: ${output.code = maestro.copiedText.match(/\d{6}/)[0]}
+- tapOn:
+    id: "code"
+- inputText: ${output.code}
+- tapOn:
+    id: "confirm"
+- assertVisible: "Olá.*"
+- tapOn: "Sair"
+- assertVisible:
+    id: "sign-in"
