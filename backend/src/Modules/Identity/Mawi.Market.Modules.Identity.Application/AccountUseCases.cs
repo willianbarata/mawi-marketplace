@@ -124,7 +124,7 @@ internal sealed class ListMySessionsHandler(ISessionRepository sessions, ICurren
 /// <summary>Encerra uma sessão da própria conta (CA-IDN-05). Também usado no "Sair".</summary>
 public sealed record RevokeMySessionCommand(Guid SessionId) : ICommand;
 
-internal sealed class RevokeMySessionHandler(ISessionRepository sessions, IIdentityUnitOfWork unitOfWork, ICurrentUser user, IClock clock)
+internal sealed class RevokeMySessionHandler(ISessionRepository sessions, IIdentityUnitOfWork unitOfWork, ICurrentUser user, IEventBus bus, IClock clock)
     : ICommandHandler<RevokeMySessionCommand>
 {
     public async Task<Result> Handle(RevokeMySessionCommand request, CancellationToken cancellationToken)
@@ -136,6 +136,7 @@ internal sealed class RevokeMySessionHandler(ISessionRepository sessions, IIdent
         }
 
         session.Revoke(clock.UtcNow);
+        bus.Publish(new SessionRevokedIntegrationEvent(session.AccountId.Value, session.Id.Value, session.DeviceId));
         await unitOfWork.SaveChangesAsync(cancellationToken);
         return Result.Success();
     }
@@ -144,7 +145,7 @@ internal sealed class RevokeMySessionHandler(ISessionRepository sessions, IIdent
 /// <summary>Exclusão da conta pelo titular (RN-IDN-04, CA-IDN-08): anonimiza e encerra todas as sessões.</summary>
 public sealed record DeleteMyAccountCommand : ICommand;
 
-internal sealed class DeleteMyAccountHandler(IAccountRepository accounts, ISessionRepository sessions, IIdentityUnitOfWork unitOfWork, ICurrentUser user, IClock clock)
+internal sealed class DeleteMyAccountHandler(IAccountRepository accounts, ISessionRepository sessions, IIdentityUnitOfWork unitOfWork, ICurrentUser user, IEventBus bus, IClock clock)
     : ICommandHandler<DeleteMyAccountCommand>
 {
     public async Task<Result> Handle(DeleteMyAccountCommand request, CancellationToken cancellationToken)
@@ -160,6 +161,7 @@ internal sealed class DeleteMyAccountHandler(IAccountRepository accounts, ISessi
         foreach (var session in await sessions.ListActiveAsync(loaded.Value.Id, now, cancellationToken))
         {
             session.Revoke(now);
+            bus.Publish(new SessionRevokedIntegrationEvent(session.AccountId.Value, session.Id.Value, session.DeviceId));
         }
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
@@ -176,7 +178,7 @@ internal sealed class BlockAccountValidator : AbstractValidator<BlockAccountComm
         RuleFor(x => x.Reason).NotEmpty().WithMessage("Informe o motivo.").MaximumLength(500);
 }
 
-internal sealed class BlockAccountHandler(IAccountRepository accounts, ISessionRepository sessions, IIdentityUnitOfWork unitOfWork, IClock clock, IAuditTrail audit)
+internal sealed class BlockAccountHandler(IAccountRepository accounts, ISessionRepository sessions, IIdentityUnitOfWork unitOfWork, IEventBus bus, IClock clock, IAuditTrail audit)
     : ICommandHandler<BlockAccountCommand>
 {
     public async Task<Result> Handle(BlockAccountCommand request, CancellationToken cancellationToken)
@@ -197,6 +199,7 @@ internal sealed class BlockAccountHandler(IAccountRepository accounts, ISessionR
         foreach (var session in await sessions.ListActiveAsync(account.Id, now, cancellationToken))
         {
             session.Revoke(now);
+            bus.Publish(new SessionRevokedIntegrationEvent(session.AccountId.Value, session.Id.Value, session.DeviceId));
         }
 
         audit.Record(new AuditChange(null, "account", request.AccountId, "account.blocked", After: new Dictionary<string, string?> { ["reason"] = request.Reason }));

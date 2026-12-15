@@ -25,18 +25,24 @@ import {
 import { formatCents } from '@mawi-market/domain-ts';
 import { colors } from '@mawi-market/tokens';
 import { t, type MessageKey } from '@mawi-market/i18n';
+import { useRealtime } from '@mawi-market/realtime';
 import { Body, Button, Card, Screen, Title } from '@mawi-market/ui-native';
 import { useSession } from '../src/session';
 
 const k = (key: string) => key as MessageKey;
 const time = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '');
 
-/** Fila de pedidos no balcão (SPEC-ORD-001 §6.3) e pausar/fechar agora (SPEC-SEL-002). Atualiza a cada 10 s. */
+/** Fila de pedidos no balcão (SPEC-ORD-001 §6.3 + SPEC-RT-001): tempo real via SignalR com fallback por polling. */
 export default function Orders() {
   const { sellerId } = useSession();
   const queryClient = useQueryClient();
-  const hours = useGetStoreHours({ query: { enabled: !!sellerId, refetchInterval: 30_000 } });
-  const orders = useListSellerOrders({ scope: 'active' }, { query: { enabled: !!sellerId, refetchInterval: 10_000 } });
+  const rt = useRealtime({
+    group: sellerId ? { kind: 'seller', id: sellerId } : null,
+    enabled: !!sellerId,
+    invalidate: [getListSellerOrdersQueryKey(), getGetStoreHoursQueryKey()],
+  });
+  const hours = useGetStoreHours({ query: { enabled: !!sellerId, refetchInterval: rt.pollInterval(30_000) } });
+  const orders = useListSellerOrders({ scope: 'active' }, { query: { enabled: !!sellerId, refetchInterval: rt.pollInterval(10_000) } });
   const couriers = useListCouriers({ query: { enabled: !!sellerId } });
   const [error, setError] = useState<string>();
   const status = (hours.data?.data as StoreHoursDto | undefined)?.status;

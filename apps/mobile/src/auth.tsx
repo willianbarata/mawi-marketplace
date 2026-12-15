@@ -3,6 +3,8 @@ import { Platform } from 'react-native';
 import Constants from 'expo-constants';
 import * as SecureStore from 'expo-secure-store';
 import { AuthSession, newIdempotencyKey, type TokenStore } from '@mawi-market/api-client';
+import { configureRealtime } from '@mawi-market/realtime';
+import { clearDevicePushToken, syncDevicePushToken } from './push';
 
 /** No celular, "localhost" é o próprio celular: usa o IP do computador que serve o Metro. */
 export const apiUrl =
@@ -30,7 +32,7 @@ const store: TokenStore = { load: () => read(refreshKey), save: (value) => write
 
 type Status = 'loading' | 'signedOut' | 'signedIn';
 
-const AuthContext = createContext<{ status: Status; session: AuthSession } | null>(null);
+const AuthContext = createContext<{ status: Status; session: AuthSession; deviceId: string | null } | null>(null);
 
 /** Sessão do App MAWI (SPEC-IDN-001): retomada ao abrir o app. */
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -66,11 +68,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!session) return;
     session.attach(apiUrl);
+    configureRealtime({ baseUrl: apiUrl, getAccessToken: () => session.getAccessToken() });
     void session.restore().then((ok) => setStatus(ok ? 'signedIn' : 'signedOut'));
   }, [session]);
 
+  useEffect(() => {
+    if (status === 'signedIn' && deviceId) {
+      void syncDevicePushToken(deviceId);
+    }
+  }, [status, deviceId]);
+
   if (!session) return null;
-  return <AuthContext.Provider value={{ status, session }}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={{ status, session, deviceId }}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth() {
@@ -78,3 +87,5 @@ export function useAuth() {
   if (!value) throw new Error('useAuth fora do AuthProvider');
   return value;
 }
+
+export { clearDevicePushToken };

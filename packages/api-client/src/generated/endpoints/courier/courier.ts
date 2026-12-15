@@ -26,6 +26,7 @@ import type {
 import type {
   CourierBody,
   CourierDeliveryDto,
+  CourierMyReviewsDto,
   HttpValidationProblemDetails,
   ProblemDetails,
   UploadDeliveryProofPhotoBody
@@ -39,6 +40,119 @@ type AwaitedInput<T> = PromiseLike<T> | T;
 
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
+
+
+
+export type listCourierMyReviewsResponse200 = {
+  data: CourierMyReviewsDto
+  status: 200
+}
+
+export type listCourierMyReviewsResponse403 = {
+  data: ProblemDetails
+  status: 403
+}
+    
+export type listCourierMyReviewsResponseSuccess = (listCourierMyReviewsResponse200) & {
+  headers: Headers;
+};
+export type listCourierMyReviewsResponseError = (listCourierMyReviewsResponse403) & {
+  headers: Headers;
+};
+
+export type listCourierMyReviewsResponse = (listCourierMyReviewsResponseSuccess | listCourierMyReviewsResponseError)
+
+export const getListCourierMyReviewsUrl = () => {
+
+
+  
+
+  return `/api/v1/courier/reviews`
+}
+
+export const listCourierMyReviews = async ( options?: RequestInit): Promise<listCourierMyReviewsResponse> => {
+  
+  return marketFetch<listCourierMyReviewsResponse>(getListCourierMyReviewsUrl(),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+
+
+export const getListCourierMyReviewsQueryKey = () => {
+    return [
+    `/api/v1/courier/reviews`
+    ] as const;
+    }
+
+    
+export const getListCourierMyReviewsQueryOptions = <TData = Awaited<ReturnType<typeof listCourierMyReviews>>, TError = ProblemDetails>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCourierMyReviews>>, TError, TData>>, request?: SecondParameter<typeof marketFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListCourierMyReviewsQueryKey();
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listCourierMyReviews>>> = ({ signal }) => listCourierMyReviews({ signal, ...requestOptions });
+
+      
+
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listCourierMyReviews>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListCourierMyReviewsQueryResult = NonNullable<Awaited<ReturnType<typeof listCourierMyReviews>>>
+export type ListCourierMyReviewsQueryError = ProblemDetails
+
+
+export function useListCourierMyReviews<TData = Awaited<ReturnType<typeof listCourierMyReviews>>, TError = ProblemDetails>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCourierMyReviews>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listCourierMyReviews>>,
+          TError,
+          Awaited<ReturnType<typeof listCourierMyReviews>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListCourierMyReviews<TData = Awaited<ReturnType<typeof listCourierMyReviews>>, TError = ProblemDetails>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCourierMyReviews>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listCourierMyReviews>>,
+          TError,
+          Awaited<ReturnType<typeof listCourierMyReviews>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListCourierMyReviews<TData = Awaited<ReturnType<typeof listCourierMyReviews>>, TError = ProblemDetails>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCourierMyReviews>>, TError, TData>>, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useListCourierMyReviews<TData = Awaited<ReturnType<typeof listCourierMyReviews>>, TError = ProblemDetails>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCourierMyReviews>>, TError, TData>>, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListCourierMyReviewsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
 
 
 

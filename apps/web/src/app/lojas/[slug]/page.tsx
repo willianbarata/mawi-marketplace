@@ -12,7 +12,15 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { useQuery } from '@tanstack/react-query';
 import { apiUrl } from '@mawi-market/api-client';
-import { getGetPublicMenuQueryKey, getPublicMenu, type PublicItemDto, type PublicMenuDto } from '@mawi-market/api-client/generated';
+import {
+  getGetPublicMenuQueryKey,
+  getListPublicStoreReviewsQueryKey,
+  getPublicMenu,
+  listPublicStoreReviews,
+  type PublicItemDto,
+  type PublicMenuDto,
+  type PublicStoreReviewsDto,
+} from '@mawi-market/api-client/generated';
 import { t, type MessageKey } from '@mawi-market/i18n';
 import { PriceTag } from '@mawi-market/ui';
 
@@ -27,6 +35,14 @@ export default function StorePage({ params }: { params: Promise<{ slug: string }
     retry: false,
     refetchInterval: 15_000,
   });
+  const reviews = useQuery({
+    queryKey: getListPublicStoreReviewsQueryKey(slug, { page: 1, pageSize: 10 }),
+    queryFn: async () => {
+      const r = await listPublicStoreReviews(slug, { page: 1, pageSize: 10 });
+      return r.status === 200 ? (r.data as PublicStoreReviewsDto) : undefined;
+    },
+    retry: false,
+  });
 
   return (
     <Container maxWidth="md" sx={{ py: { xs: 2, md: 4 } }}>
@@ -36,12 +52,26 @@ export default function StorePage({ params }: { params: Promise<{ slug: string }
           <Typography variant="h4" component="h1" fontWeight={800}>
             {menu.data.tradeName}
           </Typography>
-          <Stack direction="row" spacing={1} alignItems="center">
+          <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
             <Chip
               label={t(`storeStatus.${menu.data.status.state}` as MessageKey)}
               color={menu.data.status.state === 'open' ? 'success' : 'default'}
               data-testid="store-status"
             />
+            {reviews.data && (
+              <Chip
+                variant="outlined"
+                data-testid="store-rating"
+                label={
+                  reviews.data.summary.isNew || reviews.data.summary.average == null
+                    ? t('reviews.newStore')
+                    : t('reviews.ratingSummary', {
+                        average: reviews.data.summary.average.toFixed(1).replace('.', ','),
+                        count: reviews.data.summary.reviewCount,
+                      })
+                }
+              />
+            )}
             {menu.data.status.state !== 'open' && <Typography color="text.secondary">{t('cart.closed')}</Typography>}
           </Stack>
           <Alert severity="info">{t('catalog.public.purchaseSoon')}</Alert>
@@ -60,6 +90,35 @@ export default function StorePage({ params }: { params: Promise<{ slug: string }
               </CardContent>
             </Card>
           ))}
+          {reviews.data && reviews.data.items.length > 0 && (
+            <Card variant="outlined" component="section" aria-label={t('reviews.title')} data-testid="store-reviews">
+              <CardContent>
+                <Typography variant="h6" component="h2" sx={{ mb: 1 }}>
+                  {t('reviews.title')} ({reviews.data.summary.reviewCount})
+                </Typography>
+                <Stack divider={<Divider flexItem />} spacing={1.5}>
+                  {reviews.data.items.map((rev) => (
+                    <Stack key={rev.id} spacing={0.5}>
+                      <Typography fontWeight={600}>
+                        {rev.authorFirstName ?? t('reviews.anonymous')} · {'★'.repeat(rev.rating)}
+                      </Typography>
+                      {rev.tags.length > 0 && (
+                        <Typography variant="caption" color="text.secondary">
+                          {rev.tags.map((tag) => t(`reviews.tags.${tag}` as MessageKey)).join(' · ')}
+                        </Typography>
+                      )}
+                      {rev.comment && <Typography variant="body2">{rev.comment}</Typography>}
+                      {rev.answerText && (
+                        <Typography variant="body2" color="text.secondary">
+                          <b>{t('reviews.storeReply')}:</b> {rev.answerText}
+                        </Typography>
+                      )}
+                    </Stack>
+                  ))}
+                </Stack>
+              </CardContent>
+            </Card>
+          )}
         </Stack>
       )}
     </Container>

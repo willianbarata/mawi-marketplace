@@ -48,8 +48,11 @@ import type { MySellerDto, PagedResultOfAuditEntryDto, SellerProfileDto } from '
 import { t, type MessageKey } from '@mawi-market/i18n';
 import { AuditTrailList } from '@mawi-market/ui';
 import { DeliveryZonesTab } from './DeliveryZones';
+import { FinanceTab } from './FinanceTab';
 import { MenuEditor } from './MenuEditor';
-import { HoursTab, OrdersTab, PayoutsTab } from './OrdersTab';
+import { HoursTab, OrdersTab } from './OrdersTab';
+import { ReviewsTab } from './ReviewsTab';
+import { SupportTab } from './SupportTab';
 
 /** Loja em nome de quem o portal age (cabeçalho X-Seller-Id). Lido pelo cliente HTTP a cada requisição. */
 let currentSellerId: string | undefined;
@@ -209,12 +212,14 @@ function StoreView() {
   const tabs = [
     ...(store.status === 'approved' && store.myRole !== 'finance' && store.myRole !== 'courier' ? ['orders'] : []),
     ...(store.status === 'approved' ? ['hours'] : []),
+    ...(store.status === 'approved' && store.myRole !== 'courier' ? ['reviews'] : []),
+    ...(store.status === 'approved' && (store.myRole === 'owner' || store.myRole === 'manager' || store.myRole === 'attendant') ? ['support'] : []),
     'profile',
     'menu',
     'delivery',
     ...(canEdit ? ['team', 'licenses'] : []),
     ...(store.myRole === 'owner' ? ['payout'] : []),
-    ...(store.status === 'approved' && (store.myRole === 'owner' || store.myRole === 'finance') ? ['payouts'] : []),
+    ...(store.status === 'approved' && (store.myRole === 'owner' || store.myRole === 'finance') ? ['finance'] : []),
     ...(store.myRole === 'owner' ? ['activity'] : []),
   ];
   const tab = picked && tabs.includes(picked) ? picked : tabs[0];
@@ -236,9 +241,11 @@ function StoreView() {
             <Tab key={name} value={name} label={t(k(`store.tabs.${name}`))} />
           ))}
         </Tabs>
-        {tab === 'orders' && <OrdersTab myRole={store.myRole} />}
+        {tab === 'orders' && <OrdersTab sellerId={store.id} myRole={store.myRole} />}
         {tab === 'hours' && <HoursTab canEdit={canEdit} myRole={store.myRole} />}
-        {tab === 'payouts' && <PayoutsTab />}
+        {tab === 'reviews' && <ReviewsTab />}
+        {tab === 'support' && <SupportTab />}
+        {tab === 'finance' && <FinanceTab />}
         {tab === 'profile' && <ProfileTab store={store} canEdit={canEdit} />}
         {tab === 'menu' && <MenuEditor canEdit={canEdit} />}
         {tab === 'delivery' && <DeliveryZonesTab canEdit={canEdit} />}

@@ -1,12 +1,16 @@
 using Mawi.Market.Modules.Audit.Infrastructure;
+using Mawi.Market.Modules.Finance.Infrastructure;
 using Mawi.Market.Modules.Geo.Infrastructure;
 using Mawi.Market.Modules.Catalog.Infrastructure;
 using Mawi.Market.Modules.Delivery.Infrastructure;
 using Mawi.Market.Modules.Identity.Infrastructure;
+using Mawi.Market.Modules.Notifications.Infrastructure;
 using Mawi.Market.Modules.Ordering.Infrastructure;
 using Mawi.Market.Modules.Payments.Infrastructure;
+using Mawi.Market.Modules.Reviews.Infrastructure;
 using Mawi.Market.Modules.Taxonomy.Infrastructure;
 using Mawi.Market.Modules.Sellers.Infrastructure;
+using Mawi.Market.Modules.Support.Infrastructure;
 using Mawi.Market.Modules.Template.Infrastructure;
 using Mawi.Market.Web.Modules;
 
@@ -26,6 +30,10 @@ public static class ModuleCatalog
         new OrderingModule(),
         new PaymentsModule(),
         new DeliveryModule(),
+        new NotificationsModule(),
+        new ReviewsModule(),
+        new FinanceModule(),
+        new SupportModule(),
         new TemplateModule(),
     ];
 }

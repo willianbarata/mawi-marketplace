@@ -45,6 +45,7 @@ import {
 import type { DayHoursDto, OrderSettingsDto, SellerOrderDto, StoreStatusDto } from '@mawi-market/api-client/generated';
 import { formatCents, parseToCents } from '@mawi-market/domain-ts';
 import { t, type MessageKey } from '@mawi-market/i18n';
+import { useRealtime } from '@mawi-market/realtime';
 
 const k = (key: string) => key as MessageKey;
 const time = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '');
@@ -123,23 +124,55 @@ export function StoreSwitch({ canSwitch }: { canSwitch: boolean }) {
   );
 }
 
-/** Fila de pedidos da loja (SPEC-ORD-001 §6.3) com atualização a cada 10 s e bipe para pedido novo. */
-export function OrdersTab({ myRole }: { myRole: string }) {
+/** Fila de pedidos da loja (SPEC-ORD-001 §6.3 + SPEC-RT-001): tempo real via SignalR com fallback por polling e som contínuo até aceitar/recusar. */
+export function OrdersTab({ sellerId, myRole }: { sellerId: string; myRole: string }) {
   const [scope, setScope] = useState<'active' | 'done'>('active');
-  const orders = useListSellerOrders({ scope }, { query: { refetchInterval: 10_000 } });
+  const [muted, setMuted] = useState(false);
+  const rt = useRealtime({
+    group: { kind: 'seller', id: sellerId },
+    invalidate: [getListSellerOrdersQueryKey(), getGetStoreHoursQueryKey()],
+  });
+  const orders = useListSellerOrders({ scope }, { query: { refetchInterval: rt.pollInterval(10_000) } });
   const list = orders.data?.data ?? [];
+  const hasWaiting = scope === 'active' && list.some((o) => o.status === 'awaiting_acceptance');
   const seen = useRef<Set<string> | null>(null);
 
   useEffect(() => {
     if (scope !== 'active' || !orders.data) return;
     const waiting = (orders.data.data ?? []).filter((o) => o.status === 'awaiting_acceptance').map((o) => o.id);
-    if (seen.current && waiting.some((id) => !seen.current!.has(id))) beep();
+    if (seen.current && waiting.some((id) => !seen.current!.has(id))) {
+      setMuted(false);
+      beep();
+    }
     seen.current = new Set(waiting);
   }, [orders.data, scope]);
 
+  // RN-RT-05 / RN-DLV-02: som contínuo enquanto houver pedido aguardando aceite até alguém aceitar/recusar (ou silenciar).
+  useEffect(() => {
+    if (!hasWaiting || muted) return;
+    const timer = setInterval(() => beep(), 4_000);
+    return () => clearInterval(timer);
+  }, [hasWaiting, muted]);
+
   return (
     <Stack spacing={2}>
-      <StoreSwitch canSwitch={front.includes(myRole)} />
+      <Stack direction="row" spacing={1} alignItems="center" justifyContent="space-between" flexWrap="wrap" useFlexGap>
+        <StoreSwitch canSwitch={front.includes(myRole)} />
+        <Stack direction="row" spacing={1} alignItems="center">
+          <Chip
+            size="small"
+            data-testid="realtime-status"
+            color={rt.connected ? 'success' : 'default'}
+            variant="outlined"
+            label={rt.connected ? t('notifications.live') : t('notifications.polling')}
+          />
+          {hasWaiting && (
+            <Button size="small" variant="outlined" color={muted ? 'inherit' : 'warning'} onClick={() => setMuted((m) => !m)}>
+              {muted ? t('notifications.soundOn') : t('notifications.soundMute')}
+            </Button>
+          )}
+        </Stack>
+      </Stack>
       <Tabs value={scope} onChange={(_, v: 'active' | 'done') => setScope(v)}>
         <Tab value="active" label={t('orders.active')} />
         <Tab value="done" label={t('orders.done')} />

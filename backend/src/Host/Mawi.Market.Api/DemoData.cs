@@ -72,6 +72,9 @@ public static class DemoData
     /// <summary>Jurídico fictício: único com acesso aos registros de acesso (RN-AUD-04).</summary>
     public const string LegalPhone = "11900000002";
 
+    /// <summary>Segunda operadora financeira fictícia (dupla alçada em ajustes manuais, RN-FIN-01).</summary>
+    public const string FinanceApproverPhone = "11900000003";
+
     public static async Task SeedAsync(IServiceProvider root, ILogger logger, CancellationToken cancellationToken = default)
     {
         await SeedOperatorAsync(root, logger, cancellationToken);
@@ -97,8 +100,9 @@ public static class DemoData
 
     private static async Task SeedOperatorAsync(IServiceProvider root, ILogger logger, CancellationToken cancellationToken)
     {
-        await SeedStaffAsync(root, logger, OperatorPhone, "Olívia (operadora MAWI)", [SellersPermissions.Review, IdentityPermissions.Block, AuditPermissions.Read, GeoPermissions.Manage, TaxonomyPermissions.Manage, Mawi.Market.Modules.Payments.Contracts.PaymentsPermissions.Refund], cancellationToken);
+        await SeedStaffAsync(root, logger, OperatorPhone, "Olívia (operadora MAWI)", [SellersPermissions.Review, IdentityPermissions.Block, AuditPermissions.Read, GeoPermissions.Manage, TaxonomyPermissions.Manage, Mawi.Market.Modules.Payments.Contracts.PaymentsPermissions.Refund, Mawi.Market.Modules.Reviews.Contracts.ReviewsPermissions.Moderate, Mawi.Market.Modules.Finance.Contracts.FinancePermissions.Read, Mawi.Market.Modules.Finance.Contracts.FinancePermissions.Adjust, Mawi.Market.Modules.Finance.Contracts.FinancePermissions.Approve, Mawi.Market.Modules.Support.Contracts.SupportPermissions.Read, Mawi.Market.Modules.Support.Contracts.SupportPermissions.Manage], cancellationToken);
         await SeedStaffAsync(root, logger, LegalPhone, "Lauro (jurídico MAWI)", [AuditPermissions.Legal, AuditPermissions.Read], cancellationToken);
+        await SeedStaffAsync(root, logger, FinanceApproverPhone, "Helena (financeiro MAWI)", [Mawi.Market.Modules.Finance.Contracts.FinancePermissions.Read, Mawi.Market.Modules.Finance.Contracts.FinancePermissions.Adjust, Mawi.Market.Modules.Finance.Contracts.FinancePermissions.Approve], cancellationToken);
         // Lojistas e cliente demo também entram pelo celular (código simulado), com o mesmo id que é dono das lojas.
         foreach (var user in Users)
         {

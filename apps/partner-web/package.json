@@ -20,6 +20,7 @@
     "@mawi-market/api-client": "workspace:*",
     "@mawi-market/domain-ts": "workspace:*",
     "@mawi-market/i18n": "workspace:*",
+    "@mawi-market/realtime": "workspace:*",
     "@mawi-market/tokens": "workspace:*",
     "@mawi-market/ui": "workspace:*",
     "@tanstack/react-query": "^5.108.4",

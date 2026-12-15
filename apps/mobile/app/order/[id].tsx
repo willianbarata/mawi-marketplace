@@ -1,39 +1,78 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
+import { useQueryClient } from '@tanstack/react-query';
 import { ApiError, marketFetch } from '@mawi-market/api-client';
 import {
   answerSubstitution,
   cancelMyOrder,
+  getGetMyOrderQueryKey,
+  getGetMySupportTicketQueryKey,
+  getGetOrderTrackingQueryKey,
+  getGetPaymentQueryKey,
+  getListMyOrderReviewsQueryKey,
+  getListMySupportTicketsQueryKey,
+  openOrderSupportTicket,
+  postCustomerSupportMessage,
   reorder,
   startPayment,
+  submitOrderReview,
   useGetMyOrder,
+  useGetMySupportTicket,
   useGetOrderTracking,
   useGetPayment,
+  useListMyOrderReviews,
+  useListMySupportTickets,
   type OrderDto,
   type PaymentDto,
+  type ReviewDto,
+  type SupportTicketDto,
+  type SupportTicketSummaryDto,
   type TrackingDto,
 } from '@mawi-market/api-client/generated';
-import { formatCents } from '@mawi-market/domain-ts';
+import { formatCents, parseToCents } from '@mawi-market/domain-ts';
 import { colors } from '@mawi-market/tokens';
 import { t, type MessageKey } from '@mawi-market/i18n';
-import { Body, Button, Card, Screen, Title } from '@mawi-market/ui-native';
+import { useRealtime } from '@mawi-market/realtime';
+import { Body, Button, Card, Field, Screen, Title } from '@mawi-market/ui-native';
 import { TrackingMap } from '../../src/TrackingMap';
+
+const STORE_TAGS = ['chegou_quente', 'embalagem_boa', 'demorou', 'otimo_atendimento', 'bem_servido', 'item_errado'] as const;
+const SUPPORT_REASONS = ['item_missing', 'wrong_item', 'late_delivery', 'not_delivered', 'quality_issue', 'charge_issue', 'other'] as const;
 
 const k = (key: string) => key as MessageKey;
 const time = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '');
 const message = (e: unknown) => (e instanceof ApiError ? e.message : t('common.error'));
 
-/** Acompanhamento do pedido (SPEC-ORD-001 §6.5): pagamento, código, troca de item, rastreio e "pedir de novo". */
+type LivePosition = { latitude: number; longitude: number; at: string };
+
+/** Acompanhamento do pedido (SPEC-ORD-001 §6.5 + SPEC-RT-001): tempo real via SignalR com fallback por polling. */
 export default function OrderScreen() {
   const { id, priceChanged } = useLocalSearchParams<{ id: string; priceChanged?: string }>();
-  const order = useGetMyOrder(id ?? '', { query: { enabled: !!id, refetchInterval: 5_000 } });
+  const [livePos, setLivePos] = useState<LivePosition | null>(null);
+  const rt = useRealtime({
+    group: id ? { kind: 'order', id } : null,
+    enabled: !!id,
+    invalidate: id ? [getGetMyOrderQueryKey(id), getGetPaymentQueryKey(id), getGetOrderTrackingQueryKey(id)] : [],
+    onEvent: (event, payload) => {
+      if (event === 'delivery.position' && payload && typeof payload === 'object') {
+        const p = payload as Partial<LivePosition>;
+        if (typeof p.latitude === 'number' && typeof p.longitude === 'number' && typeof p.at === 'string') {
+          setLivePos({ latitude: p.latitude, longitude: p.longitude, at: p.at });
+        }
+      }
+    },
+  });
+  const order = useGetMyOrder(id ?? '', { query: { enabled: !!id, refetchInterval: rt.pollInterval(5_000) } });
   const data = order.data?.data as OrderDto | undefined;
   const online = data?.paymentMethod === 'pix' || data?.paymentMethod === 'card';
-  const payment = useGetPayment(id ?? '', { query: { enabled: !!id && online, retry: false, refetchInterval: 5_000 } });
+  const payment = useGetPayment(id ?? '', { query: { enabled: !!id && online, retry: false, refetchInterval: rt.pollInterval(5_000) } });
   const paymentData = payment.data?.status === 200 ? (payment.data.data as PaymentDto) : undefined;
-  const tracking = useGetOrderTracking(id ?? '', { query: { enabled: data?.status === 'out_for_delivery', refetchInterval: 10_000 } });
+  const tracking = useGetOrderTracking(id ?? '', { query: { enabled: data?.status === 'out_for_delivery', refetchInterval: rt.pollInterval(10_000) } });
   const trackingData = tracking.data?.status === 200 ? (tracking.data.data as TrackingDto) : undefined;
+  const lat = data?.status === 'out_for_delivery' ? (livePos?.latitude ?? trackingData?.latitude ?? null) : null;
+  const lng = data?.status === 'out_for_delivery' ? (livePos?.longitude ?? trackingData?.longitude ?? null) : null;
+  const positionAt = livePos?.at ?? trackingData?.positionAt ?? null;
   const [error, setError] = useState<string>();
 
   async function run(action: () => Promise<unknown>) {
@@ -98,11 +137,11 @@ export default function OrderScreen() {
         </Card>
       ) : null}
 
-      {trackingData && trackingData.latitude != null ? (
+      {lat != null && lng != null ? (
         <Card accent={colors.vertical.delivery}>
-          <Body>{`${t('myOrders.tracking')}${trackingData.courierName ? ` · ${trackingData.courierName}` : ''}`}</Body>
-          <TrackingMap latitude={trackingData.latitude} longitude={trackingData.longitude ?? 0} />
-          <Body muted>{t('myOrders.trackingUpdated', { time: time(trackingData.positionAt) })}</Body>
+          <Body>{`${t('myOrders.tracking')}${trackingData?.courierName ? ` · ${trackingData.courierName}` : ''}`}</Body>
+          <TrackingMap latitude={lat} longitude={lng} />
+          <Body muted>{t('myOrders.trackingUpdated', { time: time(positionAt) })}</Body>
         </Card>
       ) : null}
 
@@ -118,6 +157,9 @@ export default function OrderScreen() {
         {data.cancelReason ? <Body muted>{data.cancelReason}</Body> : null}
       </Card>
 
+      {data.status === 'delivered' ? <OrderReviewCard orderId={data.id} /> : null}
+      <OrderSupportCard orderId={data.id} />
+
       {data.canCancel ? <Button label={t('myOrders.cancel')} onPress={() => run(() => cancelMyOrder(data.id, { reason: null }))} testID="cancel-order" /> : null}
       {['delivered', 'cancelled', 'rejected', 'expired'].includes(data.status) ? (
         <Button
@@ -132,5 +174,233 @@ export default function OrderScreen() {
       ) : null}
       {error ? <Body>{error}</Body> : null}
     </Screen>
+  );
+}
+
+/** Card "Como foi?" após pedido entregue (SPEC-REV-001 §6.6): nota e comentário para loja e entregador. */
+function OrderReviewCard({ orderId }: { orderId: string }) {
+  const existing = useListMyOrderReviews(orderId, { query: { enabled: !!orderId, retry: false } });
+  const list = (existing.data?.status === 200 ? (existing.data.data as ReviewDto[]) : []) ?? [];
+  const storeReview = list.find((r) => r.target === 'store');
+  const courierReview = list.find((r) => r.target === 'courier');
+
+  return (
+    <Card accent={colors.vertical.delivery} testID="review-card">
+      <Body>{t('reviews.howWasIt')}</Body>
+      <ReviewForm
+        orderId={orderId}
+        target="store"
+        title={t('reviews.rateStore')}
+        initial={storeReview}
+        showTags
+      />
+      <ReviewForm
+        orderId={orderId}
+        target="courier"
+        title={t('reviews.rateCourier')}
+        initial={courierReview}
+        showTags={false}
+      />
+    </Card>
+  );
+}
+
+function ReviewForm({
+  orderId,
+  target,
+  title,
+  initial,
+  showTags,
+}: {
+  orderId: string;
+  target: 'store' | 'courier';
+  title: string;
+  initial?: ReviewDto;
+  showTags: boolean;
+}) {
+  const queryClient = useQueryClient();
+  const [rating, setRating] = useState(initial?.rating ?? 0);
+  const [tags, setTags] = useState<string[]>(initial?.tags ?? []);
+  const [comment, setComment] = useState(initial?.comment ?? '');
+  const [status, setStatus] = useState<string>();
+  const [busy, setBusy] = useState(false);
+  const editable = initial ? initial.canEdit : true;
+
+  const syncedKey = useRef<string | undefined>(initial ? `${initial.id}:${initial.editedAt ?? ''}` : undefined);
+
+  useEffect(() => {
+    if (!initial) return;
+    const key = `${initial.id}:${initial.editedAt ?? ''}`;
+    if (syncedKey.current === key) return;
+    syncedKey.current = key;
+    setRating(initial.rating);
+    setTags(initial.tags);
+    setComment(initial.comment ?? '');
+  }, [initial]);
+
+  const toggleTag = (tag: string) => setTags((cur) => (cur.includes(tag) ? cur.filter((x) => x !== tag) : [...cur, tag]));
+
+  async function save() {
+    if (rating < 1) return;
+    setBusy(true);
+    setStatus(undefined);
+    try {
+      const resp = await submitOrderReview(orderId, target, {
+        rating,
+        tags: showTags ? tags : null,
+        comment: comment.trim() || null,
+      });
+      await queryClient.invalidateQueries({ queryKey: getListMyOrderReviewsQueryKey(orderId) });
+      const saved = resp.status === 200 ? (resp.data as ReviewDto) : undefined;
+      setStatus(saved?.textState === 'in_moderation' ? t('reviews.inModeration') : t('reviews.saved'));
+    } catch (e) {
+      setStatus(message(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <View style={{ gap: 6, paddingTop: 8 }}>
+      <Body>{title}</Body>
+      <View style={{ flexDirection: 'row', gap: 6 }}>
+        {[1, 2, 3, 4, 5].map((star) => (
+          <Button
+            key={star}
+            label={`${star <= rating ? '★' : '☆'} ${star}`}
+            onPress={() => editable && setRating(star)}
+            disabled={!editable}
+            testID={`${target}-star-${star}`}
+          />
+        ))}
+      </View>
+      {showTags && editable ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+          {STORE_TAGS.map((tag) => (
+            <Button
+              key={tag}
+              label={`${tags.includes(tag) ? '✓ ' : ''}${t(k(`reviews.tags.${tag}`))}`}
+              onPress={() => toggleTag(tag)}
+              testID={`tag-${tag}`}
+            />
+          ))}
+        </View>
+      ) : null}
+      {editable ? (
+        <>
+          <Field label={t('reviews.comment')} value={comment} onChangeText={setComment} testID={`${target}-review-comment`} />
+          <Button
+            label={initial ? t('reviews.update') : t('reviews.submit')}
+            onPress={() => void save()}
+            disabled={busy || rating < 1}
+            testID={`submit-${target}-review`}
+          />
+        </>
+      ) : (
+        <Body muted>{`${'★'.repeat(rating)}${initial?.comment ? ` · ${initial.comment}` : ''}`}</Body>
+      )}
+      {initial?.answerText ? <Body muted>{`${t('reviews.storeReply')}: ${initial.answerText}`}</Body> : null}
+      {status ? <Body muted testID={`${target}-review-status`}>{status}</Body> : null}
+    </View>
+  );
+}
+
+/** Suporte do pedido (SPEC-SUP-001 §6.6): abrir chamado e trocar mensagens. */
+function OrderSupportCard({ orderId }: { orderId: string }) {
+  const queryClient = useQueryClient();
+  const list = useListMySupportTickets({ orderId }, { query: { enabled: !!orderId, retry: false } });
+  const tickets = (list.data?.status === 200 ? (list.data.data as SupportTicketSummaryDto[]) : []) ?? [];
+  const latestId = tickets[0]?.id;
+  const detail = useGetMySupportTicket(latestId ?? '', { query: { enabled: !!latestId, retry: false } });
+  const ticket = detail.data?.status === 200 ? (detail.data.data as SupportTicketDto) : undefined;
+
+  const [showForm, setShowForm] = useState(false);
+  const [reason, setReason] = useState<(typeof SUPPORT_REASONS)[number]>('item_missing');
+  const [description, setDescription] = useState('');
+  const [disputed, setDisputed] = useState('');
+  const [reply, setReply] = useState('');
+  const [statusMsg, setStatusMsg] = useState<string>();
+  const [busy, setBusy] = useState(false);
+
+  async function open() {
+    setBusy(true);
+    setStatusMsg(undefined);
+    try {
+      await openOrderSupportTicket(orderId, {
+        reason,
+        description: description.trim(),
+        disputedCents: disputed.trim() ? (parseToCents(disputed) ?? 0) : 0,
+      });
+      setDescription('');
+      setDisputed('');
+      setShowForm(false);
+      await queryClient.invalidateQueries({ queryKey: getListMySupportTicketsQueryKey({ orderId }) });
+      setStatusMsg(t('support.ticketOpened'));
+    } catch (e) {
+      setStatusMsg(message(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function sendReply() {
+    if (!ticket || !reply.trim()) return;
+    setBusy(true);
+    setStatusMsg(undefined);
+    try {
+      await postCustomerSupportMessage(ticket.id, { body: reply.trim() });
+      setReply('');
+      await queryClient.invalidateQueries({ queryKey: getGetMySupportTicketQueryKey(ticket.id) });
+      setStatusMsg(t('support.messageSent'));
+    } catch (e) {
+      setStatusMsg(message(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Card testID="support-card">
+      <Body>{t('support.needHelp')}</Body>
+      {ticket ? (
+        <View style={{ gap: 6, paddingTop: 6 }}>
+          <Body muted testID="support-ticket-status">
+            {`${t(k(`support.reasons.${ticket.reason}`))} · ${t(k(`support.status.${ticket.status}`))}`}
+          </Body>
+          {ticket.disputeFrozen ? <Body muted>{t('support.disputeFrozen', { value: formatCents(ticket.disputedCents) })}</Body> : null}
+          {ticket.refundedCents > 0 ? <Body>{t('support.refundedTotal', { value: formatCents(ticket.refundedCents) })}</Body> : null}
+          {ticket.messages.map((m) => (
+            <Body key={m.id} muted={m.authorRole === 'system'}>
+              {`${m.authorLabel}: ${m.body}`}
+            </Body>
+          ))}
+          {!['resolved', 'closed'].includes(ticket.status) ? (
+            <>
+              <Field label={t('support.replyPlaceholder')} value={reply} onChangeText={setReply} testID="support-reply-input" />
+              <Button label={t('support.send')} onPress={() => void sendReply()} disabled={busy || !reply.trim()} testID="send-support-message" />
+            </>
+          ) : null}
+        </View>
+      ) : showForm ? (
+        <View style={{ gap: 6, paddingTop: 6 }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+            {SUPPORT_REASONS.map((r) => (
+              <Button
+                key={r}
+                label={`${reason === r ? '✓ ' : ''}${t(k(`support.reasons.${r}`))}`}
+                onPress={() => setReason(r)}
+                testID={`support-reason-${r}`}
+              />
+            ))}
+          </View>
+          <Field label={t('support.description')} value={description} onChangeText={setDescription} testID="support-description" />
+          <Field label={t('support.disputedAmount')} value={disputed} onChangeText={setDisputed} testID="support-disputed" />
+          <Button label={t('support.openTicket')} onPress={() => void open()} disabled={busy || description.trim().length < 10} testID="submit-support-ticket" />
+        </View>
+      ) : (
+        <Button label={t('support.openTicket')} onPress={() => setShowForm(true)} testID="open-support-ticket" />
+      )}
+      {statusMsg ? <Body muted testID="support-status">{statusMsg}</Body> : null}
+    </Card>
   );
 }

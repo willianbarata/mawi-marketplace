@@ -40,6 +40,8 @@ public sealed class OrderingModule : IModule, IModuleMigrator
         services.AddScoped<Money>();
         services.AddScoped<IOrderPayments, OrderPayments>();
         services.AddScoped<IOrderDeliveries, OrderDeliveries>();
+        services.AddScoped<IOrderReviews, OrderReviews>();
+        services.AddScoped<IOrderSupport, OrderSupport>();
         services.AddHandlersFromAssembly(typeof(IOrderingStore).Assembly);
         if (configuration.GetValue("Outbox:Enabled", true))
         {

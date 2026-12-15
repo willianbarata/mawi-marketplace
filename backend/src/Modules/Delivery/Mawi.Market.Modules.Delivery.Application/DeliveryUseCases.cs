@@ -101,7 +101,7 @@ internal sealed class ListCouriersHandler(ISellerDirectory sellers, IAccountDire
 /// <summary>Atribui (ou troca, antes da saída) o entregador do pedido pronto (RN-DLV1-02).</summary>
 public sealed record AssignCourierCommand(Guid OrderId, Guid CourierAccountId) : ICommand<SellerDeliveryDto>;
 
-internal sealed class AssignCourierHandler(IDeliveryStore store, IOrderDeliveries orders, ISellerDirectory sellers, IAccountDirectory accounts, ISellerContext context, ICurrentUser user, IClock clock)
+internal sealed class AssignCourierHandler(IDeliveryStore store, IOrderDeliveries orders, ISellerDirectory sellers, IAccountDirectory accounts, ISellerContext context, ICurrentUser user, IEventBus bus, IClock clock)
     : ICommandHandler<AssignCourierCommand, SellerDeliveryDto>
 {
     public async Task<Result<SellerDeliveryDto>> Handle(AssignCourierCommand request, CancellationToken cancellationToken)
@@ -146,6 +146,7 @@ internal sealed class AssignCourierHandler(IDeliveryStore store, IOrderDeliverie
             }
         }
 
+        bus.Publish(new CourierAssignedIntegrationEvent(delivery.Id, order.OrderId, delivery.SellerId, request.CourierAccountId, order.Number));
         await store.SaveChangesAsync(cancellationToken);
         return await SellerDeliveryQuery.Dto(delivery, accounts, cancellationToken);
     }
@@ -213,7 +214,7 @@ public sealed record CourierCommand(
     string? Cylinder = null,
     bool? DocumentOk = null) : ICommand<CourierDeliveryDto>;
 
-internal sealed class CourierHandler(IDeliveryStore store, IOrderDeliveries orders, ISellerContext context, ISellerContextSetter scope, ICurrentUser user, IEventBus bus, IClock clock)
+internal sealed class CourierHandler(IDeliveryStore store, IOrderDeliveries orders, ISellerContext context, ISellerContextSetter scope, ICurrentUser user, IEventBus bus, IRealtimePublisher realtime, IClock clock)
     : ICommandHandler<CourierCommand, CourierDeliveryDto>
 {
     private static readonly Error NotYours = Error.Forbidden("delivery.not_yours", "Essa entrega não é sua.");
@@ -321,7 +322,16 @@ internal sealed class CourierHandler(IDeliveryStore store, IOrderDeliveries orde
         }
 
         await store.SaveChangesAsync(cancellationToken);
-        var fresh = await orders.GetAsync(order.OrderId, cancellationToken) ?? order;
+        if (request.Action == CourierAction.Position && delivery.Status == DeliveryStatus.OnTheWay)
+        {
+            await realtime.PublishPositionAsync(order.OrderId, request.Latitude!.Value, request.Longitude!.Value, now, cancellationToken);
+        }
+        else if (request.Action == CourierAction.Confirm)
+        {
+            realtime.ClearPositionThrottle(order.OrderId);
+        }
+
+        var fresh = request.Action == CourierAction.Position ? order : await orders.GetAsync(order.OrderId, cancellationToken) ?? order;
         return DeliveryMap.Courier(delivery, fresh);
     }
 }
@@ -410,4 +420,10 @@ internal sealed class PurgePositionsHandler(IDeliveryStore store, IClock clock) 
 {
     public async Task<Result<int>> Handle(PurgePositionsCommand request, CancellationToken cancellationToken) =>
         await store.DeletePositionsBeforeAsync(clock.UtcNow.AddDays(-30), cancellationToken);
+}
+
+internal sealed class DeliveryReviews(IDeliveryStore store) : IDeliveryReviews
+{
+    public async Task<Guid?> GetCourierAccountIdForOrderAsync(Guid orderId, CancellationToken cancellationToken) =>
+        (await store.ForOrderOfAnyAsync(orderId, cancellationToken))?.CourierAccountId;
 }

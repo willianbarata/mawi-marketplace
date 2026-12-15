@@ -21,7 +21,9 @@ using Mawi.Market.Web.Auth;
 using Mawi.Market.Web.Http;
 using Mawi.Market.Web.Idempotency;
 using Mawi.Market.Web.Modules;
+using Mawi.Market.Web.Realtime;
 using Mawi.Market.Web.Sellers;
+using StackExchange.Redis;
 
 namespace Mawi.Market.Web;
 
@@ -84,6 +86,19 @@ public static class WebComposition
                     ClockSkew = TimeSpan.FromSeconds(30),
                     NameClaimType = MawiClaims.UserId,
                 };
+                options.Events = new JwtBearerEvents
+                {
+                    OnMessageReceived = context =>
+                    {
+                        var token = context.Request.Query["access_token"];
+                        if (!string.IsNullOrEmpty(token) && context.HttpContext.Request.Path.StartsWithSegments(MarketHub.Path))
+                        {
+                            context.Token = token;
+                        }
+
+                        return Task.CompletedTask;
+                    },
+                };
             });
         services.AddSingleton<IAuthorizationPolicyProvider, PermissionPolicyProvider>();
         services.AddSingleton<IAuthorizationHandler, PermissionHandler>();
@@ -118,6 +133,18 @@ public static class WebComposition
         });
 
         services.AddOpenApi();
+        var signalR = services.AddSignalR();
+        var redisConnectionString = configuration["Realtime:RedisConnectionString"];
+        if (!string.IsNullOrWhiteSpace(redisConnectionString))
+        {
+            signalR.AddStackExchangeRedis(redisConnectionString, o =>
+            {
+                o.Configuration.ChannelPrefix = RedisChannel.Literal("mawi-market");
+                o.Configuration.AbortOnConnectFail = false;
+            });
+        }
+
+        services.AddSingleton<IRealtimePublisher, SignalRRealtimePublisher>();
         services.AddHealthChecks()
             .AddNpgSql(sp => sp.GetRequiredService<IOptions<DatabaseOptions>>().Value.ConnectionString, name: "postgres", tags: ["ready"]);
 
@@ -145,6 +172,7 @@ public static class WebComposition
         app.MapHealthChecks("/health/live", new Microsoft.AspNetCore.Diagnostics.HealthChecks.HealthCheckOptions { Predicate = _ => false });
         app.MapHealthChecks("/health/ready", new Microsoft.AspNetCore.Diagnostics.HealthChecks.HealthCheckOptions { Predicate = c => c.Tags.Contains("ready") });
         app.MapOpenApi();
+        app.MapHub<MarketHub>(MarketHub.Path);
 
         var api = app.MapGroup(ApiPrefix);
         Files.MapPublicFiles(api);

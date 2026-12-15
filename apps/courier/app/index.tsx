@@ -20,6 +20,7 @@ import {
 import { formatCents, formatPhone } from '@mawi-market/domain-ts';
 import { colors } from '@mawi-market/tokens';
 import { t, type MessageKey } from '@mawi-market/i18n';
+import { useRealtime } from '@mawi-market/realtime';
 import { Body, Button, Card, Field, Screen, Title } from '@mawi-market/ui-native';
 import { apiUrl, useSession } from '../src/session';
 
@@ -56,7 +57,11 @@ function Stores() {
 
 function Deliveries() {
   const { chooseSeller } = useSession();
-  const deliveries = useListMyDeliveries({ query: { refetchInterval: 10_000 } });
+  const rt = useRealtime({
+    group: { kind: 'courier' },
+    invalidate: [getListMyDeliveriesQueryKey()],
+  });
+  const deliveries = useListMyDeliveries({ query: { refetchInterval: rt.pollInterval(10_000) } });
   const list = (deliveries.data?.data as CourierDeliveryDto[] | undefined) ?? [];
   const onTheWay = list.filter((d) => d.status === 'on_the_way');
   usePositionSharing(onTheWay.map((d) => d.id));

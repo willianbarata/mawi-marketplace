@@ -11,6 +11,7 @@ public static class DependencyInjection
     public static IServiceCollection AddMarketInfrastructure(this IServiceCollection services)
     {
         services.AddSingleton<IClock, SystemClock>();
+        services.AddSingleton<OutboxNotifier>();
         services.AddScoped<SellerContext>();
         services.AddScoped<ISellerContext>(sp => sp.GetRequiredService<SellerContext>());
         services.AddScoped<ISellerContextSetter>(sp => sp.GetRequiredService<SellerContext>());

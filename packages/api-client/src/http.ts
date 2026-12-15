@@ -99,7 +99,17 @@ export async function marketFetch<T>(url: string, init: RequestInit = {}): Promi
 export function isBinary(contentType: string | null): boolean {
   if (!contentType) return false;
   const type = contentType.split(';')[0]!.trim().toLowerCase();
-  return type === 'application/pdf' || type === 'application/octet-stream' || type === 'application/zip' || type.startsWith('image/');
+  return type === 'application/pdf' || type === 'application/octet-stream' || type === 'application/zip' || type === 'text/csv' || type.startsWith('image/');
+}
+
+/** Baixa um arquivo (CSV, PDF etc.) com o nome informado. */
+export function downloadBlob(blob: Blob, fileName: string): void {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fileName;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
 /** Abre o arquivo numa nova aba (PDF) ou baixa com o nome dado quando o navegador bloqueia a aba. */

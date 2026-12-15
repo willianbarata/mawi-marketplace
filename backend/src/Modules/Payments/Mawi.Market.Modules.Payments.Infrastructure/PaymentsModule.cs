@@ -58,6 +58,8 @@ public sealed class PaymentsModule : IModule, IModuleMigrator
         services.AddScoped<Confirmation>();
         services.AddScoped<Refunds>();
         services.AddScoped<IOrderSettlement, OrderSettlement>();
+        services.AddScoped<IPaymentsReconciliation, PaymentsReconciliation>();
+        services.AddScoped<IPaymentRefunds, PaymentRefunds>();
         services.AddHandlersFromAssembly(typeof(PaymentsOptions).Assembly);
         if (configuration.GetValue("Outbox:Enabled", true))
         {
@@ -293,6 +295,12 @@ internal sealed class PaymentsStore(PaymentsDbContext db) : IPaymentsStore
 
     public async Task<IReadOnlyList<SellerDebit>> ListSellerDebitsAsync(CancellationToken cancellationToken) =>
         await db.Debits.OrderByDescending(d => d.CreatedAt).Take(500).ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<Payment>> ListPaymentsBySellerAsync(Guid sellerId, CancellationToken cancellationToken) =>
+        await db.Payments.IgnoreQueryFilters().AsNoTracking().Where(p => p.SellerId == sellerId && p.ConfirmedAt != null).ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<SellerDebit>> ListDebitsBySellerInRangeAsync(Guid sellerId, DateTimeOffset fromUtc, DateTimeOffset toUtc, CancellationToken cancellationToken) =>
+        await db.Debits.IgnoreQueryFilters().AsNoTracking().Where(d => d.SellerId == sellerId && d.CreatedAt >= fromUtc && d.CreatedAt < toUtc).ToListAsync(cancellationToken);
 
     public Task<bool> DebitExistsAsync(Guid orderId, CancellationToken cancellationToken) => db.Debits.IgnoreQueryFilters().AnyAsync(d => d.OrderId == orderId, cancellationToken);
 

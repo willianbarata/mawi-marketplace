@@ -30,6 +30,9 @@ public sealed record AccountDeletedIntegrationEvent(Guid AccountId) : Integratio
 
 public sealed record AccountBlockedIntegrationEvent(Guid AccountId, string Reason) : IntegrationEvent;
 
+/// <summary>Sessão encerrada (logout, revogação de aparelho ou bloqueio): apaga token de push do aparelho (SPEC-RT-001 RN-RT-07).</summary>
+public sealed record SessionRevokedIntegrationEvent(Guid AccountId, Guid SessionId, string DeviceId) : IntegrationEvent;
+
 /// <summary>Muitas tentativas erradas de código: sinal para o antifraude (CA-IDN-02).</summary>
 public sealed record OtpLockedOutIntegrationEvent(string MaskedPhone, string? IpAddress) : IntegrationEvent;
 

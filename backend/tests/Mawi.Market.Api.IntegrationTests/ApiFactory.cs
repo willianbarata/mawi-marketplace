@@ -48,6 +48,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("RateLimit:PublicPerMinute", "100000");
         // Rotinas em segundo plano (Outbox, licenças) desligadas: os testes as disparam quando precisam.
         builder.UseSetting("Outbox:Enabled", "false");
+        builder.UseSetting("Realtime:RedisConnectionString", "");
         builder.UseSetting("Storage:Provider", "memory");
         builder.UseSetting("PublicCache:ShortSeconds", "0");
         builder.UseSetting("PublicCache:LongSeconds", "0");

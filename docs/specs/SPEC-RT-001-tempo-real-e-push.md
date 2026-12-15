@@ -1,6 +1,6 @@
 # SPEC-RT-001 — Tempo real (SignalR) e push do pedido
 
-Status: **Proposta** (aguarda aprovação do dono do produto)
+Status: **Aprovada · implementada (v1.0)** (aprovada pelo dono em 2026-12-15)
 Módulo: `notifications` + hub em `Mawi.Market.Web` · Fase: F2 (F2-BE-05) · Autor: Claude · Data: 2026-12-15
 Specs relacionadas: [docs/10 §6](../10-arquitetura.md), [docs/32 §3](../32-delivery.md), [docs/20 §20.8](../20-nucleo.md), [SPEC-ORD-001](SPEC-ORD-001-pedido-delivery.md), [SPEC-DLV-001](SPEC-DLV-001-entrega-propria.md)
 
@@ -76,20 +76,23 @@ Métricas: conexões ativas, eventos/s por tipo, atraso evento→entrega (p95), 
 | CA-RT-01 | Integração (cliente SignalR em memória) | `CA_RT_01_Pedido_novo_chega_ao_hub_da_loja` |
 | CA-RT-02 | Integração | `CA_RT_02_Nao_membro_nao_entra_no_grupo_da_loja` |
 | CA-RT-03 | Integração | `CA_RT_03_Evento_de_status_sem_dado_pessoal` |
-| CA-RT-04/05 | Integração (push simulado) | `CA_RT_04_...`, `CA_RT_05_...` |
+| CA-RT-04 | Integração (push simulado) | `CA_RT_04_Pedido_novo_envia_push_alta_prioridade_com_som_pedido_novo` |
+| CA-RT-05 | Integração (push simulado) | `CA_RT_05_Logout_apaga_token_e_nao_recebe_mais_push` |
 | CA-RT-06 | Integração | `CA_RT_06_Posicao_so_com_entrega_em_andamento` |
-| CA-RT-07 | E2E (Playwright, hub desligado) | `tempo-real.spec.ts` |
-| Carga | `e2e/load` | 300 entregadores enviando posição a cada 5 s (meta docs/60 §3) |
+| RN-RT-04/07 | Integração | `RN_RT_04_e_RN_RT_07_Preferencias_entregador_e_token_nao_registrado` |
+| CA-RT-07 | E2E (Playwright, hub bloqueado) | `e2e/tests/tempo-real.spec.ts` |
+| Carga | `e2e/load/tracking-load.mjs` | 300 entregadores enviando posição a cada 5 s (p95 91,8 ms, 0 erros) |
 
 ## 8. Tarefas
-- [ ] BE hub SignalR + backplane Redis + autorização de grupos
-- [ ] BE módulo `notifications` (tokens, preferências, push Expo com adaptador simulado)
-- [ ] BE evento `CourierAssigned` no `delivery`
-- [ ] FE `packages/realtime` + troca do polling nas telas de pedidos (portal, parceiro, MAWI, entregador)
-- [ ] FE som contínuo no portal e `expo-notifications` nos apps
-- [ ] QA testes dos CA + carga do rastreio
+- [x] BE hub SignalR + backplane Redis + autorização de grupos
+- [x] BE módulo `notifications` (tokens, preferências, push Expo com adaptador simulado)
+- [x] BE evento `CourierAssigned` no `delivery` (e `SubstitutionProposed` no `ordering`, `SessionRevoked` no `identity`)
+- [x] FE `packages/realtime` + troca do polling nas telas de pedidos (portal, parceiro, MAWI, entregador)
+- [x] FE som contínuo no portal e `expo-notifications` nos apps + tela de preferências
+- [x] QA testes dos CA + carga do rastreio
 
 ## 9. Histórico de alterações
 | Data | Versão | Mudança | Autor |
 |---|---|---|---|
 | 2026-12-15 | 0.1 | Proposta inicial | Claude |
+| 2026-12-15 | 1.0 | Aprovada e implementada (SignalR + Redis backplane, módulo `notifications`, Expo Push + simulado, `packages/realtime`, som contínuo, E2E e carga de rastreio) | Antigravity |

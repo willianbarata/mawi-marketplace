@@ -31,7 +31,8 @@ npx -y pnpm@10.10.0 dev                                                       # 
   O app MAWI Parceiro agora entra só pelo celular (abaixo).
 - Login real por celular (código simulado, mostrado na tela em desenvolvimento): Portal do Parceiro (http://localhost:3101),
   onde você cadastra uma loja com qualquer CNPJ válido, e Backoffice (http://localhost:3102), com a operadora fictícia
-  **(11) 90000-0001**, que aprova lojas e licenças, cuida das cidades e vê a trilha de auditoria; o jurídico fictício **(11) 90000-0002**
+  **(11) 90000-0001**, que aprova lojas e licenças, cuida das cidades e vê a trilha de auditoria; a segunda operadora financeira
+  **(11) 90000-0003** (Helena, para aprovação em dupla alçada no financeiro); o jurídico fictício **(11) 90000-0002**
   consulta os registros de acesso (Marco Civil). CNPJ com raiz 11111111 simula "baixado"; 22222222, "não encontrado".
   Os lojistas demo também entram pelo celular e veem a loja real: Marina **(11) 90000-0011**, Carlos **0012**, José **0013**;
   Ana, cliente, **(11) 90000-0014** (app MAWI, "Meus endereços"). No app MAWI Parceiro, o lojista entra pelo celular,
@@ -45,7 +46,7 @@ npx -y pnpm@10.10.0 dev                                                       # 
   o token de teste aprova (há um botão que simula recusa). A Marina vê o pedido na aba **Pedidos** do Portal (ou no app MAWI Parceiro),
   com bipe, aceita, marca pronto e escolhe o entregador. O Bruno, entregador da pizzaria, **(11) 90000-0015**, entra no app
   MAWI Entregador (`pnpm --filter @mawi-market/courier dev`; na web, porta 8083), sai para entrega e conclui com o código que aparece
-  para a Ana. Horários, feriados e pausa ficam na aba **Horários** do Portal; repasses na aba **Repasses**; estorno no Backoffice, aba **Estornos**.
+  para a Ana. Horários, feriados e pausa ficam na aba **Horários** do Portal; extrato, CSV e NFS-e na aba **Financeiro**; avaliações (e resposta pública) na aba **Avaliações**; chamados na aba **Suporte**; estorno, moderação de avaliações, financeiro (ajustes com dupla alçada, baixa de débitos, NFS-e e conciliação) e fila de suporte (SLA 48 h + reembolso auditado) no Backoffice.
   Com o pedido a caminho, o app MAWI mostra o entregador no mapa e o MAWI Entregador abre a rota no app de mapas; sem o código,
   a entrega só conclui com **foto + justificativa** (a loja vê a foto no Portal).
 - Arquivos (S3, SeaweedFS do docker-compose na porta 9010, bucket `mawi-market` criado sozinho): fotos do cardápio (editor do item
@@ -59,12 +60,13 @@ npx -y pnpm@10.10.0 dev                                                       # 
 - Testes E2E: `pnpm --filter @mawi-market/e2e e2e` (Playwright, mobile e desktop; sobe também o app MAWI na web, porta 8082).
 - Cliente da API: com a API no ar, `pnpm --filter @mawi-market/api-client openapi` e depois `generate`.
 - Testes: `dotnet test backend/Mawi.Market.sln` (precisa do Docker) e `pnpm test`.
-- Carga "sexta à noite" (docs/60 §3): suba a API com o limite por IP desligado (todos os usuários virtuais saem do mesmo IP) e rode
-  o script, que não tem dependências; ele cria consumidores, mede navegação e checkout e recusa os pedidos de teste no fim.
+- Carga "sexta à noite" e rastreio (docs/60 §3): suba a API com o limite por IP desligado (todos os usuários virtuais saem do mesmo IP) e rode
+  os scripts, que não têm dependências; `friday-night.mjs` mede navegação e checkout, e `tracking-load.mjs` mede 300 entregadores enviando posição a cada 5 s.
   ```powershell
   $env:Identity__MaxOtpPerIpPerHour='100000'; $env:RateLimit__PublicPerMinute='1000000'; $env:RateLimit__UserPerMinute='1000000'
   dotnet run --project backend/src/Host/Mawi.Market.Api --launch-profile api
   node e2e/load/friday-night.mjs
+  node e2e/load/tracking-load.mjs
   ```
 - Apps: `pnpm --filter @mawi-market/mobile dev` (e `partner`, `courier`) abre o Expo.
 - Portas diferentes das do MAWI Gestão, para os dois rodarem juntos (Postgres 5434, Redis 6380, Mailpit 8026, Seq 5342).

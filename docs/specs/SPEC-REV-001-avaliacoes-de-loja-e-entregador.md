@@ -1,6 +1,6 @@
 # SPEC-REV-001 — Avaliação de loja e entregador após o pedido
 
-Status: **Proposta** (aguarda aprovação do dono do produto)
+Status: **Aprovada · implementada (v1.0)** (aprovada pelo dono em 2026-12-15)
 Módulo: `reviews` · Fase: F2 (F2-BE-06, parte de F2-APP-01) · Autor: Claude · Data: 2026-12-15
 Specs relacionadas: [docs/20 §20.5](../20-nucleo.md), [docs/32](../32-delivery.md), [SPEC-ORD-001](SPEC-ORD-001-pedido-delivery.md), [SPEC-DLV-001](SPEC-DLV-001-entrega-propria.md)
 
@@ -76,13 +76,14 @@ Métricas: avaliações/dia, taxa de avaliação por pedido entregue, % em moder
 | Fluxo | E2E | `avaliacao.spec.ts` (pedido entregue → avaliar → nota na página da loja) |
 
 ## 8. Tarefas
-- [ ] BE módulo `reviews` (domínio, aplicação, API, migração) + contrato `IOrderReviews` no `ordering`
-- [ ] BE filtro de texto e fila de moderação
-- [ ] FE avaliação no App MAWI e na web; nota na página da loja
-- [ ] FE aba Avaliações no Portal do Parceiro; moderação no backoffice
-- [ ] QA testes dos CA, isolamento entre vendedores e E2E
+- [x] BE módulo `reviews` (domínio, aplicação, API, migração) + contrato `IOrderReviews` no `ordering` e `IDeliveryReviews` no `delivery`
+- [x] BE filtro de texto e fila de moderação
+- [x] FE avaliação no App MAWI e na web; nota na página da loja
+- [x] FE aba Avaliações no Portal do Parceiro; moderação no backoffice
+- [x] QA testes dos CA, isolamento entre vendedores e E2E
 
 ## 9. Histórico de alterações
 | Data | Versão | Mudança | Autor |
 |---|---|---|---|
 | 2026-12-15 | 0.1 | Proposta inicial | Claude |
+| 2026-12-15 | 1.0 | Implementação completa: módulo `reviews`, `IOrderReviews`/`IDeliveryReviews`, `UPSERT` atômico de `store_ratings`, filtro automático, moderação auditada, telas no App MAWI, site, Portal e Backoffice, testes unitários/integração/isolamento e E2E `avaliacao.spec.ts` | Antigravity |

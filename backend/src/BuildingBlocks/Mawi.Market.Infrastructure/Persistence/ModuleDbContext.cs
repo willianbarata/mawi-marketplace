@@ -48,8 +48,14 @@ public abstract class ModuleDbContext : DbContext
     {
         await DispatchDomainEventsAsync(cancellationToken);
         ApplyOwnershipAndAuditRules();
-        WriteOutbox();
-        return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+        var wroteOutbox = WriteOutbox();
+        var saved = await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+        if (wroteOutbox)
+        {
+            _services.GetService<OutboxNotifier>()?.Notify(GetType());
+        }
+
+        return saved;
     }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -210,14 +216,15 @@ public abstract class ModuleDbContext : DbContext
         throw new InvalidOperationException("Eventos de domínio em ciclo (mais de 10 rodadas).");
     }
 
-    private void WriteOutbox()
+    private bool WriteOutbox()
     {
         if (_services.GetService<IEventBus>() is not EventBus bus)
         {
-            return;
+            return false;
         }
 
-        foreach (var integrationEvent in bus.Drain())
+        var events = bus.Drain();
+        foreach (var integrationEvent in events)
         {
             OutboxMessages.Add(new OutboxMessage
             {
@@ -228,5 +235,7 @@ public abstract class ModuleDbContext : DbContext
                 OccurredAt = integrationEvent.OccurredAt,
             });
         }
+
+        return events.Count > 0;
     }
 }

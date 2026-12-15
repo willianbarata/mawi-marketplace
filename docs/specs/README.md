@@ -21,8 +21,9 @@ Ordem de implementação proposta: IDN → SEL → AUD → TAX → GEO → CAT (
 | [SPEC-ORD-001](SPEC-ORD-001-pedido-delivery.md) — Carrinho, checkout e pedido de delivery | `ordering` | F2-BE-01, F2-APP-01/02 | **Aprovada** · implementada (v1.1) |
 | [SPEC-PAY-001](SPEC-PAY-001-pagamentos.md) — Pix, cartão, na entrega, split e estorno | `payments` | F2-BE-02 | **Aprovada** · implementada com PSP simulado (v1.1); adaptador real depende do ADR-005 |
 | [SPEC-DLV-001](SPEC-DLV-001-entrega-propria.md) — Entrega pela loja, rastreio, código e vasilhame | `delivery` | F2-BE-03/04, F2-APP-03 | **Aprovada** · implementada (v1.1) |
+| [SPEC-RT-001](SPEC-RT-001-tempo-real-e-push.md) — Tempo real (SignalR) e push do pedido | `notifications` | F2-BE-05 | **Aprovada** · implementada (v1.0) |
+| [SPEC-REV-001](SPEC-REV-001-avaliacoes-de-loja-e-entregador.md) — Avaliação de loja e entregador | `reviews` | F2-BE-06, F2-APP-01 | **Aprovada** · implementada (v1.0) |
+| [SPEC-FIN-001](SPEC-FIN-001-financeiro-da-loja.md) — Financeiro da loja (extrato, débitos, CSV, NFS-e) | `finance` | F2-BE-07 | **Aprovada** · implementada (v1.0) |
+| [SPEC-SUP-001](SPEC-SUP-001-suporte-e-reembolso.md) — Suporte: chamados por pedido e reembolso auditado | `support` | F2-BE-08 | **Aprovada** · implementada (v1.0) |
 
-| [SPEC-RT-001](SPEC-RT-001-tempo-real-e-push.md) — Tempo real (SignalR) e push do pedido | `notifications` | F2-BE-05 | **Proposta** (aguarda aprovação) |
-| [SPEC-REV-001](SPEC-REV-001-avaliacoes-de-loja-e-entregador.md) — Avaliação de loja e entregador | `reviews` | F2-BE-06 | **Proposta** (aguarda aprovação) |
-
-Ainda sem spec na F2: financeiro e NFS-e (F2-BE-07), suporte (F2-BE-08), site indexável (F2-WEB-01). Ordem sugerida: SEL-002 → ORD-001 → PAY-001 (simulado) → DLV-001.
+Ainda sem spec na F2: site indexável (F2-WEB-01). Ordem sugerida: SEL-002 → ORD-001 → PAY-001 (simulado) → DLV-001.

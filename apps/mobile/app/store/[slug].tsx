@@ -8,10 +8,12 @@ import {
   putCartLine,
   useGetCart,
   useGetPublicMenu,
+  useListPublicStoreReviews,
   type CartDto,
   type PublicItemDto,
   type PublicMenuDto,
   type PublicSectionDto,
+  type PublicStoreReviewsDto,
 } from '@mawi-market/api-client/generated';
 import { formatCents } from '@mawi-market/domain-ts';
 import { colors } from '@mawi-market/tokens';
@@ -26,8 +28,10 @@ export default function Store() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const { status } = useAuth();
   const menu = useGetPublicMenu(slug ?? '', { query: { enabled: !!slug, retry: false, refetchInterval: 15_000 } });
+  const reviews = useListPublicStoreReviews(slug ?? '', { page: 1, pageSize: 10 }, { query: { enabled: !!slug, retry: false } });
   const cart = useGetCart({ query: { enabled: status === 'signedIn' } });
   const data = menu.data?.data as PublicMenuDto | undefined;
+  const reviewsData = reviews.data?.status === 200 ? (reviews.data.data as PublicStoreReviewsDto) : undefined;
   const cartData = cart.data?.data as CartDto | undefined;
   const [open, setOpen] = useState<string>();
 
@@ -44,7 +48,21 @@ export default function Store() {
   return (
     <Screen>
       <Title>{data.tradeName}</Title>
-      <Body muted>{t(k(`storeStatus.${data.status.state}`))}</Body>
+      <Body muted testID="store-rating">
+        {[
+          t(k(`storeStatus.${data.status.state}`)),
+          reviewsData
+            ? reviewsData.summary.isNew || reviewsData.summary.average == null
+              ? t('reviews.newStore')
+              : t('reviews.ratingSummary', {
+                  average: reviewsData.summary.average.toFixed(1).replace('.', ','),
+                  count: reviewsData.summary.reviewCount,
+                })
+            : null,
+        ]
+          .filter(Boolean)
+          .join(' · ')}
+      </Body>
       {!storeOpen ? <Body muted>{t('cart.closed')}</Body> : null}
       {cartData && cartData.itemCount > 0 ? (
         <Button label={t('cart.view', { count: cartData.itemCount })} onPress={() => router.push('/cart')} testID="view-cart" />
@@ -83,6 +101,19 @@ export default function Store() {
             ))}
           </Card>
         ))}
+        {reviewsData && reviewsData.items.length > 0 ? (
+          <Card testID="store-reviews">
+            <Body>{`${t('reviews.title')} (${reviewsData.summary.reviewCount})`}</Body>
+            {reviewsData.items.map((rev) => (
+              <View key={rev.id} style={{ paddingVertical: 6, gap: 2 }}>
+                <Body>{`${rev.authorFirstName ?? t('reviews.anonymous')} · ${'★'.repeat(rev.rating)}`}</Body>
+                {rev.tags.length > 0 ? <Body muted>{rev.tags.map((tag) => t(k(`reviews.tags.${tag}`))).join(' · ')}</Body> : null}
+                {rev.comment ? <Body muted>{rev.comment}</Body> : null}
+                {rev.answerText ? <Body muted>{`${t('reviews.storeReply')}: ${rev.answerText}`}</Body> : null}
+              </View>
+            ))}
+          </Card>
+        ) : null}
       </ScrollView>
       {status !== 'signedIn' ? <Button label={t('auth.signIn')} onPress={() => router.push('/login')} /> : null}
     </Screen>

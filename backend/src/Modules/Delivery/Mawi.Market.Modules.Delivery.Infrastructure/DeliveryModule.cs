@@ -38,6 +38,7 @@ public sealed class DeliveryModule : IModule, IModuleMigrator
             DeliveryModuleInfo.Schema,
             sp => sp.GetRequiredService<IOptions<DatabaseOptions>>().Value.ConnectionString);
         services.AddScoped<IDeliveryStore, DeliveryStore>();
+        services.AddScoped<IDeliveryReviews, DeliveryReviews>();
         services.AddHandlersFromAssembly(typeof(IDeliveryStore).Assembly);
         if (configuration.GetValue("Outbox:Enabled", true))
         {

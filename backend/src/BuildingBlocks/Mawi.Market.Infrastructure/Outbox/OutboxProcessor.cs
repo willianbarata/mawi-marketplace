@@ -17,6 +17,7 @@ namespace Mawi.Market.Infrastructure.Outbox;
 /// </summary>
 public sealed class OutboxProcessor<TContext>(
     IServiceScopeFactory scopeFactory,
+    OutboxNotifier notifier,
     ILogger<OutboxProcessor<TContext>> logger) : BackgroundService
     where TContext : ModuleDbContext
 {
@@ -33,7 +34,7 @@ public sealed class OutboxProcessor<TContext>(
                 var processed = await ProcessBatchAsync(scopeFactory, logger, stoppingToken);
                 if (processed == 0)
                 {
-                    await Task.Delay(Interval, stoppingToken);
+                    await notifier.WaitAsync(typeof(TContext), Interval, stoppingToken);
                 }
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)

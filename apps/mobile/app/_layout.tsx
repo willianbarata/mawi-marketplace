@@ -21,6 +21,7 @@ export default function RootLayout() {
             <Stack.Screen name="cart" options={{ title: t('cart.title') }} />
             <Stack.Screen name="orders" options={{ title: t('myOrders.title') }} />
             <Stack.Screen name="order/[id]" options={{ title: t('nav.orders') }} />
+            <Stack.Screen name="notifications" options={{ title: t('notifications.title') }} />
           </Stack>
         </CityProvider>
       </AuthProvider>

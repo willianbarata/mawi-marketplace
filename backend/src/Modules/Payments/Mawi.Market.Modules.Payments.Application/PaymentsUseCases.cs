@@ -73,6 +73,10 @@ public interface IPaymentsStore
 
     Task<IReadOnlyList<SellerDebit>> ListSellerDebitsAsync(CancellationToken cancellationToken);
 
+    Task<IReadOnlyList<Payment>> ListPaymentsBySellerAsync(Guid sellerId, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<SellerDebit>> ListDebitsBySellerInRangeAsync(Guid sellerId, DateTimeOffset fromUtc, DateTimeOffset toUtc, CancellationToken cancellationToken);
+
     Task<bool> DebitExistsAsync(Guid orderId, CancellationToken cancellationToken);
 
     /// <summary>Registra o evento; falso se já tinha sido tratado (RN-PAY-02).</summary>
@@ -123,9 +127,20 @@ internal sealed class Confirmation(IPaymentsStore store, IPaymentGateway gateway
 
         var status = await gateway.GetStatusAsync(payment.ProviderPaymentId, cancellationToken);
         scope.SetSeller(payment.SellerId);
-        if (status == ProviderStatus.Paid && payment.Capture(clock.UtcNow))
+        var now = clock.UtcNow;
+        if (status == ProviderStatus.Paid && payment.Capture(now))
         {
-            bus.Publish(new PaymentConfirmedIntegrationEvent(payment.Id, payment.OrderId, payment.SellerId, payment.AmountCents));
+            var orderInfo = await orders.GetAsync(payment.OrderId, cancellationToken);
+            bus.Publish(new PaymentConfirmedIntegrationEvent(
+                payment.Id,
+                payment.OrderId,
+                payment.SellerId,
+                payment.AmountCents,
+                payment.Method,
+                payment.CommissionCents,
+                payment.SellerNetCents,
+                orderInfo?.Number ?? 0,
+                now));
             await store.SaveChangesAsync(cancellationToken);
             var marked = await orders.MarkPaidAsync(payment.OrderId, cancellationToken);
             if (marked.IsFailure)
@@ -162,7 +177,15 @@ internal sealed class Refunds(IPaymentsStore store, IPaymentGateway gateway, ISe
         var providerId = await gateway.RefundAsync(payment.ProviderPaymentId!, refund.AmountCents, new SplitPart(refund.SellerPartCents, refund.CommissionPartCents), cancellationToken);
         payment.Apply(refund with { ProviderRefundId = providerId });
         scope.SetSeller(payment.SellerId);
-        bus.Publish(new RefundCompletedIntegrationEvent(refund.Id, payment.OrderId, payment.SellerId, refund.AmountCents));
+        bus.Publish(new RefundCompletedIntegrationEvent(
+            refund.Id,
+            payment.OrderId,
+            payment.SellerId,
+            refund.AmountCents,
+            refund.SellerPartCents,
+            refund.CommissionPartCents,
+            refund.Reason,
+            refund.At));
         await store.SaveChangesAsync(cancellationToken);
         return Result.Success();
     }
@@ -354,7 +377,7 @@ internal sealed class ProcessPaymentExpirationsHandler(IPaymentsStore store, Con
 }
 
 /// <summary>Implementação de <see cref="IOrderSettlement"/> para o pedido.</summary>
-internal sealed class OrderSettlement(IPaymentsStore store, Refunds refunds, IOrderPayments orders, ISellerContextSetter scope, PaymentsOptions options, IClock clock) : IOrderSettlement
+internal sealed class OrderSettlement(IPaymentsStore store, Refunds refunds, IOrderPayments orders, ISellerContextSetter scope, IEventBus bus, PaymentsOptions options, IClock clock) : IOrderSettlement
 {
     public Task<int> CommissionBpsAsync(Guid sellerId, CancellationToken cancellationToken) => Task.FromResult(options.CommissionBps);
 
@@ -377,8 +400,76 @@ internal sealed class OrderSettlement(IPaymentsStore store, Refunds refunds, IOr
             return;
         }
 
+        var now = clock.UtcNow;
         scope.SetSeller(order.SellerId);
-        store.Add(SellerDebit.ForOrder(order.SellerId, order.OrderId, order.Number, order.TotalCents, order.CommissionBps, clock.UtcNow));
+        var debit = SellerDebit.ForOrder(order.SellerId, order.OrderId, order.Number, order.TotalCents, order.CommissionBps, now);
+        store.Add(debit);
+        bus.Publish(new SellerDebitRecordedIntegrationEvent(debit.Id, debit.OrderId, debit.SellerId, debit.OrderNumber, debit.OrderTotalCents, debit.AmountCents, now));
         await store.SaveChangesAsync(cancellationToken);
+    }
+}
+
+/// <summary>Conciliação interna para o módulo finance (SPEC-FIN-001 RN-FIN-09).</summary>
+internal sealed class PaymentsReconciliation(IPaymentsStore store) : IPaymentsReconciliation
+{
+    public async Task<PaymentsReconciliationTotals> GetSellerPeriodTotalsAsync(Guid sellerId, DateTimeOffset fromUtc, DateTimeOffset toUtc, CancellationToken cancellationToken)
+    {
+        var payments = await store.ListPaymentsBySellerAsync(sellerId, cancellationToken);
+        var confirmedInPeriod = payments.Where(p => p.ConfirmedAt is { } at && at >= fromUtc && at < toUtc).ToList();
+        var refundsInPeriod = payments
+            .SelectMany(p => p.Refunds)
+            .Where(r => r.At >= fromUtc && r.At < toUtc)
+            .ToList();
+        var debitsInPeriod = await store.ListDebitsBySellerInRangeAsync(sellerId, fromUtc, toUtc, cancellationToken);
+
+        return new PaymentsReconciliationTotals(
+            confirmedInPeriod.Sum(p => p.AmountCents),
+            confirmedInPeriod.Sum(p => p.CommissionCents),
+            confirmedInPeriod.Sum(p => p.SellerNetCents),
+            refundsInPeriod.Sum(r => r.AmountCents),
+            refundsInPeriod.Sum(r => r.CommissionPartCents),
+            refundsInPeriod.Sum(r => r.SellerPartCents),
+            debitsInPeriod.Sum(d => d.OrderTotalCents),
+            debitsInPeriod.Sum(d => d.AmountCents),
+            confirmedInPeriod.Count,
+            refundsInPeriod.Count,
+            debitsInPeriod.Count);
+    }
+}
+
+/// <summary>Estorno acionado a partir de um chamado do módulo support (SPEC-SUP-001 RN-SUP-06).</summary>
+internal sealed class PaymentRefunds(IPaymentsStore store, Refunds refunds) : IPaymentRefunds
+{
+    public async Task<Result<SupportRefundResult>> RefundForSupportAsync(Guid orderId, long amountCents, string reason, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(reason))
+        {
+            return Error.Validation("payments.reason_required", "Informe o motivo do estorno.");
+        }
+
+        var payment = await store.LatestForOrderAsync(orderId, cancellationToken);
+        if (payment is null)
+        {
+            return PaymentErrors.NotFound;
+        }
+
+        if (payment.Status is not (PaymentStatus.Captured or PaymentStatus.PartiallyRefunded))
+        {
+            return PaymentErrors.NotPayable;
+        }
+
+        if (amountCents <= 0 || amountCents > payment.AmountCents - payment.RefundedCents)
+        {
+            return PaymentErrors.RefundTooBig;
+        }
+
+        var done = await refunds.RefundAsync(payment, amountCents, reason.Trim(), cancellationToken);
+        if (done.IsFailure)
+        {
+            return done.Error;
+        }
+
+        var last = payment.Refunds[^1];
+        return new SupportRefundResult(last.Id, last.AmountCents, last.SellerPartCents, last.CommissionPartCents, payment.RefundedCents);
     }
 }

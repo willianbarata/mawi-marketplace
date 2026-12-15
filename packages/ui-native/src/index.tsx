@@ -11,8 +11,8 @@ export function Title({ children }: { children: ReactNode }) {
   return <Text style={styles.title}>{children}</Text>;
 }
 
-export function Body({ children, muted }: { children: ReactNode; muted?: boolean }) {
-  return <Text style={[styles.body, muted && styles.muted]}>{children}</Text>;
+export function Body({ children, muted, testID }: { children: ReactNode; muted?: boolean; testID?: string }) {
+  return <Text testID={testID} style={[styles.body, muted && styles.muted]}>{children}</Text>;
 }
 
 export function Button({ label, ...props }: { label: string } & Omit<PressableProps, 'children'>) {
@@ -23,9 +23,9 @@ export function Button({ label, ...props }: { label: string } & Omit<PressablePr
   );
 }
 
-export function Card({ accent, children }: { accent?: string; children: ReactNode }) {
+export function Card({ accent, children, testID }: { accent?: string; children: ReactNode; testID?: string }) {
   return (
-    <View style={styles.card}>
+    <View testID={testID} style={styles.card}>
       {accent ? <View style={[styles.accent, { backgroundColor: accent }]} /> : null}
       <View style={styles.cardBody}>{children}</View>
     </View>

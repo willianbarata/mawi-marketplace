@@ -5,7 +5,7 @@ import { useGetCategoryTree, useGetMe, type CategoryNodeDto } from '@mawi-market
 import { colors } from '@mawi-market/tokens';
 import { t, type MessageKey } from '@mawi-market/i18n';
 import { Body, Button, Card, Screen, Title } from '@mawi-market/ui-native';
-import { useAuth } from '../src/auth';
+import { clearDevicePushToken, useAuth } from '../src/auth';
 import { useCity } from '../src/city';
 
 // Ordem das verticais: ADR-006 (Entrega → Lojas → Desapega).
@@ -16,7 +16,7 @@ const verticals: { key: 'delivery' | 'stores' | 'classifieds'; description: Mess
 ];
 
 function Greeting() {
-  const { session } = useAuth();
+  const { session, deviceId } = useAuth();
   const queryClient = useQueryClient();
   const me = useGetMe();
   const name = me.data?.data.name;
@@ -26,7 +26,11 @@ function Greeting() {
       <Button
         label={t('auth.signOut')}
         onPress={() => {
-          void session.signOut().then(() => queryClient.clear());
+          void (async () => {
+            if (deviceId) await clearDevicePushToken(deviceId);
+            await session.signOut();
+            queryClient.clear();
+          })();
         }}
       />
     </View>
@@ -69,6 +73,7 @@ export default function Home() {
       <CityBanner />
       {status === 'signedIn' ? <Button label={t('geo.addresses.title')} onPress={() => router.push('/addresses')} testID="my-addresses" /> : null}
       {status === 'signedIn' ? <Button label={t('myOrders.title')} onPress={() => router.push('/orders')} testID="my-orders" /> : null}
+      {status === 'signedIn' ? <Button label={t('notifications.title')} onPress={() => router.push('/notifications')} testID="my-notifications" /> : null}
       <Title>{t('home.headline')}</Title>
       {verticals.map((v) => (
         <Card key={v.key} accent={colors.vertical[v.key]}>

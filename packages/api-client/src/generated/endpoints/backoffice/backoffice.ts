@@ -39,6 +39,8 @@ import type {
   ListAuditTrailParams,
   ListCategoriesParams,
   ListSellersForReviewParams,
+  ModerateReviewBody,
+  ModerationReviewDto,
   MoveCategoryRequest,
   NeighborhoodsImportRequest,
   PagedResultOfAccessLogDto,
@@ -2735,6 +2737,280 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
 
       const mutationOptions = getRejectSellerLicenseMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type listReviewsModerationResponse200 = {
+  data: ModerationReviewDto[]
+  status: 200
+}
+    
+export type listReviewsModerationResponseSuccess = (listReviewsModerationResponse200) & {
+  headers: Headers;
+};
+;
+
+export type listReviewsModerationResponse = (listReviewsModerationResponseSuccess)
+
+export const getListReviewsModerationUrl = () => {
+
+
+  
+
+  return `/api/v1/admin/reviews/moderation`
+}
+
+export const listReviewsModeration = async ( options?: RequestInit): Promise<listReviewsModerationResponse> => {
+  
+  return marketFetch<listReviewsModerationResponse>(getListReviewsModerationUrl(),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+
+
+export const getListReviewsModerationQueryKey = () => {
+    return [
+    `/api/v1/admin/reviews/moderation`
+    ] as const;
+    }
+
+    
+export const getListReviewsModerationQueryOptions = <TData = Awaited<ReturnType<typeof listReviewsModeration>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listReviewsModeration>>, TError, TData>>, request?: SecondParameter<typeof marketFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListReviewsModerationQueryKey();
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listReviewsModeration>>> = ({ signal }) => listReviewsModeration({ signal, ...requestOptions });
+
+      
+
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listReviewsModeration>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListReviewsModerationQueryResult = NonNullable<Awaited<ReturnType<typeof listReviewsModeration>>>
+export type ListReviewsModerationQueryError = unknown
+
+
+export function useListReviewsModeration<TData = Awaited<ReturnType<typeof listReviewsModeration>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listReviewsModeration>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listReviewsModeration>>,
+          TError,
+          Awaited<ReturnType<typeof listReviewsModeration>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListReviewsModeration<TData = Awaited<ReturnType<typeof listReviewsModeration>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listReviewsModeration>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listReviewsModeration>>,
+          TError,
+          Awaited<ReturnType<typeof listReviewsModeration>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListReviewsModeration<TData = Awaited<ReturnType<typeof listReviewsModeration>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listReviewsModeration>>, TError, TData>>, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useListReviewsModeration<TData = Awaited<ReturnType<typeof listReviewsModeration>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listReviewsModeration>>, TError, TData>>, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListReviewsModerationQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+export type approveReviewResponse200 = {
+  data: ModerationReviewDto
+  status: 200
+}
+
+export type approveReviewResponse404 = {
+  data: ProblemDetails
+  status: 404
+}
+    
+export type approveReviewResponseSuccess = (approveReviewResponse200) & {
+  headers: Headers;
+};
+export type approveReviewResponseError = (approveReviewResponse404) & {
+  headers: Headers;
+};
+
+export type approveReviewResponse = (approveReviewResponseSuccess | approveReviewResponseError)
+
+export const getApproveReviewUrl = (id: string,) => {
+
+
+  
+
+  return `/api/v1/admin/reviews/${id}/approve`
+}
+
+export const approveReview = async (id: string, options?: RequestInit): Promise<approveReviewResponse> => {
+  
+  return marketFetch<approveReviewResponse>(getApproveReviewUrl(id),
+  {      
+    ...options,
+    method: 'POST'
+    
+    
+  }
+);}
+
+
+
+
+export const getApproveReviewMutationOptions = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof approveReview>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof marketFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof approveReview>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['approveReview'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof approveReview>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  approveReview(id,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ApproveReviewMutationResult = NonNullable<Awaited<ReturnType<typeof approveReview>>>
+    
+    export type ApproveReviewMutationError = ProblemDetails
+
+    export const useApproveReview = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof approveReview>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof approveReview>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+
+      const mutationOptions = getApproveReviewMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type removeReviewTextResponse200 = {
+  data: ModerationReviewDto
+  status: 200
+}
+
+export type removeReviewTextResponse404 = {
+  data: ProblemDetails
+  status: 404
+}
+    
+export type removeReviewTextResponseSuccess = (removeReviewTextResponse200) & {
+  headers: Headers;
+};
+export type removeReviewTextResponseError = (removeReviewTextResponse404) & {
+  headers: Headers;
+};
+
+export type removeReviewTextResponse = (removeReviewTextResponseSuccess | removeReviewTextResponseError)
+
+export const getRemoveReviewTextUrl = (id: string,) => {
+
+
+  
+
+  return `/api/v1/admin/reviews/${id}/remove`
+}
+
+export const removeReviewText = async (id: string,
+    moderateReviewBody: ModerateReviewBody, options?: RequestInit): Promise<removeReviewTextResponse> => {
+  
+  return marketFetch<removeReviewTextResponse>(getRemoveReviewTextUrl(id),
+  {      
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      moderateReviewBody,)
+  }
+);}
+
+
+
+
+export const getRemoveReviewTextMutationOptions = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeReviewText>>, TError,{id: string;data: ModerateReviewBody}, TContext>, request?: SecondParameter<typeof marketFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof removeReviewText>>, TError,{id: string;data: ModerateReviewBody}, TContext> => {
+
+const mutationKey = ['removeReviewText'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof removeReviewText>>, {id: string;data: ModerateReviewBody}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  removeReviewText(id,data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RemoveReviewTextMutationResult = NonNullable<Awaited<ReturnType<typeof removeReviewText>>>
+    export type RemoveReviewTextMutationBody = ModerateReviewBody
+    export type RemoveReviewTextMutationError = ProblemDetails
+
+    export const useRemoveReviewText = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeReviewText>>, TError,{id: string;data: ModerateReviewBody}, TContext>, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof removeReviewText>>,
+        TError,
+        {id: string;data: ModerateReviewBody},
+        TContext
+      > => {
+
+      const mutationOptions = getRemoveReviewTextMutationOptions(options);
 
       return useMutation(mutationOptions, queryClient);
     }

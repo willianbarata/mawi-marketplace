@@ -14,10 +14,13 @@ import { useState } from 'react';
 import { AccessLogs } from './AccessLogs';
 import { Categories } from './Categories';
 import { Cities } from './Cities';
+import { FinanceAdmin } from './FinanceAdmin';
 import { Refunds } from './Refunds';
+import { ReviewModeration } from './ReviewModeration';
 import { SellerReview } from './SellerReview';
+import { SupportAdmin } from './SupportAdmin';
 
-type Tab = 'stores' | 'cities' | 'categories' | 'accessLogs' | 'refunds';
+type Tab = 'stores' | 'cities' | 'categories' | 'reviews' | 'accessLogs' | 'refunds' | 'finance' | 'support';
 
 const apiUrl = process.env.NEXT_PUBLIC_MARKET_API_URL ?? 'http://localhost:5180';
 
@@ -47,18 +50,24 @@ export default function BackofficeHome() {
       </Stack>
       {status === 'signedIn' ? (
         <>
-          <Tabs value={tab} onChange={(_, v: Tab) => setTab(v)} sx={{ mb: 2 }}>
+          <Tabs value={tab} onChange={(_, v: Tab) => setTab(v)} variant="scrollable" allowScrollButtonsMobile sx={{ mb: 2 }}>
             <Tab value="stores" label={t('audit.tabs.stores')} />
             <Tab value="cities" label={t('audit.tabs.cities')} />
             <Tab value="categories" label={t('audit.tabs.categories')} />
+            <Tab value="reviews" label={t('reviews.tab')} />
             <Tab value="accessLogs" label={t('audit.tabs.accessLogs')} />
             <Tab value="refunds" label={t('refunds.tab')} />
+            <Tab value="finance" label={t('finance.tab')} />
+            <Tab value="support" label={t('support.tab')} />
           </Tabs>
           {tab === 'stores' && <SellerReview />}
           {tab === 'cities' && <Cities />}
           {tab === 'categories' && <Categories />}
+          {tab === 'reviews' && <ReviewModeration />}
           {tab === 'accessLogs' && <AccessLogs />}
           {tab === 'refunds' && <Refunds />}
+          {tab === 'finance' && <FinanceAdmin />}
+          {tab === 'support' && <SupportAdmin />}
         </>
       ) : (
         <Stack spacing={2}>

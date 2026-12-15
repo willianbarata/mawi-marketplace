@@ -80,6 +80,33 @@ public interface IOrderDeliveries
     Task<Result> RemoveLinesAsync(Guid orderId, IReadOnlyCollection<Guid> lineIds, string reason, Guid courierAccountId, CancellationToken cancellationToken);
 }
 
+/// <summary>O que a avaliação precisa saber do pedido (SPEC-REV-001 RN-REV-01/03/08).</summary>
+public sealed record OrderForReview(Guid OrderId, Guid SellerId, Guid CustomerId, string Status, DateTimeOffset? DeliveredAt);
+
+public interface IOrderReviews
+{
+    Task<OrderForReview?> GetForReviewAsync(Guid orderId, CancellationToken cancellationToken);
+}
+
+/// <summary>O que o suporte precisa saber do pedido (SPEC-SUP-001).</summary>
+public sealed record OrderForSupport(
+    Guid OrderId,
+    Guid SellerId,
+    Guid CustomerId,
+    int Number,
+    string SellerName,
+    string Status,
+    string PaymentMethod,
+    long TotalCents,
+    DateTimeOffset? DeliveredAt);
+
+public interface IOrderSupport
+{
+    Task<OrderForSupport?> GetForSupportAsync(Guid orderId, CancellationToken cancellationToken);
+}
+
 public sealed record OrderPlacedIntegrationEvent(Guid OrderId, Guid StoreId, Guid CustomerId, int Number, long TotalCents, string PaymentMethod) : IntegrationEvent(StoreId);
 
-public sealed record OrderStatusChangedIntegrationEvent(Guid OrderId, Guid StoreId, Guid CustomerId, string Status) : IntegrationEvent(StoreId);
+public sealed record OrderStatusChangedIntegrationEvent(Guid OrderId, Guid StoreId, Guid CustomerId, string Status, int Number = 0) : IntegrationEvent(StoreId);
+
+public sealed record SubstitutionProposedIntegrationEvent(Guid OrderId, Guid StoreId, Guid CustomerId, int Number, Guid LineId, DateTimeOffset ExpiresAt) : IntegrationEvent(StoreId);

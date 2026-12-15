@@ -4,6 +4,8 @@ import Constants from 'expo-constants';
 import * as SecureStore from 'expo-secure-store';
 import { useQueryClient } from '@tanstack/react-query';
 import { AuthSession, newIdempotencyKey, type TokenStore } from '@mawi-market/api-client';
+import { configureRealtime } from '@mawi-market/realtime';
+import { clearDevicePushToken, syncDevicePushToken } from './push';
 
 /**
  * Endereço da API. No celular, "localhost" é o próprio celular: usamos o IP do computador que serve o Metro
@@ -87,8 +89,15 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!session) return;
     session.attach(apiUrl, { getSellerId: () => activeSellerId });
+    configureRealtime({ baseUrl: apiUrl, getAccessToken: () => session.getAccessToken() });
     void session.restore().then((ok) => setStatus(ok ? 'signedIn' : 'signedOut'));
   }, [session]);
+
+  useEffect(() => {
+    if (status === 'signedIn' && deviceId) {
+      void syncDevicePushToken(deviceId);
+    }
+  }, [status, deviceId]);
 
   const chooseSeller = useCallback(
     (id: string | undefined) => {
@@ -101,10 +110,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   );
 
   const signOut = useCallback(async () => {
+    if (deviceId) await clearDevicePushToken(deviceId);
     chooseSeller(undefined);
     await session?.signOut();
     queryClient.clear();
-  }, [chooseSeller, queryClient, session]);
+  }, [chooseSeller, deviceId, queryClient, session]);
 
   if (!session) return null;
   return <SessionContext.Provider value={{ status, session, sellerId, chooseSeller, signOut }}>{children}</SessionContext.Provider>;

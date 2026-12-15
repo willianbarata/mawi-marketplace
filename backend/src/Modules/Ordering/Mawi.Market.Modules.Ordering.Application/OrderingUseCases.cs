@@ -596,7 +596,7 @@ internal sealed class CancelMyOrderHandler(IOrderingStore store, ICurrentUser us
         }
 
         scope.SetSeller(order.SellerId);
-        bus.Publish(new OrderStatusChangedIntegrationEvent(order.Id, order.SellerId, order.CustomerId, OrderMap.Status(order.Status)));
+        bus.Publish(new OrderStatusChangedIntegrationEvent(order.Id, order.SellerId, order.CustomerId, OrderMap.Status(order.Status), order.Number));
         await store.SaveChangesAsync(cancellationToken);
         await money.RefundAsync(order, cancelled.Value, cancellationToken);
         return OrderMap.Customer(order, clock.UtcNow);
@@ -821,7 +821,15 @@ internal sealed class SellerOrderHandler(
             return done.Error;
         }
 
-        bus.Publish(new OrderStatusChangedIntegrationEvent(order.Id, order.SellerId, order.CustomerId, OrderMap.Status(order.Status)));
+        if (request.Action == SellerOrderAction.ProposeSubstitution && order.PendingSubstitution is { } sub)
+        {
+            bus.Publish(new SubstitutionProposedIntegrationEvent(order.Id, order.SellerId, order.CustomerId, order.Number, sub.LineId, sub.ExpiresAt));
+        }
+        else
+        {
+            bus.Publish(new OrderStatusChangedIntegrationEvent(order.Id, order.SellerId, order.CustomerId, OrderMap.Status(order.Status), order.Number));
+        }
+
         await store.SaveChangesAsync(cancellationToken);
         if (refund is not null)
         {
@@ -925,7 +933,7 @@ internal sealed class ProcessOrderTimeoutsHandler(
             }
 
             scope.SetSeller(order.SellerId);
-            bus.Publish(new OrderStatusChangedIntegrationEvent(order.Id, order.SellerId, order.CustomerId, OrderMap.Status(order.Status)));
+            bus.Publish(new OrderStatusChangedIntegrationEvent(order.Id, order.SellerId, order.CustomerId, OrderMap.Status(order.Status), order.Number));
             await store.SaveChangesAsync(cancellationToken);
             await money.RefundAsync(order, result.Value, cancellationToken);
             expired++;
@@ -993,7 +1001,7 @@ internal sealed class OrderPayments(IOrderingStore store, ISellerContextSetter s
         }
 
         scope.SetSeller(order.SellerId);
-        bus.Publish(new OrderStatusChangedIntegrationEvent(order.Id, order.SellerId, order.CustomerId, OrderMap.Status(order.Status)));
+        bus.Publish(new OrderStatusChangedIntegrationEvent(order.Id, order.SellerId, order.CustomerId, OrderMap.Status(order.Status), order.Number));
         await store.SaveChangesAsync(cancellationToken);
         return Result.Success();
     }
@@ -1074,8 +1082,33 @@ internal sealed class OrderDeliveries(IOrderingStore store, ISellerContextSetter
         }
 
         scope.SetSeller(order.SellerId);
-        bus.Publish(new OrderStatusChangedIntegrationEvent(order.Id, order.SellerId, order.CustomerId, OrderMap.Status(order.Status)));
+        bus.Publish(new OrderStatusChangedIntegrationEvent(order.Id, order.SellerId, order.CustomerId, OrderMap.Status(order.Status), order.Number));
         await store.SaveChangesAsync(cancellationToken);
         return Result.Success();
     }
+}
+
+internal sealed class OrderReviews(IOrderingStore store) : IOrderReviews
+{
+    public async Task<OrderForReview?> GetForReviewAsync(Guid orderId, CancellationToken cancellationToken) =>
+        await store.GetOrderOfAnyAsync(orderId, cancellationToken) is { } o
+            ? new OrderForReview(o.Id, o.SellerId, o.CustomerId, OrderMap.Status(o.Status), o.Status == OrderStatus.Delivered ? o.FinishedAt : null)
+            : null;
+}
+
+internal sealed class OrderSupport(IOrderingStore store) : IOrderSupport
+{
+    public async Task<OrderForSupport?> GetForSupportAsync(Guid orderId, CancellationToken cancellationToken) =>
+        await store.GetOrderOfAnyAsync(orderId, cancellationToken) is { } o
+            ? new OrderForSupport(
+                o.Id,
+                o.SellerId,
+                o.CustomerId,
+                o.Number,
+                o.SellerName,
+                OrderMap.Status(o.Status),
+                OrderMap.Method(o.PaymentMethod),
+                o.TotalCents,
+                o.Status == OrderStatus.Delivered ? o.FinishedAt : null)
+            : null;
 }

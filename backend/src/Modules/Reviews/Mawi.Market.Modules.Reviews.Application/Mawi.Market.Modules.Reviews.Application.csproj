@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\Mawi.Market.Application\Mawi.Market.Application.csproj" />
+    <ProjectReference Include="..\Mawi.Market.Modules.Reviews.Domain\Mawi.Market.Modules.Reviews.Domain.csproj" />
+    <ProjectReference Include="..\Mawi.Market.Modules.Reviews.Contracts\Mawi.Market.Modules.Reviews.Contracts.csproj" />
+    <ProjectReference Include="..\..\Ordering\Mawi.Market.Modules.Ordering.Contracts\Mawi.Market.Modules.Ordering.Contracts.csproj" />
+    <ProjectReference Include="..\..\Delivery\Mawi.Market.Modules.Delivery.Contracts\Mawi.Market.Modules.Delivery.Contracts.csproj" />
+    <ProjectReference Include="..\..\Sellers\Mawi.Market.Modules.Sellers.Contracts\Mawi.Market.Modules.Sellers.Contracts.csproj" />
+    <ProjectReference Include="..\..\Identity\Mawi.Market.Modules.Identity.Contracts\Mawi.Market.Modules.Identity.Contracts.csproj" />
+    <ProjectReference Include="..\..\Audit\Mawi.Market.Modules.Audit.Contracts\Mawi.Market.Modules.Audit.Contracts.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Mawi.Market.Modules.Reviews.Infrastructure" />
+  </ItemGroup>
+</Project>
