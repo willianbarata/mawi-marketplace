@@ -315,6 +315,110 @@ public static class DemoData
             await db.SaveChangesAsync(cancellationToken);
             logger.LogInformation("Demo: cardápio com {Count} itens na loja {Seller}", items.Length, Sellers.Single(s => s.Id == sellerId).Name);
         }
+
+        // Catálogo de varejo do Bazar Central (SPEC-CAT-002).
+        Dictionary<string, Guid> storeCategories;
+        await using (var scope = root.CreateAsyncScope())
+        {
+            storeCategories = (await scope.ServiceProvider.GetRequiredService<TaxonomyDbContext>().Categories
+                    .Where(c => c.Vertical == Verticals.Stores).ToListAsync(cancellationToken))
+                .ToDictionary(c => c.Name, c => c.Id);
+        }
+
+        if (storeCategories.Count > 0)
+        {
+            var bazarId = Sellers[3].Id;
+            await using var scope = root.CreateAsyncScope();
+            scope.ServiceProvider.GetRequiredService<ISellerContextSetter>().SetSeller(bazarId);
+            var db = scope.ServiceProvider.GetRequiredService<CatalogDbContext>();
+            if (!await db.Products.AnyAsync(cancellationToken))
+            {
+                var now = DateTimeOffset.UtcNow;
+                var utilidades = storeCategories.GetValueOrDefault("Utilidades domésticas", storeCategories.Values.First());
+                var eletro = storeCategories.GetValueOrDefault("Eletroportáteis", utilidades);
+
+                var retailSeed = new[]
+                {
+                    new ProductDraft(
+                        eletro,
+                        "Ventilador de mesa 30 cm",
+                        "Ventilador silencioso de 3 velocidades com oscilação lateral.",
+                        "Brisa Casa",
+                        2400, 34, 42, 26,
+                        null,
+                        [
+                            new VariantDraft(null, "VENT-30-110V", "Preto 110V", new Dictionary<string, string> { ["cor"] = "Preto", ["voltagem"] = "110V" }, "7891000000011", 14990, null, null, null, 12),
+                            new VariantDraft(null, "VENT-30-220V", "Preto 220V", new Dictionary<string, string> { ["cor"] = "Preto", ["voltagem"] = "220V" }, "7891000000028", 14990, null, null, null, 8),
+                        ]),
+                    new ProductDraft(
+                        utilidades,
+                        "Jogo de panelas 5 peças",
+                        "Alumínio com revestimento antiaderente e tampas de vidro.",
+                        "Cozinha Prática",
+                        3800, 32, 24, 52,
+                        null,
+                        [
+                            new VariantDraft(null, "PAN-5P-VM", "Vermelho", new Dictionary<string, string> { ["cor"] = "Vermelho" }, "7891000000035", 18990, 16990, now.AddHours(-1), now.AddDays(15), 10),
+                            new VariantDraft(null, "PAN-5P-GR", "Grafite", new Dictionary<string, string> { ["cor"] = "Grafite" }, "7891000000042", 18990, null, null, null, 6),
+                        ]),
+                    new ProductDraft(
+                        utilidades,
+                        "Garrafa térmica 1 L",
+                        "Ampola de vidro com conservação térmica de até 12 horas.",
+                        "TermoLar",
+                        680, 12, 31, 12,
+                        null,
+                        [
+                            new VariantDraft(null, "GAR-1L-PT", "Preta 1 L", new Dictionary<string, string> { ["cor"] = "Preta" }, "7891000000059", 5990, null, null, null, 20),
+                        ]),
+                };
+
+                foreach (var draft in retailSeed)
+                {
+                    var product = Product.Create(bazarId, draft, now).Value;
+                    product.Publish(now);
+                    db.Products.Add(product);
+                    foreach (var v in product.Variants)
+                    {
+                        db.VariantPriceHistory.Add(VariantPriceHistory.Record(bazarId, v.Id, v.PriceCents, now));
+                    }
+                }
+
+                await db.SaveChangesAsync(cancellationToken);
+                logger.LogInformation("Demo: {Count} produtos de varejo na loja {Seller}", retailSeed.Length, Sellers[3].Name);
+            }
+
+            // Segundo lojista demo com produto de varejo (Marina / Pizzaria Forno da Praça) para carrinho multi-loja (SPEC-MKT-001).
+            var pizzariaId = Sellers[0].Id;
+            await using var pizzariaScope = root.CreateAsyncScope();
+            pizzariaScope.ServiceProvider.GetRequiredService<ISellerContextSetter>().SetSeller(pizzariaId);
+            var pizzariaDb = pizzariaScope.ServiceProvider.GetRequiredService<CatalogDbContext>();
+            if (!await pizzariaDb.Products.AnyAsync(cancellationToken))
+            {
+                var now = DateTimeOffset.UtcNow;
+                var utilidades = storeCategories.GetValueOrDefault("Utilidades domésticas", storeCategories.Values.First());
+                var draft = new ProductDraft(
+                    utilidades,
+                    "Avental Forno da Praça",
+                    "Avental de algodão reforçado com bolso frontal para cozinha e churrasco.",
+                    "Forno da Praça",
+                    350, 28, 3, 35,
+                    null,
+                    [
+                        new VariantDraft(null, "AVENT-FP-01", "Único Terracota", new Dictionary<string, string> { ["cor"] = "Terracota" }, "7891000000103", 4990, null, null, null, 25),
+                    ]);
+                var product = Product.Create(pizzariaId, draft, now).Value;
+                product.Publish(now);
+                pizzariaDb.Products.Add(product);
+                foreach (var v in product.Variants)
+                {
+                    pizzariaDb.VariantPriceHistory.Add(VariantPriceHistory.Record(pizzariaId, v.Id, v.PriceCents, now));
+                }
+
+                await pizzariaDb.SaveChangesAsync(cancellationToken);
+                logger.LogInformation("Demo: 1 produto de varejo na loja {Seller}", Sellers[0].Name);
+            }
+        }
     }
 
     /// <summary>Bairros FICTÍCIOS da Cidade Exemplo: retângulos [lng mín, lat mín, lng máx, lat máx] em volta das ruas dos mapas simulados.</summary>

@@ -28,4 +28,6 @@ export interface CartLineDto {
   totalCents: number | null;
   /** @nullable */
   problem: string | null;
+  /** @nullable */
+  variantId?: string | null;
 }

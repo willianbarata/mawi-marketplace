@@ -209,9 +209,14 @@ function OrderCard({ order, myRole }: { order: SellerOrderDto; myRole: string })
     <Card variant="outlined" data-testid="seller-order">
       <CardContent>
         <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={1}>
-          <Typography variant="h6" fontWeight={700}>
-            {t('orders.number', { number: order.number })}
-          </Typography>
+          <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
+            <Typography variant="h6" fontWeight={700}>
+              {t('orders.number', { number: order.number })}
+            </Typography>
+            {order.fulfillmentMode === 'pickup' && (
+              <Chip size="small" color="info" variant="outlined" label={t('market.pickupBadge')} data-testid="order-pickup-badge" />
+            )}
+          </Stack>
           <Chip size="small" label={t(k(`orders.status.${order.status}`))} color={order.status === 'awaiting_acceptance' ? 'warning' : 'default'} />
         </Stack>
         <Typography variant="body2" color="text.secondary">

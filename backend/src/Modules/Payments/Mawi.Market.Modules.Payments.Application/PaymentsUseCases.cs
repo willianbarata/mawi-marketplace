@@ -30,6 +30,9 @@ public sealed class PaymentsOptions
 
 public sealed record SplitPart(long SellerCents, long CommissionCents);
 
+/// <summary>Split por loja em uma cobrança única multi-loja (SPEC-MKT-001).</summary>
+public sealed record SellerSplitPart(Guid SellerId, long SellerCents, long CommissionCents);
+
 public sealed record PixCharge(string ProviderPaymentId, string PixCode, DateTimeOffset ExpiresAt);
 
 public sealed record CardCharge(string ProviderPaymentId, bool Approved);
@@ -52,6 +55,10 @@ public interface IPaymentGateway
 
     Task<CardCharge> ChargeCardAsync(Guid paymentId, string cardToken, long amountCents, SplitPart split, CancellationToken cancellationToken);
 
+    Task<PixCharge> CreateMultiPixAsync(Guid chargeId, long totalAmountCents, IReadOnlyList<SellerSplitPart> splits, DateTimeOffset expiresAt, CancellationToken cancellationToken);
+
+    Task<CardCharge> ChargeMultiCardAsync(Guid chargeId, string cardToken, long totalAmountCents, IReadOnlyList<SellerSplitPart> splits, CancellationToken cancellationToken);
+
     Task<string> RefundAsync(string providerPaymentId, long amountCents, SplitPart split, CancellationToken cancellationToken);
 
     Task<string> GetStatusAsync(string providerPaymentId, CancellationToken cancellationToken);
@@ -69,6 +76,14 @@ public interface IPaymentsStore
 
     Task<IReadOnlyList<Payment>> ListPendingExpiredAsync(DateTimeOffset now, CancellationToken cancellationToken);
 
+    Task<CheckoutCharge?> LatestChargeForCheckoutAsync(Guid checkoutId, CancellationToken cancellationToken);
+
+    Task<CheckoutCharge?> ChargeByProviderIdAsync(string providerPaymentId, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<CheckoutCharge>> ListPendingExpiredChargesAsync(DateTimeOffset now, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<Payment>> ListForCheckoutAsync(Guid checkoutId, CancellationToken cancellationToken);
+
     Task<IReadOnlyList<Payment>> ListSellerPaymentsAsync(CancellationToken cancellationToken);
 
     Task<IReadOnlyList<SellerDebit>> ListSellerDebitsAsync(CancellationToken cancellationToken);
@@ -84,12 +99,28 @@ public interface IPaymentsStore
 
     void Add(Payment payment);
 
+    void Add(CheckoutCharge charge);
+
     void Add(SellerDebit debit);
 
     Task SaveChangesAsync(CancellationToken cancellationToken);
 }
 
 public sealed record PaymentDto(Guid Id, Guid OrderId, string Method, string Status, long AmountCents, string? PixCode, DateTimeOffset? ExpiresAt, long RefundedCents, string? FailureReason);
+
+public sealed record CheckoutPaymentOrderDto(Guid OrderId, Guid SellerId, string Status, long AmountCents, long RefundedCents);
+
+public sealed record CheckoutPaymentDto(
+    Guid Id,
+    Guid CheckoutId,
+    string Method,
+    string Status,
+    long TotalAmountCents,
+    string? PixCode,
+    DateTimeOffset? ExpiresAt,
+    long RefundedCents,
+    string? FailureReason,
+    IReadOnlyList<CheckoutPaymentOrderDto> Orders);
 
 public sealed record PayoutLineDto(Guid OrderId, string Kind, long OrderTotalCents, long CommissionCents, long NetCents, long RefundedCents, DateTimeOffset At);
 
@@ -111,6 +142,18 @@ internal static class PaymentMap
     };
 
     public static PaymentDto Dto(Payment p) => new(p.Id, p.OrderId, p.Method, Status(p.Status), p.AmountCents, p.Status == PaymentStatus.Pending ? p.PixCode : null, p.ExpiresAt, p.RefundedCents, p.FailureReason);
+
+    public static CheckoutPaymentDto CheckoutDto(CheckoutCharge c, IReadOnlyList<Payment> payments) => new(
+        c.Id,
+        c.CheckoutId,
+        c.Method,
+        Status(c.Status),
+        c.TotalAmountCents,
+        c.Status == PaymentStatus.Pending ? c.PixCode : null,
+        c.ExpiresAt,
+        c.RefundedCents,
+        c.FailureReason,
+        payments.Select(p => new CheckoutPaymentOrderDto(p.OrderId, p.SellerId, Status(p.Status), p.AmountCents, p.RefundedCents)).ToList());
 
     public static SplitPart Split(long amountCents, long commissionCents) => new(amountCents - commissionCents, commissionCents);
 }
@@ -161,6 +204,91 @@ internal sealed class Confirmation(IPaymentsStore store, IPaymentGateway gateway
             await orders.CancelUnpaidAsync(payment.OrderId, "Pix vencido", cancellationToken);
         }
     }
+
+    /// <summary>Confirmação/falha/expiração de cobrança única multi-loja (SPEC-MKT-001 RN-MKT1-04/06).</summary>
+    public async Task SyncCheckoutAsync(CheckoutCharge charge, CancellationToken cancellationToken)
+    {
+        if (charge.ProviderPaymentId is null)
+        {
+            return;
+        }
+
+        var status = await gateway.GetStatusAsync(charge.ProviderPaymentId, cancellationToken);
+        var now = clock.UtcNow;
+        var payments = await store.ListForCheckoutAsync(charge.CheckoutId, cancellationToken);
+        var latestByOrder = payments
+            .Where(p => p.ProviderPaymentId == charge.ProviderPaymentId)
+            .ToList();
+
+        if (status == ProviderStatus.Paid && charge.Capture(now))
+        {
+            await store.SaveChangesAsync(cancellationToken);
+            var checkoutInfo = await orders.GetCheckoutAsync(charge.CheckoutId, cancellationToken);
+            var numbersByOrder = checkoutInfo?.Orders.ToDictionary(o => o.OrderId, o => o.Number) ?? new Dictionary<Guid, int>();
+
+            foreach (var payment in latestByOrder)
+            {
+                if (!payment.Capture(now))
+                {
+                    continue;
+                }
+
+                scope.SetSeller(payment.SellerId);
+                bus.Publish(new PaymentConfirmedIntegrationEvent(
+                    payment.Id,
+                    payment.OrderId,
+                    payment.SellerId,
+                    payment.AmountCents,
+                    payment.Method,
+                    payment.CommissionCents,
+                    payment.SellerNetCents,
+                    numbersByOrder.GetValueOrDefault(payment.OrderId),
+                    now));
+                await store.SaveChangesAsync(cancellationToken);
+            }
+
+            scope.Clear();
+            var marked = await orders.MarkCheckoutPaidAsync(charge.CheckoutId, cancellationToken);
+            if (marked.IsFailure)
+            {
+                logger.LogWarning("Cobrança multi-loja {ChargeId} confirmada com checkout em outro estado ({Code}); estornando", charge.Id, marked.Error.Code);
+                var refunder = new Refunds(store, gateway, scope, bus, clock);
+                foreach (var payment in latestByOrder)
+                {
+                    await refunder.RefundAsync(payment, payment.AmountCents, "Compra não estava mais aguardando pagamento", cancellationToken);
+                }
+            }
+        }
+        else if (status == ProviderStatus.Failed && charge.Fail(PaymentStatus.Failed, "Recusado pelo emissor"))
+        {
+            await store.SaveChangesAsync(cancellationToken);
+            foreach (var payment in latestByOrder)
+            {
+                if (payment.Fail(PaymentStatus.Failed, "Recusado pelo emissor"))
+                {
+                    scope.SetSeller(payment.SellerId);
+                    await store.SaveChangesAsync(cancellationToken);
+                }
+            }
+
+            scope.Clear();
+        }
+        else if (status == ProviderStatus.Expired && charge.Fail(PaymentStatus.Expired, "Pix vencido"))
+        {
+            await store.SaveChangesAsync(cancellationToken);
+            foreach (var payment in latestByOrder)
+            {
+                if (payment.Fail(PaymentStatus.Expired, "Pix vencido"))
+                {
+                    scope.SetSeller(payment.SellerId);
+                    await store.SaveChangesAsync(cancellationToken);
+                }
+            }
+
+            scope.Clear();
+            await orders.CancelUnpaidCheckoutAsync(charge.CheckoutId, "Pix vencido", cancellationToken);
+        }
+    }
 }
 
 internal sealed class Refunds(IPaymentsStore store, IPaymentGateway gateway, ISellerContextSetter scope, IEventBus bus, IClock clock)
@@ -187,6 +315,14 @@ internal sealed class Refunds(IPaymentsStore store, IPaymentGateway gateway, ISe
             refund.Reason,
             refund.At));
         await store.SaveChangesAsync(cancellationToken);
+
+        // RN-MKT1-05 (CA-MKT-02): atualiza o saldo estornado na cobrança única do checkout.
+        if (payment.CheckoutId is { } checkoutId && await store.LatestChargeForCheckoutAsync(checkoutId, cancellationToken) is { } charge)
+        {
+            charge.ApplyRefund(refund.AmountCents);
+            await store.SaveChangesAsync(cancellationToken);
+        }
+
         return Result.Success();
     }
 }
@@ -251,6 +387,111 @@ internal sealed class GetPaymentHandler(IPaymentsStore store, ICurrentUser user)
         await store.LatestForOrderAsync(request.OrderId, cancellationToken) is { } p && p.CustomerId == user.UserId ? PaymentMap.Dto(p) : PaymentErrors.NotFound;
 }
 
+/// <summary>Pagamento único de um checkout multi-loja com split por loja (SPEC-MKT-001 RN-MKT1-04).</summary>
+public sealed record StartCheckoutPaymentCommand(Guid CheckoutId, string? CardToken) : ICommand<CheckoutPaymentDto>;
+
+internal sealed class StartCheckoutPaymentHandler(
+    IPaymentsStore store,
+    IPaymentGateway gateway,
+    IOrderPayments orders,
+    ICurrentUser user,
+    ISellerContextSetter scope,
+    Confirmation confirmation,
+    PaymentsOptions options,
+    IClock clock)
+    : ICommandHandler<StartCheckoutPaymentCommand, CheckoutPaymentDto>
+{
+    public async Task<Result<CheckoutPaymentDto>> Handle(StartCheckoutPaymentCommand request, CancellationToken cancellationToken)
+    {
+        var checkout = await orders.GetCheckoutAsync(request.CheckoutId, cancellationToken);
+        if (checkout is null || checkout.CustomerId != user.UserId)
+        {
+            return PaymentErrors.OrderNotFound;
+        }
+
+        var existingCharge = await store.LatestChargeForCheckoutAsync(checkout.CheckoutId, cancellationToken);
+        if (existingCharge is { Status: PaymentStatus.Pending or PaymentStatus.Captured or PaymentStatus.PartiallyRefunded or PaymentStatus.Refunded })
+        {
+            var existingPayments = await store.ListForCheckoutAsync(checkout.CheckoutId, cancellationToken);
+            return PaymentMap.CheckoutDto(existingCharge, existingPayments.Where(p => p.ProviderPaymentId == existingCharge.ProviderPaymentId).ToList());
+        }
+
+        if (checkout.Orders.Count == 0
+            || checkout.Orders.Any(o => o.Status != OrderStatuses.AwaitingPayment)
+            || checkout.PaymentMethod is not (PaymentMethodNames.Pix or PaymentMethodNames.Card))
+        {
+            return PaymentErrors.NotPayable;
+        }
+
+        if (checkout.PaymentMethod == PaymentMethodNames.Card && string.IsNullOrWhiteSpace(request.CardToken))
+        {
+            return PaymentErrors.CardTokenRequired;
+        }
+
+        var now = clock.UtcNow;
+        var charge = CheckoutCharge.Start(checkout.CheckoutId, checkout.CustomerId, checkout.PaymentMethod, checkout.TotalCents, gateway.Name, now);
+        var subPayments = checkout.Orders
+            .Select(o => Payment.Start(o.OrderId, o.SellerId, checkout.CustomerId, checkout.PaymentMethod, o.TotalCents, o.CommissionBps, gateway.Name, now, checkout.CheckoutId))
+            .ToList();
+        var splits = subPayments.Select(p => new SellerSplitPart(p.SellerId, p.SellerNetCents, p.CommissionCents)).ToList();
+
+        if (checkout.PaymentMethod == PaymentMethodNames.Pix)
+        {
+            var pix = await gateway.CreateMultiPixAsync(charge.Id, charge.TotalAmountCents, splits, now.AddMinutes(options.PixMinutes), cancellationToken);
+            charge.Attach(pix.ProviderPaymentId, pix.PixCode, pix.ExpiresAt);
+            store.Add(charge);
+            await store.SaveChangesAsync(cancellationToken);
+
+            foreach (var payment in subPayments)
+            {
+                payment.Attach(pix.ProviderPaymentId, pix.PixCode, pix.ExpiresAt);
+                scope.SetSeller(payment.SellerId);
+                store.Add(payment);
+                await store.SaveChangesAsync(cancellationToken);
+            }
+
+            scope.Clear();
+            return PaymentMap.CheckoutDto(charge, subPayments);
+        }
+
+        var card = await gateway.ChargeMultiCardAsync(charge.Id, request.CardToken!.Trim(), charge.TotalAmountCents, splits, cancellationToken);
+        charge.Attach(card.ProviderPaymentId, null, null);
+        store.Add(charge);
+        await store.SaveChangesAsync(cancellationToken);
+
+        foreach (var payment in subPayments)
+        {
+            payment.Attach(card.ProviderPaymentId, null, null);
+            scope.SetSeller(payment.SellerId);
+            store.Add(payment);
+            await store.SaveChangesAsync(cancellationToken);
+        }
+
+        scope.Clear();
+        await confirmation.SyncCheckoutAsync(charge, cancellationToken);
+        return charge.Status == PaymentStatus.Failed ? PaymentErrors.CardDeclined : PaymentMap.CheckoutDto(charge, subPayments);
+    }
+}
+
+public sealed record GetCheckoutPaymentQuery(Guid CheckoutId) : IQuery<CheckoutPaymentDto>;
+
+internal sealed class GetCheckoutPaymentHandler(IPaymentsStore store, ICurrentUser user) : IQueryHandler<GetCheckoutPaymentQuery, CheckoutPaymentDto>
+{
+    public async Task<Result<CheckoutPaymentDto>> Handle(GetCheckoutPaymentQuery request, CancellationToken cancellationToken)
+    {
+        var charge = await store.LatestChargeForCheckoutAsync(request.CheckoutId, cancellationToken);
+        if (charge is null || charge.CustomerId != user.UserId)
+        {
+            return PaymentErrors.NotFound;
+        }
+
+        var payments = (await store.ListForCheckoutAsync(request.CheckoutId, cancellationToken))
+            .Where(p => p.ProviderPaymentId == charge.ProviderPaymentId)
+            .ToList();
+        return PaymentMap.CheckoutDto(charge, payments);
+    }
+}
+
 /// <summary>Webhook do PSP: assinatura → evento novo → consulta ao PSP → efeito (RN-PAY-01, 02; CA-PAY-02, 05).</summary>
 public sealed record HandleWebhookCommand(string Body, string? Signature) : ICommand;
 
@@ -285,7 +526,11 @@ internal sealed class HandleWebhookHandler(IPaymentsStore store, IPaymentGateway
             return Result.Success();
         }
 
-        if (await store.ByProviderIdAsync(evt.ProviderPaymentId, cancellationToken) is { } payment)
+        if (await store.ChargeByProviderIdAsync(evt.ProviderPaymentId, cancellationToken) is { } charge)
+        {
+            await confirmation.SyncCheckoutAsync(charge, cancellationToken);
+        }
+        else if (await store.ByProviderIdAsync(evt.ProviderPaymentId, cancellationToken) is { } payment)
         {
             await confirmation.SyncAsync(payment, cancellationToken);
         }
@@ -365,6 +610,12 @@ internal sealed class ProcessPaymentExpirationsHandler(IPaymentsStore store, Con
     public async Task<Result<int>> Handle(ProcessPaymentExpirationsCommand request, CancellationToken cancellationToken)
     {
         var count = 0;
+        foreach (var charge in await store.ListPendingExpiredChargesAsync(clock.UtcNow, cancellationToken))
+        {
+            await confirmation.SyncCheckoutAsync(charge, cancellationToken);
+            count++;
+        }
+
         foreach (var payment in await store.ListPendingExpiredAsync(clock.UtcNow, cancellationToken))
         {
             await confirmation.SyncAsync(payment, cancellationToken);

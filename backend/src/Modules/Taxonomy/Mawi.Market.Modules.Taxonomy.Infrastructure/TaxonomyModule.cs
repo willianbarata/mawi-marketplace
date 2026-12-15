@@ -119,6 +119,7 @@ public sealed class TaxonomyModule : IModule, IModuleMigrator
         var db = services.GetRequiredService<TaxonomyDbContext>();
         await db.Database.MigrateAsync(cancellationToken);
         await DeliveryTree.EnsureAsync(db, cancellationToken);
+        await StoresTree.EnsureAsync(db, cancellationToken);
     }
 }
 
@@ -175,6 +176,67 @@ internal static class DeliveryTree
             if (node.Hidden)
             {
                 category.Hide();
+            }
+
+            db.Categories.Add(category);
+            for (var i = 0; i < (node.Children?.Length ?? 0); i++)
+            {
+                Add(node.Children![i], category, i);
+            }
+        }
+
+        for (var i = 0; i < Tree.Length; i++)
+        {
+            Add(Tree[i], null, i);
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+    }
+}
+
+/// <summary>Árvore inicial de Lojas (varejo, SPEC-CAT-002 / docs/31 §1): criada uma vez, se a vertical estiver vazia.</summary>
+internal static class StoresTree
+{
+    private sealed record Node(string Name, string Icon, CategoryRules? Rules = null, CategoryAttribute[]? Attributes = null, Node[]? Children = null);
+
+    private static readonly Node[] Tree =
+    [
+        new("Moda e Acessórios", "checkroom", Children:
+        [
+            new("Roupas", "styler"),
+            new("Calçados", "steps"),
+            new("Acessórios", "watch"),
+        ]),
+        new("Casa e Construção", "home", Children:
+        [
+            new("Utilidades domésticas", "kitchen"),
+            new("Eletroportáteis", "blender"),
+            new("Ferramentas", "build"),
+        ]),
+        new("Eletrônicos e Informática", "devices", Children:
+        [
+            new("Celulares e Acessórios", "smartphone"),
+            new("Informática", "computer"),
+        ]),
+        new("Beleza e Perfumaria", "spa"),
+        new("Pet Shop", "pets"),
+        new("Papelaria e Brinquedos", "toys"),
+        new("Esportes e Lazer", "sports_soccer"),
+    ];
+
+    public static async Task EnsureAsync(TaxonomyDbContext db, CancellationToken cancellationToken)
+    {
+        if (await db.Categories.AnyAsync(c => c.Vertical == Verticals.Stores, cancellationToken))
+        {
+            return;
+        }
+
+        void Add(Node node, Category? parent, int position)
+        {
+            var category = Category.Create(Verticals.Stores, parent, node.Name, null, node.Icon, position, node.Rules ?? CategoryRules.None, LicenseTypes.All).Value;
+            if (node.Attributes is { } attributes)
+            {
+                category.SetAttributes(attributes, new HashSet<string>());
             }
 
             db.Categories.Add(category);

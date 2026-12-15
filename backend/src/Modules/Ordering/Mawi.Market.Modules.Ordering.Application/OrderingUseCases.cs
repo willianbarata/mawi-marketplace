@@ -45,7 +45,19 @@ public interface IOrderingStore
 
     Task<StoreOrderSettings?> GetSettingsOfAnyAsync(Guid sellerId, CancellationToken cancellationToken);
 
+    Task<MarketCart?> GetMarketCartAsync(Guid customerId, CancellationToken cancellationToken);
+
+    Task<Domain.Checkout?> GetCheckoutAsync(Guid checkoutId, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<Domain.Checkout>> ListCustomerCheckoutsAsync(Guid customerId, int take, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<Order>> ListOrdersByCheckoutAsync(Guid checkoutId, CancellationToken cancellationToken);
+
     void Add(Cart cart);
+
+    void Add(MarketCart cart);
+
+    void Add(Domain.Checkout checkout);
 
     void Add(Order order);
 
@@ -87,7 +99,8 @@ public sealed record CartLineDto(
     string? Notes,
     long? UnitPriceCents,
     long? TotalCents,
-    string? Problem);
+    string? Problem,
+    Guid? VariantId = null);
 
 public sealed record CartDto(Guid? SellerId, string? SellerName, string? SellerSlug, string? StoreState, IReadOnlyList<CartLineDto> Lines, long SubtotalCents, int ItemCount);
 
@@ -122,7 +135,9 @@ public sealed record OrderDto(
     string? CancelReason,
     SubstitutionDto? Substitution,
     IReadOnlyList<OrderEventDto> History,
-    bool CanCancel);
+    bool CanCancel,
+    Guid? CheckoutId = null,
+    string FulfillmentMode = "delivery");
 
 public sealed record SellerOrderDto(
     Guid Id,
@@ -145,7 +160,9 @@ public sealed record SellerOrderDto(
     bool RequiresDeliveryCode,
     string? CancelReason,
     SubstitutionDto? Substitution,
-    IReadOnlyList<OrderEventDto> History);
+    IReadOnlyList<OrderEventDto> History,
+    Guid? CheckoutId = null,
+    string FulfillmentMode = "delivery");
 
 public sealed record OrderSettingsDto(long MinimumOrderCents, bool AcceptsCashOnDelivery, bool AcceptsCardOnDelivery, int DefaultPrepMinutes, bool AcceptsOnline);
 
@@ -196,13 +213,24 @@ internal static class OrderMap
 
     public static IReadOnlyList<OrderEventDto> History(Order o) => o.History.Select(h => new OrderEventDto(h.At, h.Action, h.Note)).ToList();
 
+    public static string Fulfillment(FulfillmentMode mode) => Snake(mode.ToString());
+
+    public static FulfillmentMode? ParseFulfillment(string? value) => value?.Trim().ToLowerInvariant() switch
+    {
+        "delivery" => FulfillmentMode.Delivery,
+        "pickup" => FulfillmentMode.Pickup,
+        _ => null,
+    };
+
     public static OrderDto Customer(Order o, DateTimeOffset now) => new(
         o.Id, o.Number, o.SellerId, o.SellerName, Status(o.Status), Method(o.PaymentMethod),
         o.Lines.Select(Line).ToList(), o.SubtotalCents, o.DeliveryFeeCents, o.TotalCents,
         o.Address.Text, o.Address.Reference, o.Notes, o.PlacedAt, o.AcceptDeadline, o.PromisedAt,
         o.IsActive && o.Status != OrderStatus.AwaitingPayment ? o.DeliveryCode : null,
         o.CancelReason, Substitution(o), History(o),
-        o.Status is OrderStatus.AwaitingPayment or OrderStatus.AwaitingAcceptance || (o.IsActive && o.PromisedAt is { } p && now > p.AddMinutes(Order.LateCancelToleranceMinutes)));
+        o.Status is OrderStatus.AwaitingPayment or OrderStatus.AwaitingAcceptance || (o.IsActive && o.PromisedAt is { } p && now > p.AddMinutes(Order.LateCancelToleranceMinutes)),
+        o.CheckoutId,
+        Fulfillment(o.FulfillmentMode));
 
     /// <summary>Telefone e nome visíveis à loja só com o pedido ativo e até 24 h depois (SPEC-ORD-001 §6.7).</summary>
     public static SellerOrderDto Seller(Order o, DateTimeOffset now)
@@ -212,7 +240,8 @@ internal static class OrderMap
             o.Id, o.Number, Status(o.Status), Method(o.PaymentMethod), o.Lines.Select(Line).ToList(), o.SubtotalCents, o.DeliveryFeeCents, o.TotalCents,
             o.CustomerName, showContact ? o.CustomerPhone : Mask(o.CustomerPhone),
             showContact ? o.Address.Text : "Endereço oculto (pedido encerrado)", showContact ? o.Address.Reference : null,
-            o.Notes, o.PlacedAt, o.AcceptDeadline, o.PromisedAt, o.PrepMinutes, o.DeliveryCode is not null, o.CancelReason, Substitution(o), History(o));
+            o.Notes, o.PlacedAt, o.AcceptDeadline, o.PromisedAt, o.PrepMinutes, o.DeliveryCode is not null, o.CancelReason, Substitution(o), History(o),
+            o.CheckoutId, Fulfillment(o.FulfillmentMode));
     }
 
     private static string? Mask(string? phone) => phone is null ? null : phone.Length <= 4 ? "••••" : $"••••-{phone[^4..]}";
@@ -268,12 +297,12 @@ internal sealed class CartView(IMenuPricing pricing, ISellerDirectory sellers, I
         var lines = new List<CartLineDto>();
         foreach (var line in cart.Lines)
         {
-            var priced = await pricing.PriceAsync([new PriceLineRequest(line.ItemId, line.SizeId, line.OptionIds, line.SecondFlavorId)], status.IsOpen, cancellationToken);
+            var priced = await pricing.PriceAsync([new PriceLineRequest(line.ItemId, line.SizeId, line.OptionIds, line.SecondFlavorId, line.VariantId, line.Quantity)], status.IsOpen, cancellationToken);
             var p = priced.IsSuccess ? priced.Value[0] : null;
             lines.Add(new CartLineDto(
                 line.Id, line.ItemId, p?.Name ?? line.Name, line.SizeId, p?.SizeName, line.OptionIds, p?.Options.Select(o => o.Name).ToList() ?? [],
                 line.SecondFlavorId, p?.SecondFlavorName, line.Quantity, line.Notes,
-                p?.UnitPriceCents, p is null ? null : p.UnitPriceCents * line.Quantity, priced.IsSuccess ? null : priced.Error.Message));
+                p?.UnitPriceCents, p is null ? null : p.UnitPriceCents * line.Quantity, priced.IsSuccess ? null : priced.Error.Message, line.VariantId ?? p?.VariantId));
         }
 
         return new CartDto(sellerId, seller?.TradeName, seller?.Slug, status.State, lines, lines.Sum(l => l.TotalCents ?? 0), lines.Sum(l => l.Quantity));
@@ -287,7 +316,7 @@ internal sealed class GetCartHandler(IOrderingStore store, ICurrentUser user, Ca
 }
 
 /// <summary>Inclui ou altera uma linha (validada na hora pelo catálogo). Outra loja só com <c>ReplaceCart</c> (RN-ORD-01).</summary>
-public sealed record PutCartLineCommand(Guid? LineId, Guid ItemId, Guid? SizeId, IReadOnlyList<Guid>? OptionIds, Guid? SecondFlavorId, int Quantity, string? Notes, bool ReplaceCart = false) : ICommand<CartDto>;
+public sealed record PutCartLineCommand(Guid? LineId, Guid ItemId, Guid? SizeId, IReadOnlyList<Guid>? OptionIds, Guid? SecondFlavorId, int Quantity, string? Notes, bool ReplaceCart = false, Guid? VariantId = null) : ICommand<CartDto>;
 
 internal sealed class PutCartLineHandler(IOrderingStore store, ICurrentUser user, IMenuPricing pricing, ISellerDirectory sellers, CartView view) : ICommandHandler<PutCartLineCommand, CartDto>
 {
@@ -297,7 +326,7 @@ internal sealed class PutCartLineHandler(IOrderingStore store, ICurrentUser user
         var options = request.OptionIds?.Distinct().ToList() ?? [];
 
         // Só preço e combinação: a loja pode estar fechada agora e o cliente montar o pedido para depois.
-        var priced = await pricing.PriceAsync([new PriceLineRequest(request.ItemId, request.SizeId, options, request.SecondFlavorId)], storeOpen: true, cancellationToken);
+        var priced = await pricing.PriceAsync([new PriceLineRequest(request.ItemId, request.SizeId, options, request.SecondFlavorId, request.VariantId, request.Quantity)], storeOpen: true, cancellationToken);
         if (priced.IsFailure)
         {
             return priced.Error;
@@ -316,7 +345,7 @@ internal sealed class PutCartLineHandler(IOrderingStore store, ICurrentUser user
             store.Add(cart);
         }
 
-        var put = cart.Put(line.SellerId, new CartLine(request.LineId ?? Guid.CreateVersion7(), request.ItemId, line.Name, request.SizeId, options, request.SecondFlavorId, request.Quantity, request.Notes), request.ReplaceCart);
+        var put = cart.Put(line.SellerId, new CartLine(request.LineId ?? Guid.CreateVersion7(), request.ItemId, line.Name, request.SizeId, options, request.SecondFlavorId, request.Quantity, request.Notes, line.VariantId), request.ReplaceCart);
         if (put.IsFailure)
         {
             return put.Error;
@@ -431,7 +460,7 @@ internal sealed class Checkout(
             return Error.Validation("geo.out_of_area", "A loja não entrega nesse endereço.");
         }
 
-        var priced = await pricing.PriceAsync(cart.Lines.Select(l => new PriceLineRequest(l.ItemId, l.SizeId, l.OptionIds, l.SecondFlavorId)).ToList(), storeOpen: true, cancellationToken);
+        var priced = await pricing.PriceAsync(cart.Lines.Select(l => new PriceLineRequest(l.ItemId, l.SizeId, l.OptionIds, l.SecondFlavorId, l.VariantId, l.Quantity)).ToList(), storeOpen: true, cancellationToken);
         if (priced.IsFailure)
         {
             return priced.Error;
@@ -440,7 +469,7 @@ internal sealed class Checkout(
         var lines = cart.Lines.Zip(priced.Value, (c, p) => new OrderLine(
             Guid.CreateVersion7(), c.ItemId, c.SizeId, c.SecondFlavorId, p.Name, p.SizeName, p.SecondFlavorName,
             p.Options.Select(o => new OrderOption(o.Id, o.Name, o.PriceCents)).ToList(), c.Quantity, p.UnitPriceCents, c.Notes,
-            p.Attributes.ToDictionary(), p.MinimumAge)).ToList();
+            p.Attributes.ToDictionary(), p.MinimumAge, VariantId: p.VariantId)).ToList();
 
         if (lines.Max(l => l.MinimumAge) is { } minimumAge)
         {
@@ -494,6 +523,7 @@ public sealed record PlaceOrderCommand(Guid AddressId, string PaymentMethod, str
 internal sealed class PlaceOrderHandler(
     Checkout checkout,
     IOrderingStore store,
+    IInventoryService inventory,
     ICurrentUser user,
     IAccountDirectory accounts,
     IOrderSettlement settlement,
@@ -546,12 +576,42 @@ internal sealed class PlaceOrderHandler(
             now,
             options.AcceptMinutes);
 
+        var stockLines = plan.Lines
+            .Where(l => l.VariantId is not null)
+            .Select(l => new StockReservationLine(l.VariantId!.Value, l.Quantity))
+            .ToList();
+        if (stockLines.Count > 0)
+        {
+            var reserved = await inventory.ReserveAsync(order.Id, order.SellerId, stockLines, now.AddMinutes(options.UnpaidMinutes), cancellationToken);
+            if (reserved.IsFailure)
+            {
+                return reserved.Error;
+            }
+        }
+
         // Pedido é da loja: grava com a loja no contexto (o consumidor nunca escolhe a loja de outro pedido).
         scope.SetSeller(plan.Seller.Id);
         store.Add(order);
         plan.Cart.Clear();
         bus.Publish(new OrderPlacedIntegrationEvent(order.Id, order.SellerId, customerId, order.Number, order.TotalCents, OrderMap.Method(method)));
-        await store.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await store.SaveChangesAsync(cancellationToken);
+        }
+        catch
+        {
+            if (stockLines.Count > 0)
+            {
+                await inventory.ReleaseAsync(order.Id, CancellationToken.None);
+            }
+
+            throw;
+        }
+
+        if (stockLines.Count > 0 && !method.IsOnline())
+        {
+            await inventory.CommitAsync(order.Id, cancellationToken);
+        }
 
         return new PlacedOrderDto(order.Id, order.Number, OrderMap.Status(order.Status), order.TotalCents, request.ExpectedTotalCents is { } expected && expected != order.TotalCents);
     }
@@ -579,7 +639,7 @@ internal sealed class GetMyOrderHandler(IOrderingStore store, ICurrentUser user,
 
 public sealed record CancelMyOrderCommand(Guid Id, string? Reason) : ICommand<OrderDto>;
 
-internal sealed class CancelMyOrderHandler(IOrderingStore store, ICurrentUser user, ISellerContextSetter scope, Money money, IEventBus bus, IClock clock) : ICommandHandler<CancelMyOrderCommand, OrderDto>
+internal sealed class CancelMyOrderHandler(IOrderingStore store, IInventoryService inventory, ICurrentUser user, ISellerContextSetter scope, Money money, IEventBus bus, IClock clock) : ICommandHandler<CancelMyOrderCommand, OrderDto>
 {
     public async Task<Result<OrderDto>> Handle(CancelMyOrderCommand request, CancellationToken cancellationToken)
     {
@@ -598,6 +658,7 @@ internal sealed class CancelMyOrderHandler(IOrderingStore store, ICurrentUser us
         scope.SetSeller(order.SellerId);
         bus.Publish(new OrderStatusChangedIntegrationEvent(order.Id, order.SellerId, order.CustomerId, OrderMap.Status(order.Status), order.Number));
         await store.SaveChangesAsync(cancellationToken);
+        await inventory.ReleaseAsync(order.Id, cancellationToken);
         await money.RefundAsync(order, cancelled.Value, cancellationToken);
         return OrderMap.Customer(order, clock.UtcNow);
     }
@@ -653,7 +714,7 @@ internal sealed class ReorderHandler(IOrderingStore store, ICurrentUser user, Ca
         cart.Clear();
         foreach (var line in order.Lines.Where(l => !l.Removed))
         {
-            cart.Put(order.SellerId, new CartLine(Guid.CreateVersion7(), line.ItemId, line.Name, line.SizeId, line.Options.Select(o => o.Id).ToList(), line.SecondFlavorId, line.Quantity, line.Notes), replaceCart: true);
+            cart.Put(order.SellerId, new CartLine(Guid.CreateVersion7(), line.ItemId, line.Name, line.SizeId, line.Options.Select(o => o.Id).ToList(), line.SecondFlavorId, line.Quantity, line.Notes, line.VariantId), replaceCart: true);
         }
 
         await store.SaveChangesAsync(cancellationToken);
@@ -745,6 +806,7 @@ public sealed record SellerOrderCommand(Guid Id, SellerOrderAction Action, int? 
 
 internal sealed class SellerOrderHandler(
     IOrderingStore store,
+    IInventoryService inventory,
     ISellerContext context,
     ICurrentUser user,
     ISellerDirectory sellers,
@@ -831,6 +893,11 @@ internal sealed class SellerOrderHandler(
         }
 
         await store.SaveChangesAsync(cancellationToken);
+        if (request.Action is SellerOrderAction.Reject or SellerOrderAction.Cancel)
+        {
+            await inventory.ReleaseAsync(order.Id, cancellationToken);
+        }
+
         if (refund is not null)
         {
             await money.RefundAsync(order, refund, cancellationToken);
@@ -911,6 +978,7 @@ public sealed record ProcessOrderTimeoutsCommand : ICommand<TimeoutsResultDto>;
 
 internal sealed class ProcessOrderTimeoutsHandler(
     IOrderingStore store,
+    IInventoryService inventory,
     ISellerContextSetter scope,
     IStoreAvailability availability,
     Money money,
@@ -935,6 +1003,7 @@ internal sealed class ProcessOrderTimeoutsHandler(
             scope.SetSeller(order.SellerId);
             bus.Publish(new OrderStatusChangedIntegrationEvent(order.Id, order.SellerId, order.CustomerId, OrderMap.Status(order.Status), order.Number));
             await store.SaveChangesAsync(cancellationToken);
+            await inventory.ReleaseAsync(order.Id, cancellationToken);
             await money.RefundAsync(order, result.Value, cancellationToken);
             expired++;
 
@@ -968,6 +1037,7 @@ internal sealed class ProcessOrderTimeoutsHandler(
             {
                 scope.SetSeller(order.SellerId);
                 await store.SaveChangesAsync(cancellationToken);
+                await inventory.ReleaseAsync(order.Id, cancellationToken);
                 unpaid++;
             }
         }
@@ -979,11 +1049,11 @@ internal sealed class ProcessOrderTimeoutsHandler(
 
 // ---------- Contratos para outros módulos ----------
 
-internal sealed class OrderPayments(IOrderingStore store, ISellerContextSetter scope, IEventBus bus, OrderingOptions options, IClock clock) : IOrderPayments
+internal sealed class OrderPayments(IOrderingStore store, IInventoryService inventory, ISellerContextSetter scope, IEventBus bus, OrderingOptions options, IClock clock) : IOrderPayments
 {
     public async Task<OrderForPayment?> GetAsync(Guid orderId, CancellationToken cancellationToken) =>
         await store.GetOrderOfAnyAsync(orderId, cancellationToken) is { } o
-            ? new OrderForPayment(o.Id, o.SellerId, o.CustomerId, o.Number, o.SellerName, o.TotalCents, OrderMap.Method(o.PaymentMethod), OrderMap.Status(o.Status), o.CommissionBps)
+            ? new OrderForPayment(o.Id, o.SellerId, o.CustomerId, o.Number, o.SellerName, o.TotalCents, OrderMap.Method(o.PaymentMethod), OrderMap.Status(o.Status), o.CommissionBps, o.CheckoutId)
             : null;
 
     public async Task<Result> MarkPaidAsync(Guid orderId, CancellationToken cancellationToken)
@@ -1003,6 +1073,7 @@ internal sealed class OrderPayments(IOrderingStore store, ISellerContextSetter s
         scope.SetSeller(order.SellerId);
         bus.Publish(new OrderStatusChangedIntegrationEvent(order.Id, order.SellerId, order.CustomerId, OrderMap.Status(order.Status), order.Number));
         await store.SaveChangesAsync(cancellationToken);
+        await inventory.CommitAsync(order.Id, cancellationToken);
         return Result.Success();
     }
 
@@ -1013,7 +1084,66 @@ internal sealed class OrderPayments(IOrderingStore store, ISellerContextSetter s
         {
             scope.SetSeller(order.SellerId);
             await store.SaveChangesAsync(cancellationToken);
+            await inventory.ReleaseAsync(order.Id, cancellationToken);
         }
+    }
+
+    public async Task<CheckoutForPayment?> GetCheckoutAsync(Guid checkoutId, CancellationToken cancellationToken)
+    {
+        var checkout = await store.GetCheckoutAsync(checkoutId, cancellationToken);
+        if (checkout is null)
+        {
+            return null;
+        }
+
+        var orders = await store.ListOrdersByCheckoutAsync(checkoutId, cancellationToken);
+        var refs = orders.Select(o => new OrderForPayment(o.Id, o.SellerId, o.CustomerId, o.Number, o.SellerName, o.TotalCents, OrderMap.Method(o.PaymentMethod), OrderMap.Status(o.Status), o.CommissionBps, o.CheckoutId)).ToList();
+        return new CheckoutForPayment(checkout.Id, checkout.CustomerId, OrderMap.Method(checkout.PaymentMethod), checkout.TotalCents, refs);
+    }
+
+    public async Task<Result> MarkCheckoutPaidAsync(Guid checkoutId, CancellationToken cancellationToken)
+    {
+        var orders = await store.ListOrdersByCheckoutAsync(checkoutId, cancellationToken);
+        if (orders.Count == 0)
+        {
+            return OrderingErrors.CheckoutNotFound;
+        }
+
+        var now = clock.UtcNow;
+        foreach (var order in orders)
+        {
+            var paid = order.MarkPaid(now, options.AcceptMinutes);
+            if (paid.IsFailure)
+            {
+                return paid;
+            }
+
+            scope.SetSeller(order.SellerId);
+            bus.Publish(new OrderStatusChangedIntegrationEvent(order.Id, order.SellerId, order.CustomerId, OrderMap.Status(order.Status), order.Number));
+            await store.SaveChangesAsync(cancellationToken);
+            await inventory.CommitAsync(order.Id, cancellationToken);
+        }
+
+        scope.Clear();
+        return Result.Success();
+    }
+
+    public async Task CancelUnpaidCheckoutAsync(Guid checkoutId, string reason, CancellationToken cancellationToken)
+    {
+        var orders = await store.ListOrdersByCheckoutAsync(checkoutId, cancellationToken);
+        var now = clock.UtcNow;
+        foreach (var order in orders)
+        {
+            if (order.CancelUnpaid(reason, now).IsSuccess)
+            {
+                scope.SetSeller(order.SellerId);
+                bus.Publish(new OrderStatusChangedIntegrationEvent(order.Id, order.SellerId, order.CustomerId, OrderMap.Status(order.Status), order.Number));
+                await store.SaveChangesAsync(cancellationToken);
+                await inventory.ReleaseAsync(order.Id, cancellationToken);
+            }
+        }
+
+        scope.Clear();
     }
 }
 

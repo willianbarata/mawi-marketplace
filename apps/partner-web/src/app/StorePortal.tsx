@@ -51,6 +51,7 @@ import { DeliveryZonesTab } from './DeliveryZones';
 import { FinanceTab } from './FinanceTab';
 import { MenuEditor } from './MenuEditor';
 import { HoursTab, OrdersTab } from './OrdersTab';
+import { ProductsTab } from './ProductsTab';
 import { ReviewsTab } from './ReviewsTab';
 import { StoreBranding } from './StoreBranding';
 import { SupportTab } from './SupportTab';
@@ -217,6 +218,7 @@ function StoreView() {
     ...(store.status === 'approved' && (store.myRole === 'owner' || store.myRole === 'manager' || store.myRole === 'attendant') ? ['support'] : []),
     'profile',
     'menu',
+    'products',
     'delivery',
     ...(canEdit ? ['team', 'licenses'] : []),
     ...(store.myRole === 'owner' ? ['payout'] : []),
@@ -257,6 +259,7 @@ function StoreView() {
         {tab === 'finance' && <FinanceTab />}
         {tab === 'profile' && <ProfileTab store={store} canEdit={canEdit} />}
         {tab === 'menu' && <MenuEditor canEdit={canEdit} />}
+        {tab === 'products' && <ProductsTab canEdit={canEdit} myRole={store.myRole} />}
         {tab === 'delivery' && <DeliveryZonesTab canEdit={canEdit} />}
         {tab === 'team' && <TeamTab />}
         {tab === 'licenses' && <LicensesTab />}

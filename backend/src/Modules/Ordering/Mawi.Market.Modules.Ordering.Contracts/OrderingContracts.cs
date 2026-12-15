@@ -33,9 +33,12 @@ public static class PaymentMethodNames
 }
 
 /// <summary>O que o pagamento precisa saber do pedido (SPEC-PAY-001).</summary>
-public sealed record OrderForPayment(Guid OrderId, Guid SellerId, Guid CustomerId, int Number, string SellerName, long TotalCents, string PaymentMethod, string Status, int CommissionBps);
+public sealed record OrderForPayment(Guid OrderId, Guid SellerId, Guid CustomerId, int Number, string SellerName, long TotalCents, string PaymentMethod, string Status, int CommissionBps, Guid? CheckoutId = null);
 
-/// <summary>Usada pelo módulo payments: dados do pedido e confirmação do pagamento.</summary>
+/// <summary>O que o pagamento único multi-loja precisa saber do pedido-pai (SPEC-MKT-001).</summary>
+public sealed record CheckoutForPayment(Guid CheckoutId, Guid CustomerId, string PaymentMethod, long TotalCents, IReadOnlyList<OrderForPayment> Orders);
+
+/// <summary>Usada pelo módulo payments: dados do pedido/checkout e confirmação do pagamento.</summary>
 public interface IOrderPayments
 {
     Task<OrderForPayment?> GetAsync(Guid orderId, CancellationToken cancellationToken);
@@ -45,6 +48,14 @@ public interface IOrderPayments
 
     /// <summary>Pix vencido ou cartão recusado: o pedido é cancelado antes de chegar à loja (RN-PAY-05).</summary>
     Task CancelUnpaidAsync(Guid orderId, string reason, CancellationToken cancellationToken);
+
+    Task<CheckoutForPayment?> GetCheckoutAsync(Guid checkoutId, CancellationToken cancellationToken);
+
+    /// <summary>Pagamento único confirmado: todos os subpedidos do checkout vão para as respectivas lojas (CA-MKT-01).</summary>
+    Task<Result> MarkCheckoutPaidAsync(Guid checkoutId, CancellationToken cancellationToken);
+
+    /// <summary>Pix único vencido: todos os subpedidos do checkout são cancelados e têm estoque liberado (CA-MKT1-05).</summary>
+    Task CancelUnpaidCheckoutAsync(Guid checkoutId, string reason, CancellationToken cancellationToken);
 }
 
 public sealed record OrderLineForDelivery(Guid LineId, string Name, int Quantity, long TotalCents, IReadOnlyDictionary<string, string> Attributes, int? MinimumAge, bool Removed);

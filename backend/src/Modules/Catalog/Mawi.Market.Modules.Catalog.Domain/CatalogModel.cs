@@ -25,6 +25,20 @@ public static class CatalogErrors
     public static readonly Error SizeInvalid = Error.Validation("catalog.size_invalid", "Escolha um tamanho válido.");
     public static readonly Error FlavorsInvalid = Error.Validation("catalog.flavors_invalid", "Meio a meio: até 2 sabores da mesma seção, ambos com o tamanho escolhido.");
     public static readonly Error StatusTransition = Error.Conflict("catalog.status_invalid", "Essa mudança de status não é possível agora.");
+
+    // Catálogo de varejo (SPEC-CAT-002).
+    public static readonly Error ProductNotFound = Error.NotFound("catalog.product_not_found", "Produto não encontrado.");
+    public static readonly Error VariantNotFound = Error.NotFound("catalog.variant_not_found", "Variação do produto não encontrada.");
+    public static readonly Error InvalidProduct = Error.Validation("catalog.product_invalid", "Produto inválido: nome de 2 a 120 caracteres, descrição até 2.000, peso e dimensões maiores que zero e de 1 a 50 variações.");
+    public static readonly Error InvalidVariant = Error.Validation("catalog.variant_invalid", "Variação inválida: SKU de 2 a 60 caracteres, nome de 1 a 80, código de barras válido (8/12/13/14 dígitos), preço maior que zero e estoque não negativo.");
+    public static readonly Error SkuDuplicate = Error.Conflict("catalog.sku_duplicate", "Já existe uma variação com este SKU nesta loja.");
+    public static readonly Error OutOfStock = Error.Conflict("catalog.out_of_stock", "Produto esgotado ou sem estoque suficiente.");
+    public static readonly Error StockBelowReserved = Error.Conflict("catalog.stock_below_reserved", "O estoque físico não pode ficar menor que a quantidade já reservada em pedidos.");
+    public static readonly Error PromoPriceInvalid = Error.Validation("catalog.promo_price_invalid", "Promoção inválida: informe preço promocional menor que o regular, vigência válida e sem elevar o preço regular acima do menor praticado nos últimos 30 dias.");
+    public static readonly Error ProductHasReservations = Error.Conflict("catalog.product_has_reservations", "Não é possível excluir um produto ou variação com estoque reservado em pedidos.");
+    public static readonly Error CategoryWrongVertical = Error.Validation("catalog.category_wrong_vertical", "Escolha uma categoria da vertical Lojas.");
+    public static readonly Error ImportFileInvalid = Error.Validation("catalog.import_file_invalid", "Envie uma planilha CSV ou XLSX válida (até 5 MB e 1.000 linhas).");
+    public static readonly Error ImportTooManyRows = Error.Validation("catalog.import_too_many_rows", "A planilha excede o limite de 1.000 linhas por importação.");
 }
 
 public enum ItemStatus

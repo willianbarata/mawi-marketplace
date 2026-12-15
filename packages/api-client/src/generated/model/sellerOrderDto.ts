@@ -38,4 +38,7 @@ export interface SellerOrderDto {
   cancelReason: string | null;
   substitution: SubstitutionDto;
   history: OrderEventDto[];
+  /** @nullable */
+  checkoutId?: string | null;
+  fulfillmentMode?: string;
 }

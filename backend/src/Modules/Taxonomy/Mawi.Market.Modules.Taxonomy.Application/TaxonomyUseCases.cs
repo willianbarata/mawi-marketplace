@@ -505,4 +505,23 @@ internal sealed class CategoryDirectory(ITaxonomyStore store) : ICategoryDirecto
         var hidden = category.Hidden || (await store.AncestorsAsync(category, cancellationToken)).Any(a => a.Hidden);
         return new CategoryRef(category.Id, category.Vertical, category.Name, category.Slug, hidden, TaxonomyMap.RulesRef(category.Rules), attributes);
     }
+
+    public async Task<IReadOnlyList<CategoryRef>> ListByVerticalAsync(string vertical, CancellationToken cancellationToken)
+    {
+        var all = await store.ListAsync(vertical, cancellationToken);
+        var byId = all.ToDictionary(c => c.Id);
+        var result = new List<CategoryRef>(all.Count);
+        foreach (var category in all)
+        {
+            var ancestorIds = category.Path.Split('/').Select(Guid.Parse).Where(id => id != category.Id);
+            var ancestors = ancestorIds.Where(byId.ContainsKey).Select(id => byId[id]).OrderBy(a => a.Depth).ToList();
+            var attributes = ancestors.SelectMany(a => a.OwnAttributes).Concat(category.OwnAttributes)
+                .Select(a => new CategoryAttributeRef(a.Key, a.Label, a.Type, a.Options, a.Required))
+                .ToList();
+            var hidden = category.Hidden || ancestors.Any(a => a.Hidden);
+            result.Add(new CategoryRef(category.Id, category.Vertical, category.Name, category.Slug, hidden, TaxonomyMap.RulesRef(category.Rules), attributes));
+        }
+
+        return result;
+    }
 }

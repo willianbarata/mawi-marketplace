@@ -19,4 +19,6 @@ export interface PutCartLineCommand {
   /** @nullable */
   notes: string | null;
   replaceCart?: boolean;
+  /** @nullable */
+  variantId?: string | null;
 }

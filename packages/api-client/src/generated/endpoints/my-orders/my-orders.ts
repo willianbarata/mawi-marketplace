@@ -26,15 +26,24 @@ import type {
 import type {
   AnswerBody,
   CartDto,
+  CheckoutDetailDto,
+  CheckoutPaymentDto,
   CheckoutQuoteDto,
+  FulfillmentBody,
   HttpValidationProblemDetails,
+  MarketCartDto,
+  MarketCheckoutQuoteDto,
   OrderDto,
   PaymentDto,
+  PlaceMarketCheckoutCommand,
   PlaceOrderCommand,
+  PlacedCheckoutDto,
   PlacedOrderDto,
   ProblemDetails,
   PutCartLineCommand,
+  PutMarketCartLineCommand,
   QuoteCheckoutQuery,
+  QuoteMarketCheckoutQuery,
   ReasonBody,
   RepurchaseDto,
   StartPaymentBody,
@@ -1254,6 +1263,835 @@ export function useGetRepurchaseSuggestions<TData = Awaited<ReturnType<typeof ge
 
 
 
+export type getMarketCartResponse200 = {
+  data: MarketCartDto
+  status: 200
+}
+    
+export type getMarketCartResponseSuccess = (getMarketCartResponse200) & {
+  headers: Headers;
+};
+;
+
+export type getMarketCartResponse = (getMarketCartResponseSuccess)
+
+export const getGetMarketCartUrl = () => {
+
+
+  
+
+  return `/api/v1/me/market/cart`
+}
+
+export const getMarketCart = async ( options?: RequestInit): Promise<getMarketCartResponse> => {
+  
+  return marketFetch<getMarketCartResponse>(getGetMarketCartUrl(),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+
+
+export const getGetMarketCartQueryKey = () => {
+    return [
+    `/api/v1/me/market/cart`
+    ] as const;
+    }
+
+    
+export const getGetMarketCartQueryOptions = <TData = Awaited<ReturnType<typeof getMarketCart>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMarketCart>>, TError, TData>>, request?: SecondParameter<typeof marketFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMarketCartQueryKey();
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMarketCart>>> = ({ signal }) => getMarketCart({ signal, ...requestOptions });
+
+      
+
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMarketCart>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetMarketCartQueryResult = NonNullable<Awaited<ReturnType<typeof getMarketCart>>>
+export type GetMarketCartQueryError = unknown
+
+
+export function useGetMarketCart<TData = Awaited<ReturnType<typeof getMarketCart>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMarketCart>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMarketCart>>,
+          TError,
+          Awaited<ReturnType<typeof getMarketCart>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMarketCart<TData = Awaited<ReturnType<typeof getMarketCart>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMarketCart>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMarketCart>>,
+          TError,
+          Awaited<ReturnType<typeof getMarketCart>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMarketCart<TData = Awaited<ReturnType<typeof getMarketCart>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMarketCart>>, TError, TData>>, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetMarketCart<TData = Awaited<ReturnType<typeof getMarketCart>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMarketCart>>, TError, TData>>, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetMarketCartQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+export type clearMarketCartResponse204 = {
+  data: void
+  status: 204
+}
+    
+export type clearMarketCartResponseSuccess = (clearMarketCartResponse204) & {
+  headers: Headers;
+};
+;
+
+export type clearMarketCartResponse = (clearMarketCartResponseSuccess)
+
+export const getClearMarketCartUrl = () => {
+
+
+  
+
+  return `/api/v1/me/market/cart`
+}
+
+export const clearMarketCart = async ( options?: RequestInit): Promise<clearMarketCartResponse> => {
+  
+  return marketFetch<clearMarketCartResponse>(getClearMarketCartUrl(),
+  {      
+    ...options,
+    method: 'DELETE'
+    
+    
+  }
+);}
+
+
+
+
+export const getClearMarketCartMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof clearMarketCart>>, TError,void, TContext>, request?: SecondParameter<typeof marketFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof clearMarketCart>>, TError,void, TContext> => {
+
+const mutationKey = ['clearMarketCart'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof clearMarketCart>>, void> = () => {
+          
+
+          return  clearMarketCart(requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ClearMarketCartMutationResult = NonNullable<Awaited<ReturnType<typeof clearMarketCart>>>
+    
+    export type ClearMarketCartMutationError = unknown
+
+    export const useClearMarketCart = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof clearMarketCart>>, TError,void, TContext>, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof clearMarketCart>>,
+        TError,
+        void,
+        TContext
+      > => {
+
+      const mutationOptions = getClearMarketCartMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type putMarketCartLineResponse200 = {
+  data: MarketCartDto
+  status: 200
+}
+
+export type putMarketCartLineResponse400 = {
+  data: HttpValidationProblemDetails
+  status: 400
+}
+
+export type putMarketCartLineResponse409 = {
+  data: ProblemDetails
+  status: 409
+}
+    
+export type putMarketCartLineResponseSuccess = (putMarketCartLineResponse200) & {
+  headers: Headers;
+};
+export type putMarketCartLineResponseError = (putMarketCartLineResponse400 | putMarketCartLineResponse409) & {
+  headers: Headers;
+};
+
+export type putMarketCartLineResponse = (putMarketCartLineResponseSuccess | putMarketCartLineResponseError)
+
+export const getPutMarketCartLineUrl = () => {
+
+
+  
+
+  return `/api/v1/me/market/cart/lines`
+}
+
+export const putMarketCartLine = async (putMarketCartLineCommand: PutMarketCartLineCommand, options?: RequestInit): Promise<putMarketCartLineResponse> => {
+  
+  return marketFetch<putMarketCartLineResponse>(getPutMarketCartLineUrl(),
+  {      
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      putMarketCartLineCommand,)
+  }
+);}
+
+
+
+
+export const getPutMarketCartLineMutationOptions = <TError = HttpValidationProblemDetails | ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putMarketCartLine>>, TError,{data: PutMarketCartLineCommand}, TContext>, request?: SecondParameter<typeof marketFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof putMarketCartLine>>, TError,{data: PutMarketCartLineCommand}, TContext> => {
+
+const mutationKey = ['putMarketCartLine'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof putMarketCartLine>>, {data: PutMarketCartLineCommand}> = (props) => {
+          const {data} = props ?? {};
+
+          return  putMarketCartLine(data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PutMarketCartLineMutationResult = NonNullable<Awaited<ReturnType<typeof putMarketCartLine>>>
+    export type PutMarketCartLineMutationBody = PutMarketCartLineCommand
+    export type PutMarketCartLineMutationError = HttpValidationProblemDetails | ProblemDetails
+
+    export const usePutMarketCartLine = <TError = HttpValidationProblemDetails | ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putMarketCartLine>>, TError,{data: PutMarketCartLineCommand}, TContext>, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof putMarketCartLine>>,
+        TError,
+        {data: PutMarketCartLineCommand},
+        TContext
+      > => {
+
+      const mutationOptions = getPutMarketCartLineMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type removeMarketCartLineResponse200 = {
+  data: MarketCartDto
+  status: 200
+}
+    
+export type removeMarketCartLineResponseSuccess = (removeMarketCartLineResponse200) & {
+  headers: Headers;
+};
+;
+
+export type removeMarketCartLineResponse = (removeMarketCartLineResponseSuccess)
+
+export const getRemoveMarketCartLineUrl = (lineId: string,) => {
+
+
+  
+
+  return `/api/v1/me/market/cart/lines/${lineId}`
+}
+
+export const removeMarketCartLine = async (lineId: string, options?: RequestInit): Promise<removeMarketCartLineResponse> => {
+  
+  return marketFetch<removeMarketCartLineResponse>(getRemoveMarketCartLineUrl(lineId),
+  {      
+    ...options,
+    method: 'DELETE'
+    
+    
+  }
+);}
+
+
+
+
+export const getRemoveMarketCartLineMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeMarketCartLine>>, TError,{lineId: string}, TContext>, request?: SecondParameter<typeof marketFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof removeMarketCartLine>>, TError,{lineId: string}, TContext> => {
+
+const mutationKey = ['removeMarketCartLine'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof removeMarketCartLine>>, {lineId: string}> = (props) => {
+          const {lineId} = props ?? {};
+
+          return  removeMarketCartLine(lineId,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RemoveMarketCartLineMutationResult = NonNullable<Awaited<ReturnType<typeof removeMarketCartLine>>>
+    
+    export type RemoveMarketCartLineMutationError = unknown
+
+    export const useRemoveMarketCartLine = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeMarketCartLine>>, TError,{lineId: string}, TContext>, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof removeMarketCartLine>>,
+        TError,
+        {lineId: string},
+        TContext
+      > => {
+
+      const mutationOptions = getRemoveMarketCartLineMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type setMarketCartFulfillmentResponse200 = {
+  data: MarketCartDto
+  status: 200
+}
+
+export type setMarketCartFulfillmentResponse400 = {
+  data: HttpValidationProblemDetails
+  status: 400
+}
+    
+export type setMarketCartFulfillmentResponseSuccess = (setMarketCartFulfillmentResponse200) & {
+  headers: Headers;
+};
+export type setMarketCartFulfillmentResponseError = (setMarketCartFulfillmentResponse400) & {
+  headers: Headers;
+};
+
+export type setMarketCartFulfillmentResponse = (setMarketCartFulfillmentResponseSuccess | setMarketCartFulfillmentResponseError)
+
+export const getSetMarketCartFulfillmentUrl = (sellerId: string,) => {
+
+
+  
+
+  return `/api/v1/me/market/cart/stores/${sellerId}/fulfillment`
+}
+
+export const setMarketCartFulfillment = async (sellerId: string,
+    fulfillmentBody: FulfillmentBody, options?: RequestInit): Promise<setMarketCartFulfillmentResponse> => {
+  
+  return marketFetch<setMarketCartFulfillmentResponse>(getSetMarketCartFulfillmentUrl(sellerId),
+  {      
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      fulfillmentBody,)
+  }
+);}
+
+
+
+
+export const getSetMarketCartFulfillmentMutationOptions = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setMarketCartFulfillment>>, TError,{sellerId: string;data: FulfillmentBody}, TContext>, request?: SecondParameter<typeof marketFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setMarketCartFulfillment>>, TError,{sellerId: string;data: FulfillmentBody}, TContext> => {
+
+const mutationKey = ['setMarketCartFulfillment'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setMarketCartFulfillment>>, {sellerId: string;data: FulfillmentBody}> = (props) => {
+          const {sellerId,data} = props ?? {};
+
+          return  setMarketCartFulfillment(sellerId,data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetMarketCartFulfillmentMutationResult = NonNullable<Awaited<ReturnType<typeof setMarketCartFulfillment>>>
+    export type SetMarketCartFulfillmentMutationBody = FulfillmentBody
+    export type SetMarketCartFulfillmentMutationError = HttpValidationProblemDetails
+
+    export const useSetMarketCartFulfillment = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setMarketCartFulfillment>>, TError,{sellerId: string;data: FulfillmentBody}, TContext>, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setMarketCartFulfillment>>,
+        TError,
+        {sellerId: string;data: FulfillmentBody},
+        TContext
+      > => {
+
+      const mutationOptions = getSetMarketCartFulfillmentMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type quoteMarketCheckoutResponse200 = {
+  data: MarketCheckoutQuoteDto
+  status: 200
+}
+
+export type quoteMarketCheckoutResponse400 = {
+  data: HttpValidationProblemDetails
+  status: 400
+}
+
+export type quoteMarketCheckoutResponse409 = {
+  data: ProblemDetails
+  status: 409
+}
+    
+export type quoteMarketCheckoutResponseSuccess = (quoteMarketCheckoutResponse200) & {
+  headers: Headers;
+};
+export type quoteMarketCheckoutResponseError = (quoteMarketCheckoutResponse400 | quoteMarketCheckoutResponse409) & {
+  headers: Headers;
+};
+
+export type quoteMarketCheckoutResponse = (quoteMarketCheckoutResponseSuccess | quoteMarketCheckoutResponseError)
+
+export const getQuoteMarketCheckoutUrl = () => {
+
+
+  
+
+  return `/api/v1/me/market/checkout/quote`
+}
+
+export const quoteMarketCheckout = async (quoteMarketCheckoutQuery: QuoteMarketCheckoutQuery, options?: RequestInit): Promise<quoteMarketCheckoutResponse> => {
+  
+  return marketFetch<quoteMarketCheckoutResponse>(getQuoteMarketCheckoutUrl(),
+  {      
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      quoteMarketCheckoutQuery,)
+  }
+);}
+
+
+
+
+export const getQuoteMarketCheckoutMutationOptions = <TError = HttpValidationProblemDetails | ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof quoteMarketCheckout>>, TError,{data: QuoteMarketCheckoutQuery}, TContext>, request?: SecondParameter<typeof marketFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof quoteMarketCheckout>>, TError,{data: QuoteMarketCheckoutQuery}, TContext> => {
+
+const mutationKey = ['quoteMarketCheckout'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof quoteMarketCheckout>>, {data: QuoteMarketCheckoutQuery}> = (props) => {
+          const {data} = props ?? {};
+
+          return  quoteMarketCheckout(data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type QuoteMarketCheckoutMutationResult = NonNullable<Awaited<ReturnType<typeof quoteMarketCheckout>>>
+    export type QuoteMarketCheckoutMutationBody = QuoteMarketCheckoutQuery
+    export type QuoteMarketCheckoutMutationError = HttpValidationProblemDetails | ProblemDetails
+
+    export const useQuoteMarketCheckout = <TError = HttpValidationProblemDetails | ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof quoteMarketCheckout>>, TError,{data: QuoteMarketCheckoutQuery}, TContext>, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof quoteMarketCheckout>>,
+        TError,
+        {data: QuoteMarketCheckoutQuery},
+        TContext
+      > => {
+
+      const mutationOptions = getQuoteMarketCheckoutMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type placeMarketCheckoutResponse201 = {
+  data: PlacedCheckoutDto
+  status: 201
+}
+
+export type placeMarketCheckoutResponse400 = {
+  data: HttpValidationProblemDetails
+  status: 400
+}
+
+export type placeMarketCheckoutResponse409 = {
+  data: ProblemDetails
+  status: 409
+}
+    
+export type placeMarketCheckoutResponseSuccess = (placeMarketCheckoutResponse201) & {
+  headers: Headers;
+};
+export type placeMarketCheckoutResponseError = (placeMarketCheckoutResponse400 | placeMarketCheckoutResponse409) & {
+  headers: Headers;
+};
+
+export type placeMarketCheckoutResponse = (placeMarketCheckoutResponseSuccess | placeMarketCheckoutResponseError)
+
+export const getPlaceMarketCheckoutUrl = () => {
+
+
+  
+
+  return `/api/v1/me/checkouts`
+}
+
+export const placeMarketCheckout = async (placeMarketCheckoutCommand: PlaceMarketCheckoutCommand, options?: RequestInit): Promise<placeMarketCheckoutResponse> => {
+  
+  return marketFetch<placeMarketCheckoutResponse>(getPlaceMarketCheckoutUrl(),
+  {      
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      placeMarketCheckoutCommand,)
+  }
+);}
+
+
+
+
+export const getPlaceMarketCheckoutMutationOptions = <TError = HttpValidationProblemDetails | ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof placeMarketCheckout>>, TError,{data: PlaceMarketCheckoutCommand}, TContext>, request?: SecondParameter<typeof marketFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof placeMarketCheckout>>, TError,{data: PlaceMarketCheckoutCommand}, TContext> => {
+
+const mutationKey = ['placeMarketCheckout'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof placeMarketCheckout>>, {data: PlaceMarketCheckoutCommand}> = (props) => {
+          const {data} = props ?? {};
+
+          return  placeMarketCheckout(data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PlaceMarketCheckoutMutationResult = NonNullable<Awaited<ReturnType<typeof placeMarketCheckout>>>
+    export type PlaceMarketCheckoutMutationBody = PlaceMarketCheckoutCommand
+    export type PlaceMarketCheckoutMutationError = HttpValidationProblemDetails | ProblemDetails
+
+    export const usePlaceMarketCheckout = <TError = HttpValidationProblemDetails | ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof placeMarketCheckout>>, TError,{data: PlaceMarketCheckoutCommand}, TContext>, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof placeMarketCheckout>>,
+        TError,
+        {data: PlaceMarketCheckoutCommand},
+        TContext
+      > => {
+
+      const mutationOptions = getPlaceMarketCheckoutMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type listMyCheckoutsResponse200 = {
+  data: CheckoutDetailDto[]
+  status: 200
+}
+    
+export type listMyCheckoutsResponseSuccess = (listMyCheckoutsResponse200) & {
+  headers: Headers;
+};
+;
+
+export type listMyCheckoutsResponse = (listMyCheckoutsResponseSuccess)
+
+export const getListMyCheckoutsUrl = () => {
+
+
+  
+
+  return `/api/v1/me/checkouts`
+}
+
+export const listMyCheckouts = async ( options?: RequestInit): Promise<listMyCheckoutsResponse> => {
+  
+  return marketFetch<listMyCheckoutsResponse>(getListMyCheckoutsUrl(),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+
+
+export const getListMyCheckoutsQueryKey = () => {
+    return [
+    `/api/v1/me/checkouts`
+    ] as const;
+    }
+
+    
+export const getListMyCheckoutsQueryOptions = <TData = Awaited<ReturnType<typeof listMyCheckouts>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyCheckouts>>, TError, TData>>, request?: SecondParameter<typeof marketFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListMyCheckoutsQueryKey();
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listMyCheckouts>>> = ({ signal }) => listMyCheckouts({ signal, ...requestOptions });
+
+      
+
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listMyCheckouts>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListMyCheckoutsQueryResult = NonNullable<Awaited<ReturnType<typeof listMyCheckouts>>>
+export type ListMyCheckoutsQueryError = unknown
+
+
+export function useListMyCheckouts<TData = Awaited<ReturnType<typeof listMyCheckouts>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyCheckouts>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listMyCheckouts>>,
+          TError,
+          Awaited<ReturnType<typeof listMyCheckouts>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListMyCheckouts<TData = Awaited<ReturnType<typeof listMyCheckouts>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyCheckouts>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listMyCheckouts>>,
+          TError,
+          Awaited<ReturnType<typeof listMyCheckouts>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListMyCheckouts<TData = Awaited<ReturnType<typeof listMyCheckouts>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyCheckouts>>, TError, TData>>, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useListMyCheckouts<TData = Awaited<ReturnType<typeof listMyCheckouts>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyCheckouts>>, TError, TData>>, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListMyCheckoutsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+export type getMyCheckoutResponse200 = {
+  data: CheckoutDetailDto
+  status: 200
+}
+
+export type getMyCheckoutResponse404 = {
+  data: ProblemDetails
+  status: 404
+}
+    
+export type getMyCheckoutResponseSuccess = (getMyCheckoutResponse200) & {
+  headers: Headers;
+};
+export type getMyCheckoutResponseError = (getMyCheckoutResponse404) & {
+  headers: Headers;
+};
+
+export type getMyCheckoutResponse = (getMyCheckoutResponseSuccess | getMyCheckoutResponseError)
+
+export const getGetMyCheckoutUrl = (id: string,) => {
+
+
+  
+
+  return `/api/v1/me/checkouts/${id}`
+}
+
+export const getMyCheckout = async (id: string, options?: RequestInit): Promise<getMyCheckoutResponse> => {
+  
+  return marketFetch<getMyCheckoutResponse>(getGetMyCheckoutUrl(id),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+
+
+export const getGetMyCheckoutQueryKey = (id?: string,) => {
+    return [
+    `/api/v1/me/checkouts/${id}`
+    ] as const;
+    }
+
+    
+export const getGetMyCheckoutQueryOptions = <TData = Awaited<ReturnType<typeof getMyCheckout>>, TError = ProblemDetails>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyCheckout>>, TError, TData>>, request?: SecondParameter<typeof marketFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMyCheckoutQueryKey(id);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMyCheckout>>> = ({ signal }) => getMyCheckout(id, { signal, ...requestOptions });
+
+      
+
+      
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMyCheckout>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetMyCheckoutQueryResult = NonNullable<Awaited<ReturnType<typeof getMyCheckout>>>
+export type GetMyCheckoutQueryError = ProblemDetails
+
+
+export function useGetMyCheckout<TData = Awaited<ReturnType<typeof getMyCheckout>>, TError = ProblemDetails>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyCheckout>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMyCheckout>>,
+          TError,
+          Awaited<ReturnType<typeof getMyCheckout>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMyCheckout<TData = Awaited<ReturnType<typeof getMyCheckout>>, TError = ProblemDetails>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyCheckout>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMyCheckout>>,
+          TError,
+          Awaited<ReturnType<typeof getMyCheckout>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMyCheckout<TData = Awaited<ReturnType<typeof getMyCheckout>>, TError = ProblemDetails>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyCheckout>>, TError, TData>>, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetMyCheckout<TData = Awaited<ReturnType<typeof getMyCheckout>>, TError = ProblemDetails>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyCheckout>>, TError, TData>>, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetMyCheckoutQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
 export type startPaymentResponse201 = {
   data: PaymentDto
   status: 201
@@ -1446,6 +2284,209 @@ export function useGetPayment<TData = Awaited<ReturnType<typeof getPayment>>, TE
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getGetPaymentQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+export type startCheckoutPaymentResponse201 = {
+  data: CheckoutPaymentDto
+  status: 201
+}
+
+export type startCheckoutPaymentResponse400 = {
+  data: HttpValidationProblemDetails
+  status: 400
+}
+
+export type startCheckoutPaymentResponse409 = {
+  data: ProblemDetails
+  status: 409
+}
+    
+export type startCheckoutPaymentResponseSuccess = (startCheckoutPaymentResponse201) & {
+  headers: Headers;
+};
+export type startCheckoutPaymentResponseError = (startCheckoutPaymentResponse400 | startCheckoutPaymentResponse409) & {
+  headers: Headers;
+};
+
+export type startCheckoutPaymentResponse = (startCheckoutPaymentResponseSuccess | startCheckoutPaymentResponseError)
+
+export const getStartCheckoutPaymentUrl = (checkoutId: string,) => {
+
+
+  
+
+  return `/api/v1/me/checkouts/${checkoutId}/payment`
+}
+
+export const startCheckoutPayment = async (checkoutId: string,
+    startPaymentBody: StartPaymentBody, options?: RequestInit): Promise<startCheckoutPaymentResponse> => {
+  
+  return marketFetch<startCheckoutPaymentResponse>(getStartCheckoutPaymentUrl(checkoutId),
+  {      
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      startPaymentBody,)
+  }
+);}
+
+
+
+
+export const getStartCheckoutPaymentMutationOptions = <TError = HttpValidationProblemDetails | ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof startCheckoutPayment>>, TError,{checkoutId: string;data: StartPaymentBody}, TContext>, request?: SecondParameter<typeof marketFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof startCheckoutPayment>>, TError,{checkoutId: string;data: StartPaymentBody}, TContext> => {
+
+const mutationKey = ['startCheckoutPayment'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof startCheckoutPayment>>, {checkoutId: string;data: StartPaymentBody}> = (props) => {
+          const {checkoutId,data} = props ?? {};
+
+          return  startCheckoutPayment(checkoutId,data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type StartCheckoutPaymentMutationResult = NonNullable<Awaited<ReturnType<typeof startCheckoutPayment>>>
+    export type StartCheckoutPaymentMutationBody = StartPaymentBody
+    export type StartCheckoutPaymentMutationError = HttpValidationProblemDetails | ProblemDetails
+
+    export const useStartCheckoutPayment = <TError = HttpValidationProblemDetails | ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof startCheckoutPayment>>, TError,{checkoutId: string;data: StartPaymentBody}, TContext>, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof startCheckoutPayment>>,
+        TError,
+        {checkoutId: string;data: StartPaymentBody},
+        TContext
+      > => {
+
+      const mutationOptions = getStartCheckoutPaymentMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type getCheckoutPaymentResponse200 = {
+  data: CheckoutPaymentDto
+  status: 200
+}
+
+export type getCheckoutPaymentResponse404 = {
+  data: ProblemDetails
+  status: 404
+}
+    
+export type getCheckoutPaymentResponseSuccess = (getCheckoutPaymentResponse200) & {
+  headers: Headers;
+};
+export type getCheckoutPaymentResponseError = (getCheckoutPaymentResponse404) & {
+  headers: Headers;
+};
+
+export type getCheckoutPaymentResponse = (getCheckoutPaymentResponseSuccess | getCheckoutPaymentResponseError)
+
+export const getGetCheckoutPaymentUrl = (checkoutId: string,) => {
+
+
+  
+
+  return `/api/v1/me/checkouts/${checkoutId}/payment`
+}
+
+export const getCheckoutPayment = async (checkoutId: string, options?: RequestInit): Promise<getCheckoutPaymentResponse> => {
+  
+  return marketFetch<getCheckoutPaymentResponse>(getGetCheckoutPaymentUrl(checkoutId),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+
+
+export const getGetCheckoutPaymentQueryKey = (checkoutId?: string,) => {
+    return [
+    `/api/v1/me/checkouts/${checkoutId}/payment`
+    ] as const;
+    }
+
+    
+export const getGetCheckoutPaymentQueryOptions = <TData = Awaited<ReturnType<typeof getCheckoutPayment>>, TError = ProblemDetails>(checkoutId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCheckoutPayment>>, TError, TData>>, request?: SecondParameter<typeof marketFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetCheckoutPaymentQueryKey(checkoutId);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getCheckoutPayment>>> = ({ signal }) => getCheckoutPayment(checkoutId, { signal, ...requestOptions });
+
+      
+
+      
+
+   return  { queryKey, queryFn, enabled: !!(checkoutId), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCheckoutPayment>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetCheckoutPaymentQueryResult = NonNullable<Awaited<ReturnType<typeof getCheckoutPayment>>>
+export type GetCheckoutPaymentQueryError = ProblemDetails
+
+
+export function useGetCheckoutPayment<TData = Awaited<ReturnType<typeof getCheckoutPayment>>, TError = ProblemDetails>(
+ checkoutId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCheckoutPayment>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCheckoutPayment>>,
+          TError,
+          Awaited<ReturnType<typeof getCheckoutPayment>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCheckoutPayment<TData = Awaited<ReturnType<typeof getCheckoutPayment>>, TError = ProblemDetails>(
+ checkoutId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCheckoutPayment>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCheckoutPayment>>,
+          TError,
+          Awaited<ReturnType<typeof getCheckoutPayment>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCheckoutPayment<TData = Awaited<ReturnType<typeof getCheckoutPayment>>, TError = ProblemDetails>(
+ checkoutId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCheckoutPayment>>, TError, TData>>, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetCheckoutPayment<TData = Awaited<ReturnType<typeof getCheckoutPayment>>, TError = ProblemDetails>(
+ checkoutId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCheckoutPayment>>, TError, TData>>, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetCheckoutPaymentQueryOptions(checkoutId,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

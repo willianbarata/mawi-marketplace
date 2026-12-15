@@ -43,6 +43,9 @@ public sealed class Payment : AggregateRoot<Guid>, IOwnedBySeller
 
     public Guid OrderId { get; private set; }
 
+    /// <summary>Pedido-pai quando este pagamento faz parte de uma cobrança única multi-loja (SPEC-MKT-001).</summary>
+    public Guid? CheckoutId { get; private set; }
+
     public Guid CustomerId { get; private set; }
 
     /// <summary>pix ou card.</summary>
@@ -79,10 +82,11 @@ public sealed class Payment : AggregateRoot<Guid>, IOwnedBySeller
 
     public static long Commission(long amountCents, int bps) => (long)Math.Round(amountCents * bps / 10_000m, MidpointRounding.AwayFromZero);
 
-    public static Payment Start(Guid orderId, Guid sellerId, Guid customerId, string method, long amountCents, int commissionBps, string provider, DateTimeOffset now) => new(Ids.New())
+    public static Payment Start(Guid orderId, Guid sellerId, Guid customerId, string method, long amountCents, int commissionBps, string provider, DateTimeOffset now, Guid? checkoutId = null) => new(Ids.New())
     {
         OrderId = orderId,
         SellerId = sellerId,
+        CheckoutId = checkoutId,
         CustomerId = customerId,
         Method = method,
         AmountCents = amountCents,
@@ -202,4 +206,96 @@ public sealed class ProcessedWebhook
     public string Id { get; private set; } = string.Empty;
 
     public DateTimeOffset ReceivedAt { get; private set; }
+}
+
+/// <summary>Cobrança única de um checkout multi-loja (SPEC-MKT-001 RN-MKT1-04). Cada loja tem seu Payment vinculado por CheckoutId.</summary>
+public sealed class CheckoutCharge : AggregateRoot<Guid>
+{
+    private CheckoutCharge()
+    {
+    }
+
+    private CheckoutCharge(Guid id)
+        : base(id)
+    {
+    }
+
+    public Guid CheckoutId { get; private set; }
+
+    public Guid CustomerId { get; private set; }
+
+    public string Method { get; private set; } = string.Empty;
+
+    public long TotalAmountCents { get; private set; }
+
+    public long RefundedCents { get; private set; }
+
+    public PaymentStatus Status { get; private set; }
+
+    public string Provider { get; private set; } = string.Empty;
+
+    public string? ProviderPaymentId { get; private set; }
+
+    public string? PixCode { get; private set; }
+
+    public DateTimeOffset? ExpiresAt { get; private set; }
+
+    public DateTimeOffset CreatedAt { get; private set; }
+
+    public DateTimeOffset? ConfirmedAt { get; private set; }
+
+    public string? FailureReason { get; private set; }
+
+    public static CheckoutCharge Start(Guid checkoutId, Guid customerId, string method, long totalAmountCents, string provider, DateTimeOffset now) => new(Ids.New())
+    {
+        CheckoutId = checkoutId,
+        CustomerId = customerId,
+        Method = method,
+        TotalAmountCents = totalAmountCents,
+        Status = PaymentStatus.Pending,
+        Provider = provider,
+        CreatedAt = now,
+    };
+
+    public void Attach(string providerPaymentId, string? pixCode, DateTimeOffset? expiresAt)
+    {
+        ProviderPaymentId = providerPaymentId;
+        PixCode = pixCode;
+        ExpiresAt = expiresAt;
+    }
+
+    public bool Capture(DateTimeOffset now)
+    {
+        if (Status != PaymentStatus.Pending)
+        {
+            return false;
+        }
+
+        Status = PaymentStatus.Captured;
+        ConfirmedAt = now;
+        return true;
+    }
+
+    public bool Fail(PaymentStatus status, string reason)
+    {
+        if (Status != PaymentStatus.Pending)
+        {
+            return false;
+        }
+
+        Status = status;
+        FailureReason = reason;
+        return true;
+    }
+
+    public void ApplyRefund(long amountCents)
+    {
+        if (amountCents <= 0)
+        {
+            return;
+        }
+
+        RefundedCents = Math.Min(TotalAmountCents, RefundedCents + amountCents);
+        Status = RefundedCents >= TotalAmountCents ? PaymentStatus.Refunded : PaymentStatus.PartiallyRefunded;
+    }
 }

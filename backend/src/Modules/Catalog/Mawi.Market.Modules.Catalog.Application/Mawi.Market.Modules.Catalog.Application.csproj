@@ -1,8 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
+    <PackageReference Include="MiniExcel" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\..\..\BuildingBlocks\Mawi.Market.Application\Mawi.Market.Application.csproj" />
     <ProjectReference Include="..\Mawi.Market.Modules.Catalog.Domain\Mawi.Market.Modules.Catalog.Domain.csproj" />
     <ProjectReference Include="..\Mawi.Market.Modules.Catalog.Contracts\Mawi.Market.Modules.Catalog.Contracts.csproj" />
+    <ProjectReference Include="..\..\Ordering\Mawi.Market.Modules.Ordering.Contracts\Mawi.Market.Modules.Ordering.Contracts.csproj" />
     <ProjectReference Include="..\..\Sellers\Mawi.Market.Modules.Sellers.Contracts\Mawi.Market.Modules.Sellers.Contracts.csproj" />
     <ProjectReference Include="..\..\Taxonomy\Mawi.Market.Modules.Taxonomy.Contracts\Mawi.Market.Modules.Taxonomy.Contracts.csproj" />
   </ItemGroup>

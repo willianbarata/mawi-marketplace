@@ -26,6 +26,11 @@ public static class OrderingErrors
     public static readonly Error SubstitutionPending = Error.Conflict("ordering.substitution_pending", "Já existe uma troca esperando a resposta do cliente.");
     public static readonly Error RoleForbidden = Error.Forbidden("ordering.role_forbidden", "Seu papel na loja não permite esta ação.");
     public static readonly Error SettingsInvalid = Error.Validation("ordering.settings_invalid", "Pedido mínimo de R$ 0 a R$ 1.000 e preparo de 5 a 180 minutos.");
+    public static readonly Error MarketCartTooManyStores = Error.Validation("ordering.too_many_stores", "O carrinho aceita itens de até 10 lojas por compra.");
+    public static readonly Error CheckoutNotFound = Error.NotFound("ordering.checkout_not_found", "Compra não encontrada.");
+    public static readonly Error AddressRequired = Error.Validation("ordering.address_required", "Escolha um endereço para as lojas com entrega.");
+    public static readonly Error MarketPaymentOnlineOnly = Error.Validation("ordering.market_payment_online_only", "Compras em Lojas aceitam pagamento online (Pix ou cartão).");
+    public static readonly Error FulfillmentInvalid = Error.Validation("ordering.fulfillment_invalid", "Escolha entrega (delivery) ou retirada na loja (pickup).");
 }
 
 public enum OrderStatus
@@ -56,7 +61,7 @@ public static class PaymentMethods
     public static bool IsOnline(this PaymentMethod method) => method is PaymentMethod.Pix or PaymentMethod.Card;
 }
 
-public sealed record CartLine(Guid Id, Guid ItemId, string Name, Guid? SizeId, List<Guid> OptionIds, Guid? SecondFlavorId, int Quantity, string? Notes);
+public sealed record CartLine(Guid Id, Guid ItemId, string Name, Guid? SizeId, List<Guid> OptionIds, Guid? SecondFlavorId, int Quantity, string? Notes, Guid? VariantId = null);
 
 /// <summary>Carrinho do consumidor: uma loja por vez na Entrega (RN-ORD-01). Id = conta do consumidor.</summary>
 public sealed class Cart : AggregateRoot<Guid>
@@ -166,7 +171,8 @@ public sealed record OrderLine(
     Dictionary<string, string> Attributes,
     int? MinimumAge,
     bool Removed = false,
-    string? RemovedReason = null)
+    string? RemovedReason = null,
+    Guid? VariantId = null)
 {
     public long TotalCents => Removed ? 0 : UnitPriceCents * Quantity;
 }
@@ -196,7 +202,9 @@ public sealed record PlaceOrderData(
     PaymentMethod PaymentMethod,
     string? Notes,
     string? DeliveryCode,
-    int CommissionBps);
+    int CommissionBps,
+    Guid? CheckoutId = null,
+    FulfillmentMode FulfillmentMode = FulfillmentMode.Delivery);
 
 /// <summary>Pedido de delivery de uma loja (SPEC-ORD-001). Estados e quem muda cada um: RN-ORD-05.</summary>
 public sealed class Order : AggregateRoot<Guid>, IOwnedBySeller
@@ -215,6 +223,11 @@ public sealed class Order : AggregateRoot<Guid>, IOwnedBySeller
     }
 
     public Guid SellerId { get; private set; }
+
+    /// <summary>Pedido-pai quando a compra veio do carrinho multi-loja (SPEC-MKT-001); nulo na Entrega avulsa.</summary>
+    public Guid? CheckoutId { get; private set; }
+
+    public FulfillmentMode FulfillmentMode { get; private set; }
 
     public string SellerName { get; private set; } = string.Empty;
 
@@ -282,6 +295,8 @@ public sealed class Order : AggregateRoot<Guid>, IOwnedBySeller
         var order = new Order(Ids.New())
         {
             SellerId = data.SellerId,
+            CheckoutId = data.CheckoutId,
+            FulfillmentMode = data.FulfillmentMode,
             SellerName = data.SellerName,
             CustomerId = data.CustomerId,
             CustomerName = data.CustomerName,

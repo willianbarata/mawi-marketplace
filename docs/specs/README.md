@@ -28,4 +28,10 @@ Ordem de implementação proposta: IDN → SEL → AUD → TAX → GEO → CAT (
 | [SPEC-WEB-001](SPEC-WEB-001-site-indexavel-e-pedido-web.md) — Site indexável (SEO/SSR) e pedido pela web | `web`, `sellers` | F2-WEB-01 | **Aprovada** · implementada (v1.0) |
 | [SPEC-SEL-003](SPEC-SEL-003-identidade-visual-da-loja.md) — Identidade visual da loja (logo e capa) | `sellers`, `catalog`, `web` | pendência `F1-BE-02` | **Aprovada** · implementada (v1.0) |
 
-Bloco A (F2) concluído em todas as etapas sem dependências externas (Etapas 1 a 6). Etapas 7–10 aguardam contas externas / ADRs (SMS/Google/Apple, ADR-005 PSP, ADR-004 Mapas, repositório remoto); próximo bloco implementável sem bloqueio externo: Bloco B — Etapa 11 (Catálogo de varejo, `SPEC-CAT-002`).
+## F3 — Lojas (marketplace) + conector
+| Spec | Módulo | Checklist | Status |
+|---|---|---|---|
+| [SPEC-CAT-002](SPEC-CAT-002-catalogo-varejo.md) — Catálogo de varejo: variações, estoque e importação CSV/XLSX | `catalog`, `ordering`, `taxonomy` | Etapa 11 (F3) | **Aprovada** · implementada (v1.0) |
+| [SPEC-MKT-001](SPEC-MKT-001-carrinho-multiloja-e-recusa-parcial.md) — Carrinho com várias lojas, split e recusa parcial | `ordering`, `payments`, `web` | Etapa 12 (`F3-BE-01`) | **Aprovada** · implementada (v1.0) |
+
+Bloco A (F2) concluído em todas as etapas sem dependências externas (Etapas 1 a 6). No Bloco B (F3), Etapas 11 (`SPEC-CAT-002`) e 12 (`SPEC-MKT-001`) concluídas; próxima etapa: Etapa 13 (`SPEC-MKT-002`, `F3-BE-02` — prazo de aceite, devolução e arrependimento).

@@ -11,7 +11,7 @@ import Toolbar from '@mui/material/Toolbar';
 import Typography from '@mui/material/Typography';
 import { useQueryClient } from '@tanstack/react-query';
 import { type AuthSession } from '@mawi-market/api-client';
-import { useGetCart, type CartDto } from '@mawi-market/api-client/generated';
+import { useGetCart, useGetMarketCart, type CartDto, type MarketCartDto } from '@mawi-market/api-client/generated';
 import { t } from '@mawi-market/i18n';
 import { configureRealtime } from '@mawi-market/realtime';
 import { usePhoneSession } from '@mawi-market/ui';
@@ -56,6 +56,8 @@ function WebHeader() {
   const { status, session } = useWebSession();
   const cart = useGetCart({ query: { enabled: status === 'signedIn', retry: false } });
   const itemCount = cart.data?.status === 200 ? (cart.data.data as CartDto).itemCount : 0;
+  const marketCart = useGetMarketCart({ query: { enabled: status === 'signedIn', retry: false } });
+  const marketCount = marketCart.data?.status === 200 ? (marketCart.data.data as MarketCartDto).itemCount : 0;
 
   return (
     <AppBar position="sticky" color="default" elevation={0} sx={{ borderBottom: 1, borderColor: 'divider' }}>
@@ -77,6 +79,11 @@ function WebHeader() {
                 <Button component={Link} href="/sacola" size="small" variant={itemCount > 0 ? 'contained' : 'text'} data-testid="nav-cart">
                   {itemCount > 0 ? t('web.nav.cartCount', { count: itemCount }) : t('web.nav.cart')}
                 </Button>
+                {marketCount > 0 && (
+                  <Button component={Link} href="/sacola-lojas" size="small" variant="contained" color="secondary" data-testid="nav-market-cart">
+                    {t('market.navCart', { count: marketCount })}
+                  </Button>
+                )}
                 <Button component={Link} href="/pedidos" size="small" data-testid="nav-orders">
                   {t('web.nav.orders')}
                 </Button>

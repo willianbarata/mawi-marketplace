@@ -36,6 +36,7 @@ public sealed class OrderingModule : IModule, IModuleMigrator
         services.AddScoped<IOrderingStore, OrderingStore>();
         services.AddSingleton(configuration.GetSection(OrderingOptions.Section).Get<OrderingOptions>() ?? new OrderingOptions());
         services.AddScoped<CartView>();
+        services.AddScoped<MarketCartView>();
         services.AddScoped<Checkout>();
         services.AddScoped<Money>();
         services.AddScoped<IOrderPayments, OrderPayments>();
@@ -112,6 +113,54 @@ public sealed class OrderingModule : IModule, IModuleMigrator
             .Produces<IReadOnlyList<RepurchaseDto>>()
             .WithName("GetRepurchaseSuggestions");
 
+        // Carrinho multi-loja e pedido-pai (SPEC-MKT-001).
+        me.MapGet("/market/cart", async (IDispatcher d, CancellationToken ct) => (await d.Send(new GetMarketCartQuery(), ct)).ToHttp())
+            .Produces<MarketCartDto>()
+            .WithName("GetMarketCart");
+
+        me.MapPut("/market/cart/lines", async (PutMarketCartLineCommand body, IDispatcher d, CancellationToken ct) => (await d.Send(body, ct)).ToHttp())
+            .Produces<MarketCartDto>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .WithName("PutMarketCartLine");
+
+        me.MapDelete("/market/cart/lines/{lineId:guid}", async (Guid lineId, IDispatcher d, CancellationToken ct) => (await d.Send(new RemoveMarketCartLineCommand(lineId), ct)).ToHttp())
+            .Produces<MarketCartDto>()
+            .WithName("RemoveMarketCartLine");
+
+        me.MapPut("/market/cart/stores/{sellerId:guid}/fulfillment", async (Guid sellerId, FulfillmentBody body, IDispatcher d, CancellationToken ct) =>
+                (await d.Send(new SetMarketCartFulfillmentCommand(sellerId, body.FulfillmentMode), ct)).ToHttp())
+            .Produces<MarketCartDto>()
+            .ProducesValidationProblem()
+            .WithName("SetMarketCartFulfillment");
+
+        me.MapDelete("/market/cart", async (IDispatcher d, CancellationToken ct) => (await d.Send(new ClearMarketCartCommand(), ct)).ToHttp())
+            .Produces(StatusCodes.Status204NoContent)
+            .WithName("ClearMarketCart");
+
+        me.MapPost("/market/checkout/quote", async (QuoteMarketCheckoutQuery body, IDispatcher d, CancellationToken ct) => (await d.Send(body, ct)).ToHttp())
+            .Produces<MarketCheckoutQuoteDto>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .WithName("QuoteMarketCheckout");
+
+        me.MapPost("/checkouts", async (PlaceMarketCheckoutCommand body, IDispatcher d, CancellationToken ct) =>
+                (await d.Send(body, ct)).ToCreated(c => $"/api/v1/me/checkouts/{c.CheckoutId}"))
+            .WithIdempotency()
+            .Produces<PlacedCheckoutDto>(StatusCodes.Status201Created)
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .WithName("PlaceMarketCheckout");
+
+        me.MapGet("/checkouts", async (IDispatcher d, CancellationToken ct) => (await d.Send(new ListMyCheckoutsQuery(), ct)).ToHttp())
+            .Produces<IReadOnlyList<CheckoutDetailDto>>()
+            .WithName("ListMyCheckouts");
+
+        me.MapGet("/checkouts/{id:guid}", async (Guid id, IDispatcher d, CancellationToken ct) => (await d.Send(new GetMyCheckoutQuery(id), ct)).ToHttp())
+            .Produces<CheckoutDetailDto>()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .WithName("GetMyCheckout");
+
         var store = api.MapGroup("/seller").WithTags("StoreOrders").RequireSeller();
 
         store.MapGet("/orders", async (string? scope, IDispatcher d, CancellationToken ct) => (await d.Send(new ListSellerOrdersQuery(scope), ct)).ToHttp())
@@ -182,6 +231,8 @@ public sealed record AnswerBody(bool Accept);
 public sealed record AcceptBody(int? PrepMinutes);
 
 public sealed record SubstitutionBody(Guid ItemId, Guid? SizeId);
+
+public sealed record FulfillmentBody(string FulfillmentMode);
 
 /// <summary>Prazos do pedido a cada 30 s (CA-ORD-03, RN-DLV-06, RN-PAY-05).</summary>
 internal sealed class OrderTimeoutsJob(IServiceScopeFactory scopes, ILogger<OrderTimeoutsJob> logger) : BackgroundService

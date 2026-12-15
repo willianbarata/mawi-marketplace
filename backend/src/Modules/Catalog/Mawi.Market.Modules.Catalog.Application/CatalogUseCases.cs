@@ -210,11 +210,13 @@ internal sealed class ItemRules(ICategoryDirectory categories, ISellerDirectory 
     }
 
     /// <summary>Atributos obrigatórios preenchidos e valores coerentes com o tipo (RN-TAX-03).</summary>
-    public static bool AttributesOk(Item item, CategoryRef category)
+    public static bool AttributesOk(Item item, CategoryRef category) => AttributesOk(item.Attributes, category);
+
+    public static bool AttributesOk(IReadOnlyDictionary<string, string> attributes, CategoryRef category)
     {
         foreach (var attribute in category.Attributes)
         {
-            var has = item.Attributes.TryGetValue(attribute.Key, out var value) && !string.IsNullOrWhiteSpace(value);
+            var has = attributes.TryGetValue(attribute.Key, out var value) && !string.IsNullOrWhiteSpace(value);
             if (!has)
             {
                 if (attribute.Required)
@@ -239,7 +241,7 @@ internal sealed class ItemRules(ICategoryDirectory categories, ISellerDirectory 
         }
 
         // Chave que a categoria não conhece não é guardada como atributo.
-        return item.Attributes.Keys.All(k => category.Attributes.Any(a => a.Key == k));
+        return attributes.Keys.All(k => category.Attributes.Any(a => a.Key == k));
     }
 
     /// <summary>Licença que falta para a categoria (CA-CAT-04), ou nula se a loja tem todas válidas.</summary>
@@ -773,20 +775,32 @@ internal sealed class GetPublicMenuHandler(ICatalogStore store, ISellerDirectory
 
 // ---------- Eventos ----------
 
-/// <summary>CA-SEL-02 / RN-CAT-05: licença venceu → itens das categorias que a exigem saem do ar.</summary>
-internal sealed class BlockItemsOnLicenseExpired(ICatalogStore store, ICategoryDirectory categories, ISellerContextSetter scope, ILogger<BlockItemsOnLicenseExpired> logger)
+/// <summary>CA-SEL-02 / RN-CAT-05 / RN-MKT-03: licença venceu → itens e produtos das categorias que a exigem saem do ar.</summary>
+internal sealed class BlockItemsOnLicenseExpired(ICatalogStore store, IRetailCatalogStore retail, ICategoryDirectory categories, ISellerContextSetter scope, IClock clock, ILogger<BlockItemsOnLicenseExpired> logger)
     : IIntegrationEventHandler<LicenseExpiredIntegrationEvent>
 {
     public async Task Handle(LicenseExpiredIntegrationEvent integrationEvent, CancellationToken cancellationToken)
     {
         var (_, items, _) = await store.MenuOfAnyAsync(integrationEvent.StoreId, cancellationToken);
+        var products = await retail.ProductsOfAnyAsync(integrationEvent.StoreId, cancellationToken);
         var blocked = 0;
+        var now = clock.UtcNow;
+
         foreach (var group in items.Where(i => i.IsListed).GroupBy(i => i.CategoryId))
         {
             var category = await categories.GetAsync(group.Key, cancellationToken);
             if (category is not null && category.Rules.RequiredLicenses.Contains(integrationEvent.LicenseType))
             {
                 blocked += group.Count(i => i.Block("license_required"));
+            }
+        }
+
+        foreach (var group in products.Where(p => p.IsListed).GroupBy(p => p.CategoryId))
+        {
+            var category = await categories.GetAsync(group.Key, cancellationToken);
+            if (category is not null && category.Rules.RequiredLicenses.Contains(integrationEvent.LicenseType))
+            {
+                blocked += group.Count(p => p.Block("license_required", now));
             }
         }
 
@@ -801,30 +815,33 @@ internal sealed class BlockItemsOnLicenseExpired(ICatalogStore store, ICategoryD
             scope.Clear();
         }
 
-        logger.LogInformation("Licença {License} vencida na loja {Seller}: {Count} itens fora do ar", integrationEvent.LicenseType, integrationEvent.StoreId, blocked);
+        logger.LogInformation("Licença {License} vencida na loja {Seller}: {Count} itens/produtos fora do ar", integrationEvent.LicenseType, integrationEvent.StoreId, blocked);
     }
 }
 
-/// <summary>RN-TAX-04: regra de categoria mudou → reavalia os itens dessas categorias em todas as lojas.</summary>
-internal sealed class ReevaluateItemsOnRulesChanged(ICatalogStore store, ICategoryDirectory categories, ISellerDirectory sellers, ISellerContextSetter scope, ILogger<ReevaluateItemsOnRulesChanged> logger)
+/// <summary>RN-TAX-04 / RN-MKT-03: regra de categoria mudou → reavalia itens e produtos dessas categorias em todas as lojas.</summary>
+internal sealed class ReevaluateItemsOnRulesChanged(ICatalogStore store, IRetailCatalogStore retail, ICategoryDirectory categories, ISellerDirectory sellers, ISellerContextSetter scope, IClock clock, ILogger<ReevaluateItemsOnRulesChanged> logger)
     : IIntegrationEventHandler<CategoryRulesChangedIntegrationEvent>
 {
     public async Task Handle(CategoryRulesChangedIntegrationEvent integrationEvent, CancellationToken cancellationToken)
     {
         var items = await store.ItemsOfAnyInCategoriesAsync(integrationEvent.CategoryIds, null, cancellationToken);
+        var products = await retail.ProductsOfAnyInCategoriesAsync(integrationEvent.CategoryIds, null, cancellationToken);
         var rulesByCategory = new Dictionary<Guid, CategoryRef?>();
-        foreach (var categoryId in items.Select(i => i.CategoryId).Distinct())
+        foreach (var categoryId in items.Select(i => i.CategoryId).Concat(products.Select(p => p.CategoryId)).Distinct())
         {
             rulesByCategory[categoryId] = await categories.GetAsync(categoryId, cancellationToken);
         }
 
         int blocked = 0, restored = 0;
         var rules = new ItemRules(categories, sellers);
+        var now = clock.UtcNow;
+        var sellerIds = items.Select(i => i.SellerId).Concat(products.Select(p => p.SellerId)).Distinct();
 
         // Loja por loja: cada gravação acontece com o vendedor dono no contexto.
-        foreach (var bySeller in items.GroupBy(i => i.SellerId))
+        foreach (var sellerId in sellerIds)
         {
-            foreach (var item in bySeller)
+            foreach (var item in items.Where(i => i.SellerId == sellerId))
             {
                 if (rulesByCategory[item.CategoryId] is not { } category)
                 {
@@ -844,7 +861,27 @@ internal sealed class ReevaluateItemsOnRulesChanged(ICatalogStore store, ICatego
                 }
             }
 
-            scope.SetSeller(bySeller.Key);
+            foreach (var product in products.Where(p => p.SellerId == sellerId))
+            {
+                if (rulesByCategory[product.CategoryId] is not { } category)
+                {
+                    continue;
+                }
+
+                var reason = category.Rules.Prohibited ? "category_prohibited"
+                    : await rules.MissingLicense(product.SellerId, category, cancellationToken) is not null ? "license_required"
+                    : null;
+                if (reason is not null)
+                {
+                    blocked += product.Block(reason, now) ? 1 : 0;
+                }
+                else if (product.Status == ItemStatus.Blocked && product.BlockReason is "category_prohibited" or "license_required")
+                {
+                    restored += product.Unblock(now) ? 1 : 0;
+                }
+            }
+
+            scope.SetSeller(sellerId);
             try
             {
                 await store.SaveChangesAsync(cancellationToken);
@@ -855,61 +892,118 @@ internal sealed class ReevaluateItemsOnRulesChanged(ICatalogStore store, ICatego
             }
         }
 
-        logger.LogInformation("Regras de {Count} categorias mudaram: {Blocked} itens fora do ar, {Restored} de volta", integrationEvent.CategoryIds.Count, blocked, restored);
+        logger.LogInformation("Regras de {Count} categorias mudaram: {Blocked} itens/produtos fora do ar, {Restored} de volta", integrationEvent.CategoryIds.Count, blocked, restored);
     }
 }
 
-/// <summary>Para a exclusão de categoria virar ocultação quando há itens (RN-TAX-05).</summary>
-internal sealed class CatalogCategoryUsage(ICatalogStore store) : ICategoryUsage
+/// <summary>Para a exclusão de categoria virar ocultação quando há itens ou produtos (RN-TAX-05).</summary>
+internal sealed class CatalogCategoryUsage(ICatalogStore store, IRetailCatalogStore retail) : ICategoryUsage
 {
-    public Task<bool> IsInUseAsync(IReadOnlyCollection<Guid> categoryIds, CancellationToken cancellationToken) =>
-        store.AnyItemInCategoriesAsync(categoryIds, cancellationToken);
+    public async Task<bool> IsInUseAsync(IReadOnlyCollection<Guid> categoryIds, CancellationToken cancellationToken) =>
+        await store.AnyItemInCategoriesAsync(categoryIds, cancellationToken)
+        || await retail.AnyProductInCategoriesAsync(categoryIds, cancellationToken);
 }
 
-/// <summary>Implementação de <see cref="IMenuPricing"/>: o checkout nunca confia no preço do app (RN-ORD-02).</summary>
-internal sealed class MenuPricing(ICatalogStore store, ICategoryDirectory categories, IClock clock) : IMenuPricing
+/// <summary>Implementação de <see cref="IMenuPricing"/>: o checkout nunca confia no preço do app (RN-ORD-02, SPEC-CAT-002).</summary>
+internal sealed class MenuPricing(ICatalogStore store, IRetailCatalogStore retail, ICategoryDirectory categories, IClock clock) : IMenuPricing
 {
     public async Task<Result<IReadOnlyList<PricedLine>>> PriceAsync(IReadOnlyList<PriceLineRequest> lines, bool storeOpen, CancellationToken cancellationToken)
     {
         var ids = lines.Select(l => l.ItemId).Concat(lines.Where(l => l.SecondFlavorId is not null).Select(l => l.SecondFlavorId!.Value)).Distinct().ToList();
         var items = (await store.ItemsOfAnyAsync(ids, cancellationToken)).ToDictionary(i => i.Id);
+        var missingIds = ids.Where(id => !items.ContainsKey(id)).ToList();
+        var products = missingIds.Count > 0
+            ? (await retail.ProductsOfAnyByIdsAsync(missingIds, cancellationToken)).ToDictionary(p => p.Id)
+            : new Dictionary<Guid, Product>();
+
         var groupIds = items.Values.SelectMany(i => i.OptionGroupIds).Distinct().ToList();
-        var groups = (await store.GroupsOfAnyAsync(groupIds, cancellationToken)).ToDictionary(g => g.Id);
-        var now = CatalogMap.LocalTime(clock.UtcNow);
+        var groups = groupIds.Count > 0 ? (await store.GroupsOfAnyAsync(groupIds, cancellationToken)).ToDictionary(g => g.Id) : new Dictionary<Guid, OptionGroup>();
+        var utcNow = clock.UtcNow;
+        var now = CatalogMap.LocalTime(utcNow);
         var result = new List<PricedLine>();
         var ages = new Dictionary<Guid, int?>();
 
         foreach (var line in lines)
         {
-            if (!items.TryGetValue(line.ItemId, out var item) || !item.IsListed)
+            if (items.TryGetValue(line.ItemId, out var item))
             {
-                return CatalogErrors.ItemUnavailable;
+                if (!item.IsListed)
+                {
+                    return CatalogErrors.ItemUnavailable;
+                }
+
+                Item? second = null;
+                if (line.SecondFlavorId is { } secondId && (!items.TryGetValue(secondId, out second) || !second.IsListed))
+                {
+                    return CatalogErrors.ItemUnavailable;
+                }
+
+                var price = PriceCalculator.UnitPrice(item, second, new LineChoice(line.SizeId, line.OptionIds), groups, i => i.IsAvailableAt(now, storeOpen));
+                if (price.IsFailure)
+                {
+                    return price.Error;
+                }
+
+                if (!ages.TryGetValue(item.CategoryId, out var age))
+                {
+                    age = (await categories.GetAsync(item.CategoryId, cancellationToken))?.Rules.MinimumAge;
+                    ages[item.CategoryId] = age;
+                }
+
+                var size = item.Sizes.SingleOrDefault(s => s.Id == line.SizeId);
+                var chosen = item.OptionGroupIds.Where(groups.ContainsKey).SelectMany(g => groups[g].Options)
+                    .Where(o => line.OptionIds.Contains(o.Id))
+                    .Select(o => new PricedOption(o.Id, o.Name, o.PriceFor(size?.Name)))
+                    .ToList();
+                result.Add(new PricedLine(item.Id, item.SellerId, item.CategoryId, item.Name, size?.Name, second?.Name, chosen, price.Value, item.Attributes, age));
+                continue;
             }
 
-            Item? second = null;
-            if (line.SecondFlavorId is { } secondId && (!items.TryGetValue(secondId, out second) || !second.IsListed))
+            if (products.TryGetValue(line.ItemId, out var product))
             {
-                return CatalogErrors.ItemUnavailable;
+                if (!product.IsListed || !storeOpen)
+                {
+                    return CatalogErrors.ItemUnavailable;
+                }
+
+                var activeVariants = product.Variants.Where(v => v.Active).ToList();
+                var variantId = line.VariantId ?? line.SizeId;
+                var variant = variantId is { } vid
+                    ? activeVariants.SingleOrDefault(v => v.Id == vid)
+                    : activeVariants.Count == 1 ? activeVariants[0] : null;
+                if (variant is null)
+                {
+                    return CatalogErrors.VariantNotFound;
+                }
+
+                if (variant.AvailableStock < Math.Max(1, line.Quantity))
+                {
+                    return CatalogErrors.OutOfStock;
+                }
+
+                var (effectivePrice, _) = variant.EffectivePriceAt(utcNow);
+                if (!ages.TryGetValue(product.CategoryId, out var age))
+                {
+                    age = (await categories.GetAsync(product.CategoryId, cancellationToken))?.Rules.MinimumAge;
+                    ages[product.CategoryId] = age;
+                }
+
+                result.Add(new PricedLine(
+                    product.Id,
+                    product.SellerId,
+                    product.CategoryId,
+                    product.Name,
+                    variant.Name,
+                    null,
+                    [],
+                    effectivePrice,
+                    product.Attributes,
+                    age,
+                    variant.Id));
+                continue;
             }
 
-            var price = PriceCalculator.UnitPrice(item, second, new LineChoice(line.SizeId, line.OptionIds), groups, i => i.IsAvailableAt(now, storeOpen));
-            if (price.IsFailure)
-            {
-                return price.Error;
-            }
-
-            if (!ages.TryGetValue(item.CategoryId, out var age))
-            {
-                age = (await categories.GetAsync(item.CategoryId, cancellationToken))?.Rules.MinimumAge;
-                ages[item.CategoryId] = age;
-            }
-
-            var size = item.Sizes.SingleOrDefault(s => s.Id == line.SizeId);
-            var chosen = item.OptionGroupIds.Where(groups.ContainsKey).SelectMany(g => groups[g].Options)
-                .Where(o => line.OptionIds.Contains(o.Id))
-                .Select(o => new PricedOption(o.Id, o.Name, o.PriceFor(size?.Name)))
-                .ToList();
-            result.Add(new PricedLine(item.Id, item.SellerId, item.CategoryId, item.Name, size?.Name, second?.Name, chosen, price.Value, item.Attributes, age));
+            return CatalogErrors.ItemUnavailable;
         }
 
         return result;

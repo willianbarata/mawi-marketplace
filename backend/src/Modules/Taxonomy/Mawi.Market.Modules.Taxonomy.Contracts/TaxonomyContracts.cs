@@ -27,6 +27,9 @@ public interface ICategoryDirectory
 {
     /// <summary>Categoria com regras e atributos efetivos (herdados + próprios); nulo se não existe.</summary>
     Task<CategoryRef?> GetAsync(Guid categoryId, CancellationToken cancellationToken);
+
+    /// <summary>Todas as categorias da vertical com regras e atributos efetivos (importação e validação de catálogo).</summary>
+    Task<IReadOnlyList<CategoryRef>> ListByVerticalAsync(string vertical, CancellationToken cancellationToken);
 }
 
 /// <summary>

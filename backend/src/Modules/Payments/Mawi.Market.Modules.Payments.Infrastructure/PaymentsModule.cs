@@ -85,6 +85,22 @@ public sealed class PaymentsModule : IModule, IModuleMigrator
             .ProducesProblem(StatusCodes.Status404NotFound)
             .WithName("GetPayment");
 
+        var checkouts = api.MapGroup("/me/checkouts").WithTags("MyOrders").RequireAuthorization();
+
+        checkouts.MapPost("/{checkoutId:guid}/payment", async (Guid checkoutId, StartPaymentBody? body, IDispatcher d, CancellationToken ct) =>
+                (await d.Send(new StartCheckoutPaymentCommand(checkoutId, body?.CardToken), ct)).ToCreated(p => $"/api/v1/me/checkouts/{checkoutId}/payment"))
+            .WithIdempotency()
+            .Produces<CheckoutPaymentDto>(StatusCodes.Status201Created)
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .WithName("StartCheckoutPayment");
+
+        checkouts.MapGet("/{checkoutId:guid}/payment", async (Guid checkoutId, IDispatcher d, CancellationToken ct) =>
+                (await d.Send(new GetCheckoutPaymentQuery(checkoutId), ct)).ToHttp())
+            .Produces<CheckoutPaymentDto>()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .WithName("GetCheckoutPayment");
+
         api.MapPost("/webhooks/payments/{provider}", async (string provider, HttpRequest request, IDispatcher d, CancellationToken ct) =>
             {
                 using var reader = new StreamReader(request.Body, Encoding.UTF8);
@@ -179,6 +195,25 @@ public sealed class SimulatedGateway(PaymentsOptions options, Mawi.Market.Shared
         return Task.FromResult(new CardCharge(id, approved));
     }
 
+    public Task<PixCharge> CreateMultiPixAsync(Guid chargeId, long totalAmountCents, IReadOnlyList<SellerSplitPart> splits, DateTimeOffset expiresAt, CancellationToken cancellationToken)
+    {
+        var id = $"sim_mpix_{chargeId:N}";
+        _status[id] = ProviderStatus.Pending;
+        _byPayment[chargeId] = id;
+        _expiry[id] = expiresAt;
+        var code = $"00020126580014br.gov.bcb.pix0136{chargeId}5204000053039865405{totalAmountCents / 100m:0.00}5802BR5904MAWI6009SAO PAULO62070503***6304MSIM";
+        return Task.FromResult(new PixCharge(id, code, expiresAt));
+    }
+
+    public Task<CardCharge> ChargeMultiCardAsync(Guid chargeId, string cardToken, long totalAmountCents, IReadOnlyList<SellerSplitPart> splits, CancellationToken cancellationToken)
+    {
+        var id = $"sim_mcard_{chargeId:N}";
+        var approved = cardToken != "tok_declined";
+        _status[id] = approved ? ProviderStatus.Paid : ProviderStatus.Failed;
+        _byPayment[chargeId] = id;
+        return Task.FromResult(new CardCharge(id, approved));
+    }
+
     public Task<string> RefundAsync(string providerPaymentId, long amountCents, SplitPart split, CancellationToken cancellationToken)
     {
         _refunds.Enqueue((providerPaymentId, amountCents, split));
@@ -223,6 +258,8 @@ public sealed class PaymentsDbContext(DbContextOptions<PaymentsDbContext> option
 
     public DbSet<Payment> Payments => Set<Payment>();
 
+    public DbSet<CheckoutCharge> CheckoutCharges => Set<CheckoutCharge>();
+
     public DbSet<SellerDebit> Debits => Set<SellerDebit>();
 
     public DbSet<ProcessedWebhook> Webhooks => Set<ProcessedWebhook>();
@@ -251,6 +288,25 @@ internal sealed class PaymentConfiguration : IEntityTypeConfiguration<Payment>
         builder.Ignore(x => x.SellerNetCents);
         builder.Ignore(x => x.RefundedCents);
         builder.HasIndex(x => x.OrderId);
+        builder.HasIndex(x => x.CheckoutId);
+        builder.HasIndex(x => x.ProviderPaymentId).IsUnique().HasFilter("checkout_id IS NULL");
+        builder.HasIndex(x => new { x.Status, x.ExpiresAt });
+    }
+}
+
+internal sealed class CheckoutChargeConfiguration : IEntityTypeConfiguration<CheckoutCharge>
+{
+    public void Configure(EntityTypeBuilder<CheckoutCharge> builder)
+    {
+        builder.ToTable("checkout_charges");
+        builder.HasKey(x => x.Id);
+        builder.Property(x => x.Method).HasMaxLength(20);
+        builder.Property(x => x.Status).HasConversion<string>().HasMaxLength(30);
+        builder.Property(x => x.Provider).HasMaxLength(30);
+        builder.Property(x => x.ProviderPaymentId).HasMaxLength(100);
+        builder.Property(x => x.PixCode).HasMaxLength(500);
+        builder.Property(x => x.FailureReason).HasMaxLength(200);
+        builder.HasIndex(x => x.CheckoutId);
         builder.HasIndex(x => x.ProviderPaymentId).IsUnique();
         builder.HasIndex(x => new { x.Status, x.ExpiresAt });
     }
@@ -282,13 +338,25 @@ internal sealed class PaymentsStore(PaymentsDbContext db) : IPaymentsStore
         db.Payments.IgnoreQueryFilters().Where(p => p.OrderId == orderId).OrderByDescending(p => p.CreatedAt).FirstOrDefaultAsync(cancellationToken);
 
     public Task<Payment?> ByProviderIdAsync(string providerPaymentId, CancellationToken cancellationToken) =>
-        db.Payments.IgnoreQueryFilters().SingleOrDefaultAsync(p => p.ProviderPaymentId == providerPaymentId, cancellationToken);
+        db.Payments.IgnoreQueryFilters().SingleOrDefaultAsync(p => p.ProviderPaymentId == providerPaymentId && p.CheckoutId == null, cancellationToken);
 
     public Task<Payment?> GetOfAnyAsync(Guid paymentId, CancellationToken cancellationToken) =>
         db.Payments.IgnoreQueryFilters().SingleOrDefaultAsync(p => p.Id == paymentId, cancellationToken);
 
     public async Task<IReadOnlyList<Payment>> ListPendingExpiredAsync(DateTimeOffset now, CancellationToken cancellationToken) =>
-        await db.Payments.IgnoreQueryFilters().Where(p => p.Status == PaymentStatus.Pending && p.ExpiresAt != null && p.ExpiresAt <= now).Take(200).ToListAsync(cancellationToken);
+        await db.Payments.IgnoreQueryFilters().Where(p => p.CheckoutId == null && p.Status == PaymentStatus.Pending && p.ExpiresAt != null && p.ExpiresAt <= now).Take(200).ToListAsync(cancellationToken);
+
+    public Task<CheckoutCharge?> LatestChargeForCheckoutAsync(Guid checkoutId, CancellationToken cancellationToken) =>
+        db.CheckoutCharges.Where(c => c.CheckoutId == checkoutId).OrderByDescending(c => c.CreatedAt).FirstOrDefaultAsync(cancellationToken);
+
+    public Task<CheckoutCharge?> ChargeByProviderIdAsync(string providerPaymentId, CancellationToken cancellationToken) =>
+        db.CheckoutCharges.SingleOrDefaultAsync(c => c.ProviderPaymentId == providerPaymentId, cancellationToken);
+
+    public async Task<IReadOnlyList<CheckoutCharge>> ListPendingExpiredChargesAsync(DateTimeOffset now, CancellationToken cancellationToken) =>
+        await db.CheckoutCharges.Where(c => c.Status == PaymentStatus.Pending && c.ExpiresAt != null && c.ExpiresAt <= now).Take(200).ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<Payment>> ListForCheckoutAsync(Guid checkoutId, CancellationToken cancellationToken) =>
+        await db.Payments.IgnoreQueryFilters().Where(p => p.CheckoutId == checkoutId).ToListAsync(cancellationToken);
 
     public async Task<IReadOnlyList<Payment>> ListSellerPaymentsAsync(CancellationToken cancellationToken) =>
         await db.Payments.OrderByDescending(p => p.CreatedAt).Take(500).ToListAsync(cancellationToken);
@@ -326,6 +394,8 @@ internal sealed class PaymentsStore(PaymentsDbContext db) : IPaymentsStore
     }
 
     public void Add(Payment payment) => db.Payments.Add(payment);
+
+    public void Add(CheckoutCharge charge) => db.CheckoutCharges.Add(charge);
 
     public void Add(SellerDebit debit) => db.Debits.Add(debit);
 

@@ -9,6 +9,7 @@ using Mawi.Market.Infrastructure.Persistence;
 using Mawi.Market.Modules.Ordering.Application;
 using Mawi.Market.Modules.Ordering.Contracts;
 using Mawi.Market.Modules.Ordering.Domain;
+using MarketCheckout = Mawi.Market.Modules.Ordering.Domain.Checkout;
 
 namespace Mawi.Market.Modules.Ordering.Infrastructure.Persistence;
 
@@ -19,6 +20,10 @@ public sealed class OrderingDbContext(DbContextOptions<OrderingDbContext> option
     public override string Schema => OrderingModuleInfo.Schema;
 
     public DbSet<Cart> Carts => Set<Cart>();
+
+    public DbSet<MarketCart> MarketCarts => Set<MarketCart>();
+
+    public DbSet<MarketCheckout> Checkouts => Set<MarketCheckout>();
 
     public DbSet<Order> Orders => Set<Order>();
 
@@ -73,6 +78,29 @@ internal sealed class CartConfiguration : IEntityTypeConfiguration<Cart>
     }
 }
 
+internal sealed class MarketCartConfiguration : IEntityTypeConfiguration<MarketCart>
+{
+    public void Configure(EntityTypeBuilder<MarketCart> builder)
+    {
+        builder.ToTable("market_carts");
+        builder.HasKey(x => x.Id);
+        Json<List<MarketCartLine>>.Map(builder.Property(x => x.Lines));
+        Json<Dictionary<Guid, FulfillmentMode>>.Map(builder.Property(x => x.Fulfillments));
+    }
+}
+
+internal sealed class CheckoutConfiguration : IEntityTypeConfiguration<MarketCheckout>
+{
+    public void Configure(EntityTypeBuilder<MarketCheckout> builder)
+    {
+        builder.ToTable("checkouts");
+        builder.HasKey(x => x.Id);
+        builder.Property(x => x.PaymentMethod).HasConversion<string>().HasMaxLength(30);
+        Json<List<Guid>>.Map(builder.Property(x => x.OrderIds));
+        builder.HasIndex(x => new { x.CustomerId, x.CreatedAt });
+    }
+}
+
 internal sealed class OrderConfiguration : IEntityTypeConfiguration<Order>
 {
     public void Configure(EntityTypeBuilder<Order> builder)
@@ -84,6 +112,7 @@ internal sealed class OrderConfiguration : IEntityTypeConfiguration<Order>
         builder.Property(x => x.CustomerPhone).HasMaxLength(13);
         builder.Property(x => x.Status).HasConversion<string>().HasMaxLength(30);
         builder.Property(x => x.PaymentMethod).HasConversion<string>().HasMaxLength(30);
+        builder.Property(x => x.FulfillmentMode).HasConversion<string>().HasMaxLength(20).HasDefaultValue(FulfillmentMode.Delivery);
         builder.Property(x => x.Notes).HasMaxLength(300);
         builder.Property(x => x.DeliveryCode).HasMaxLength(4);
         builder.Property(x => x.CancelReason).HasMaxLength(Order.ReasonMaxLength);
@@ -100,6 +129,7 @@ internal sealed class OrderConfiguration : IEntityTypeConfiguration<Order>
         builder.HasIndex(x => new { x.SellerId, x.LocalDate, x.Number }).IsUnique();
         builder.HasIndex(x => new { x.SellerId, x.Status, x.PlacedAt });
         builder.HasIndex(x => new { x.CustomerId, x.PlacedAt });
+        builder.HasIndex(x => x.CheckoutId);
         builder.HasIndex(x => new { x.Status, x.AcceptDeadline });
     }
 }
@@ -119,6 +149,16 @@ internal sealed class OrderingStore(OrderingDbContext db) : IOrderingStore
         [OrderStatus.AwaitingPayment, OrderStatus.AwaitingAcceptance, OrderStatus.Accepted, OrderStatus.Preparing, OrderStatus.Ready, OrderStatus.OutForDelivery];
 
     public Task<Cart?> GetCartAsync(Guid customerId, CancellationToken cancellationToken) => db.Carts.SingleOrDefaultAsync(c => c.Id == customerId, cancellationToken);
+
+    public Task<MarketCart?> GetMarketCartAsync(Guid customerId, CancellationToken cancellationToken) => db.MarketCarts.SingleOrDefaultAsync(c => c.Id == customerId, cancellationToken);
+
+    public Task<MarketCheckout?> GetCheckoutAsync(Guid checkoutId, CancellationToken cancellationToken) => db.Checkouts.SingleOrDefaultAsync(c => c.Id == checkoutId, cancellationToken);
+
+    public async Task<IReadOnlyList<MarketCheckout>> ListCustomerCheckoutsAsync(Guid customerId, int take, CancellationToken cancellationToken) =>
+        await db.Checkouts.Where(c => c.CustomerId == customerId).OrderByDescending(c => c.CreatedAt).Take(take).ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<Order>> ListOrdersByCheckoutAsync(Guid checkoutId, CancellationToken cancellationToken) =>
+        await db.Orders.IgnoreQueryFilters().Where(o => o.CheckoutId == checkoutId).OrderBy(o => o.SellerName).ToListAsync(cancellationToken);
 
     public Task<Order?> GetCustomerOrderAsync(Guid orderId, Guid customerId, CancellationToken cancellationToken) =>
         db.Orders.IgnoreQueryFilters().SingleOrDefaultAsync(o => o.Id == orderId && o.CustomerId == customerId, cancellationToken);
@@ -164,6 +204,10 @@ internal sealed class OrderingStore(OrderingDbContext db) : IOrderingStore
         db.Settings.IgnoreQueryFilters().SingleOrDefaultAsync(s => s.Id == sellerId, cancellationToken);
 
     public void Add(Cart cart) => db.Carts.Add(cart);
+
+    public void Add(MarketCart cart) => db.MarketCarts.Add(cart);
+
+    public void Add(MarketCheckout checkout) => db.Checkouts.Add(checkout);
 
     public void Add(Order order) => db.Orders.Add(order);
 

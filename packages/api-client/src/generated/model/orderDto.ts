@@ -36,4 +36,7 @@ export interface OrderDto {
   substitution: SubstitutionDto;
   history: OrderEventDto[];
   canCancel: boolean;
+  /** @nullable */
+  checkoutId?: string | null;
+  fulfillmentMode?: string;
 }

@@ -88,7 +88,8 @@ IDs: `F<fase>-<área>-<nº>`. Áreas: **PR** produto e negócio · **OP** infrae
 ---
 
 ## F3 — Lojas (marketplace) + conector MAWI Gestão
-- [ ] F3-BE-01 Carrinho com várias lojas e recusa parcial (CA-MKT-01..02).
+- [x] F3-BE-00 Catálogo de varejo (Etapa 11): produto com variações/SKU, estoque com reserva atômica no checkout e importação CSV/XLSX. *(15/12: SPEC-CAT-002 v1.0 implementada — árvore inicial `stores` em `taxonomy`, `products`/`product_variants`/`variant_price_history`/`stock_reservations`/`stock_alerts` no `catalog` com `CHECK` SQL e reserva atômica, validação de promoção 30d `RN-MKT-02`, "avise-me" `RN-MKT-01`, importação CSV/XLSX via `MiniExcel` Apache-2.0 com relatório por linha, integração no `ordering`, aba `Produtos` no Portal, `ProductModelTests`, `CA_CAT2_01..08` com concorrência 10× e E2E `catalogo-varejo.spec.ts`.)*
+- [x] F3-BE-01 Carrinho com várias lojas e recusa parcial (CA-MKT-01..02). *(15/12: SPEC-MKT-001 v1.0 implementada — `MarketCart` e `Checkout` em `ordering` + `CheckoutCharge` com multi-split em `payments` com migrations `AddMultiStoreCheckout` e `AddCheckoutCharges`, entrega/retirada independente por loja com `pickup` grátis e código de 4 dígitos, rollback atômico de estoque entre lojas, recusa parcial com estorno somente da loja recusada e financeiro isolado, `/sacola-lojas` e `/checkouts/[id]` em `apps/web`, selo "Retirada na loja" no Portal, `MultiStoreCheckoutTests` `CA_MKT_01..02`/`CA_MKT1_03..06` e E2E fluxo 6 `carrinho-multiloja.spec.ts`.)*
 - [ ] F3-BE-02 Prazo de aceite, devoluções e arrependimento (CA-MKT-03..04).
 - [ ] F3-BE-03 `search` (ADR-003): índice de produtos e lojas com facetas e distância.
 - [ ] F3-BE-04 `partners`: aplicações, OAuth por loja, escopos, webhooks assinados (12).

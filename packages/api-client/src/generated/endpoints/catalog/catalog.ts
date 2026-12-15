@@ -24,7 +24,11 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  AdjustStockRequest,
+  DownloadProductImportTemplateParams,
   HttpValidationProblemDetails,
+  ImportCatalogProductsBody,
+  ImportProductsResultDto,
   ItemDto,
   ItemRefDto,
   ItemRequest,
@@ -32,8 +36,13 @@ import type {
   OptionGroupDto,
   OptionGroupRequest,
   ProblemDetails,
+  ProductDto,
+  ProductRequest,
+  ProductVariantDto,
   SellerMenuDto,
-  UploadCatalogItemPhotoBody
+  StockAlertRequest,
+  UploadCatalogItemPhotoBody,
+  UploadCatalogProductPhotoBody
 } from '../../model';
 
 import { marketFetch } from '../../../http';
@@ -47,7 +56,96 @@ type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
 
-export type getSellerMenuResponse200 = {
+export type subscribeStockAlertResponse204 = {
+  data: void
+  status: 204
+}
+
+export type subscribeStockAlertResponse404 = {
+  data: ProblemDetails
+  status: 404
+}
+
+export type subscribeStockAlertResponse409 = {
+  data: ProblemDetails
+  status: 409
+}
+    
+export type subscribeStockAlertResponseSuccess = (subscribeStockAlertResponse204) & {
+  headers: Headers;
+};
+export type subscribeStockAlertResponseError = (subscribeStockAlertResponse404 | subscribeStockAlertResponse409) & {
+  headers: Headers;
+};
+
+export type subscribeStockAlertResponse = (subscribeStockAlertResponseSuccess | subscribeStockAlertResponseError)
+
+export const getSubscribeStockAlertUrl = () => {
+
+
+  
+
+  return `/api/v1/me/stock-alerts`
+}
+
+export const subscribeStockAlert = async (stockAlertRequest: StockAlertRequest, options?: RequestInit): Promise<subscribeStockAlertResponse> => {
+  
+  return marketFetch<subscribeStockAlertResponse>(getSubscribeStockAlertUrl(),
+  {      
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      stockAlertRequest,)
+  }
+);}
+
+
+
+
+export const getSubscribeStockAlertMutationOptions = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof subscribeStockAlert>>, TError,{data: StockAlertRequest}, TContext>, request?: SecondParameter<typeof marketFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof subscribeStockAlert>>, TError,{data: StockAlertRequest}, TContext> => {
+
+const mutationKey = ['subscribeStockAlert'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof subscribeStockAlert>>, {data: StockAlertRequest}> = (props) => {
+          const {data} = props ?? {};
+
+          return  subscribeStockAlert(data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SubscribeStockAlertMutationResult = NonNullable<Awaited<ReturnType<typeof subscribeStockAlert>>>
+    export type SubscribeStockAlertMutationBody = StockAlertRequest
+    export type SubscribeStockAlertMutationError = ProblemDetails
+
+    export const useSubscribeStockAlert = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof subscribeStockAlert>>, TError,{data: StockAlertRequest}, TContext>, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof subscribeStockAlert>>,
+        TError,
+        {data: StockAlertRequest},
+        TContext
+      > => {
+
+      const mutationOptions = getSubscribeStockAlertMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type getSellerMenuResponse200 = {
   data: SellerMenuDto
   status: 200
 }
@@ -1341,6 +1439,1102 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
 
       const mutationOptions = getUpdateOptionGroupMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type listCatalogProductsResponse200 = {
+  data: ProductDto[]
+  status: 200
+}
+    
+export type listCatalogProductsResponseSuccess = (listCatalogProductsResponse200) & {
+  headers: Headers;
+};
+;
+
+export type listCatalogProductsResponse = (listCatalogProductsResponseSuccess)
+
+export const getListCatalogProductsUrl = () => {
+
+
+  
+
+  return `/api/v1/seller/catalog/products`
+}
+
+export const listCatalogProducts = async ( options?: RequestInit): Promise<listCatalogProductsResponse> => {
+  
+  return marketFetch<listCatalogProductsResponse>(getListCatalogProductsUrl(),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+
+
+export const getListCatalogProductsQueryKey = () => {
+    return [
+    `/api/v1/seller/catalog/products`
+    ] as const;
+    }
+
+    
+export const getListCatalogProductsQueryOptions = <TData = Awaited<ReturnType<typeof listCatalogProducts>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCatalogProducts>>, TError, TData>>, request?: SecondParameter<typeof marketFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListCatalogProductsQueryKey();
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listCatalogProducts>>> = ({ signal }) => listCatalogProducts({ signal, ...requestOptions });
+
+      
+
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listCatalogProducts>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListCatalogProductsQueryResult = NonNullable<Awaited<ReturnType<typeof listCatalogProducts>>>
+export type ListCatalogProductsQueryError = unknown
+
+
+export function useListCatalogProducts<TData = Awaited<ReturnType<typeof listCatalogProducts>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCatalogProducts>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listCatalogProducts>>,
+          TError,
+          Awaited<ReturnType<typeof listCatalogProducts>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListCatalogProducts<TData = Awaited<ReturnType<typeof listCatalogProducts>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCatalogProducts>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listCatalogProducts>>,
+          TError,
+          Awaited<ReturnType<typeof listCatalogProducts>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListCatalogProducts<TData = Awaited<ReturnType<typeof listCatalogProducts>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCatalogProducts>>, TError, TData>>, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useListCatalogProducts<TData = Awaited<ReturnType<typeof listCatalogProducts>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCatalogProducts>>, TError, TData>>, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListCatalogProductsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+export type createCatalogProductResponse201 = {
+  data: ProductDto
+  status: 201
+}
+
+export type createCatalogProductResponse400 = {
+  data: HttpValidationProblemDetails
+  status: 400
+}
+
+export type createCatalogProductResponse409 = {
+  data: ProblemDetails
+  status: 409
+}
+    
+export type createCatalogProductResponseSuccess = (createCatalogProductResponse201) & {
+  headers: Headers;
+};
+export type createCatalogProductResponseError = (createCatalogProductResponse400 | createCatalogProductResponse409) & {
+  headers: Headers;
+};
+
+export type createCatalogProductResponse = (createCatalogProductResponseSuccess | createCatalogProductResponseError)
+
+export const getCreateCatalogProductUrl = () => {
+
+
+  
+
+  return `/api/v1/seller/catalog/products`
+}
+
+export const createCatalogProduct = async (productRequest: ProductRequest, options?: RequestInit): Promise<createCatalogProductResponse> => {
+  
+  return marketFetch<createCatalogProductResponse>(getCreateCatalogProductUrl(),
+  {      
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      productRequest,)
+  }
+);}
+
+
+
+
+export const getCreateCatalogProductMutationOptions = <TError = HttpValidationProblemDetails | ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createCatalogProduct>>, TError,{data: ProductRequest}, TContext>, request?: SecondParameter<typeof marketFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createCatalogProduct>>, TError,{data: ProductRequest}, TContext> => {
+
+const mutationKey = ['createCatalogProduct'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createCatalogProduct>>, {data: ProductRequest}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createCatalogProduct(data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateCatalogProductMutationResult = NonNullable<Awaited<ReturnType<typeof createCatalogProduct>>>
+    export type CreateCatalogProductMutationBody = ProductRequest
+    export type CreateCatalogProductMutationError = HttpValidationProblemDetails | ProblemDetails
+
+    export const useCreateCatalogProduct = <TError = HttpValidationProblemDetails | ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createCatalogProduct>>, TError,{data: ProductRequest}, TContext>, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createCatalogProduct>>,
+        TError,
+        {data: ProductRequest},
+        TContext
+      > => {
+
+      const mutationOptions = getCreateCatalogProductMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type getCatalogProductResponse200 = {
+  data: ProductDto
+  status: 200
+}
+
+export type getCatalogProductResponse404 = {
+  data: ProblemDetails
+  status: 404
+}
+    
+export type getCatalogProductResponseSuccess = (getCatalogProductResponse200) & {
+  headers: Headers;
+};
+export type getCatalogProductResponseError = (getCatalogProductResponse404) & {
+  headers: Headers;
+};
+
+export type getCatalogProductResponse = (getCatalogProductResponseSuccess | getCatalogProductResponseError)
+
+export const getGetCatalogProductUrl = (id: string,) => {
+
+
+  
+
+  return `/api/v1/seller/catalog/products/${id}`
+}
+
+export const getCatalogProduct = async (id: string, options?: RequestInit): Promise<getCatalogProductResponse> => {
+  
+  return marketFetch<getCatalogProductResponse>(getGetCatalogProductUrl(id),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+
+
+export const getGetCatalogProductQueryKey = (id?: string,) => {
+    return [
+    `/api/v1/seller/catalog/products/${id}`
+    ] as const;
+    }
+
+    
+export const getGetCatalogProductQueryOptions = <TData = Awaited<ReturnType<typeof getCatalogProduct>>, TError = ProblemDetails>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCatalogProduct>>, TError, TData>>, request?: SecondParameter<typeof marketFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetCatalogProductQueryKey(id);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getCatalogProduct>>> = ({ signal }) => getCatalogProduct(id, { signal, ...requestOptions });
+
+      
+
+      
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCatalogProduct>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetCatalogProductQueryResult = NonNullable<Awaited<ReturnType<typeof getCatalogProduct>>>
+export type GetCatalogProductQueryError = ProblemDetails
+
+
+export function useGetCatalogProduct<TData = Awaited<ReturnType<typeof getCatalogProduct>>, TError = ProblemDetails>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCatalogProduct>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCatalogProduct>>,
+          TError,
+          Awaited<ReturnType<typeof getCatalogProduct>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCatalogProduct<TData = Awaited<ReturnType<typeof getCatalogProduct>>, TError = ProblemDetails>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCatalogProduct>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCatalogProduct>>,
+          TError,
+          Awaited<ReturnType<typeof getCatalogProduct>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCatalogProduct<TData = Awaited<ReturnType<typeof getCatalogProduct>>, TError = ProblemDetails>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCatalogProduct>>, TError, TData>>, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetCatalogProduct<TData = Awaited<ReturnType<typeof getCatalogProduct>>, TError = ProblemDetails>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCatalogProduct>>, TError, TData>>, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetCatalogProductQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+export type updateCatalogProductResponse200 = {
+  data: ProductDto
+  status: 200
+}
+
+export type updateCatalogProductResponse400 = {
+  data: HttpValidationProblemDetails
+  status: 400
+}
+
+export type updateCatalogProductResponse409 = {
+  data: ProblemDetails
+  status: 409
+}
+    
+export type updateCatalogProductResponseSuccess = (updateCatalogProductResponse200) & {
+  headers: Headers;
+};
+export type updateCatalogProductResponseError = (updateCatalogProductResponse400 | updateCatalogProductResponse409) & {
+  headers: Headers;
+};
+
+export type updateCatalogProductResponse = (updateCatalogProductResponseSuccess | updateCatalogProductResponseError)
+
+export const getUpdateCatalogProductUrl = (id: string,) => {
+
+
+  
+
+  return `/api/v1/seller/catalog/products/${id}`
+}
+
+export const updateCatalogProduct = async (id: string,
+    productRequest: ProductRequest, options?: RequestInit): Promise<updateCatalogProductResponse> => {
+  
+  return marketFetch<updateCatalogProductResponse>(getUpdateCatalogProductUrl(id),
+  {      
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      productRequest,)
+  }
+);}
+
+
+
+
+export const getUpdateCatalogProductMutationOptions = <TError = HttpValidationProblemDetails | ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateCatalogProduct>>, TError,{id: string;data: ProductRequest}, TContext>, request?: SecondParameter<typeof marketFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateCatalogProduct>>, TError,{id: string;data: ProductRequest}, TContext> => {
+
+const mutationKey = ['updateCatalogProduct'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateCatalogProduct>>, {id: string;data: ProductRequest}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateCatalogProduct(id,data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateCatalogProductMutationResult = NonNullable<Awaited<ReturnType<typeof updateCatalogProduct>>>
+    export type UpdateCatalogProductMutationBody = ProductRequest
+    export type UpdateCatalogProductMutationError = HttpValidationProblemDetails | ProblemDetails
+
+    export const useUpdateCatalogProduct = <TError = HttpValidationProblemDetails | ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateCatalogProduct>>, TError,{id: string;data: ProductRequest}, TContext>, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateCatalogProduct>>,
+        TError,
+        {id: string;data: ProductRequest},
+        TContext
+      > => {
+
+      const mutationOptions = getUpdateCatalogProductMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type deleteCatalogProductResponse204 = {
+  data: void
+  status: 204
+}
+
+export type deleteCatalogProductResponse409 = {
+  data: ProblemDetails
+  status: 409
+}
+    
+export type deleteCatalogProductResponseSuccess = (deleteCatalogProductResponse204) & {
+  headers: Headers;
+};
+export type deleteCatalogProductResponseError = (deleteCatalogProductResponse409) & {
+  headers: Headers;
+};
+
+export type deleteCatalogProductResponse = (deleteCatalogProductResponseSuccess | deleteCatalogProductResponseError)
+
+export const getDeleteCatalogProductUrl = (id: string,) => {
+
+
+  
+
+  return `/api/v1/seller/catalog/products/${id}`
+}
+
+export const deleteCatalogProduct = async (id: string, options?: RequestInit): Promise<deleteCatalogProductResponse> => {
+  
+  return marketFetch<deleteCatalogProductResponse>(getDeleteCatalogProductUrl(id),
+  {      
+    ...options,
+    method: 'DELETE'
+    
+    
+  }
+);}
+
+
+
+
+export const getDeleteCatalogProductMutationOptions = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteCatalogProduct>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof marketFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteCatalogProduct>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['deleteCatalogProduct'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteCatalogProduct>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteCatalogProduct(id,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteCatalogProductMutationResult = NonNullable<Awaited<ReturnType<typeof deleteCatalogProduct>>>
+    
+    export type DeleteCatalogProductMutationError = ProblemDetails
+
+    export const useDeleteCatalogProduct = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteCatalogProduct>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteCatalogProduct>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+
+      const mutationOptions = getDeleteCatalogProductMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type publishCatalogProductResponse204 = {
+  data: void
+  status: 204
+}
+
+export type publishCatalogProductResponse400 = {
+  data: HttpValidationProblemDetails
+  status: 400
+}
+    
+export type publishCatalogProductResponseSuccess = (publishCatalogProductResponse204) & {
+  headers: Headers;
+};
+export type publishCatalogProductResponseError = (publishCatalogProductResponse400) & {
+  headers: Headers;
+};
+
+export type publishCatalogProductResponse = (publishCatalogProductResponseSuccess | publishCatalogProductResponseError)
+
+export const getPublishCatalogProductUrl = (id: string,) => {
+
+
+  
+
+  return `/api/v1/seller/catalog/products/${id}/publish`
+}
+
+export const publishCatalogProduct = async (id: string, options?: RequestInit): Promise<publishCatalogProductResponse> => {
+  
+  return marketFetch<publishCatalogProductResponse>(getPublishCatalogProductUrl(id),
+  {      
+    ...options,
+    method: 'POST'
+    
+    
+  }
+);}
+
+
+
+
+export const getPublishCatalogProductMutationOptions = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof publishCatalogProduct>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof marketFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof publishCatalogProduct>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['publishCatalogProduct'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof publishCatalogProduct>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  publishCatalogProduct(id,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PublishCatalogProductMutationResult = NonNullable<Awaited<ReturnType<typeof publishCatalogProduct>>>
+    
+    export type PublishCatalogProductMutationError = HttpValidationProblemDetails
+
+    export const usePublishCatalogProduct = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof publishCatalogProduct>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof publishCatalogProduct>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+
+      const mutationOptions = getPublishCatalogProductMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type deactivateCatalogProductResponse204 = {
+  data: void
+  status: 204
+}
+    
+export type deactivateCatalogProductResponseSuccess = (deactivateCatalogProductResponse204) & {
+  headers: Headers;
+};
+;
+
+export type deactivateCatalogProductResponse = (deactivateCatalogProductResponseSuccess)
+
+export const getDeactivateCatalogProductUrl = (id: string,) => {
+
+
+  
+
+  return `/api/v1/seller/catalog/products/${id}/deactivate`
+}
+
+export const deactivateCatalogProduct = async (id: string, options?: RequestInit): Promise<deactivateCatalogProductResponse> => {
+  
+  return marketFetch<deactivateCatalogProductResponse>(getDeactivateCatalogProductUrl(id),
+  {      
+    ...options,
+    method: 'POST'
+    
+    
+  }
+);}
+
+
+
+
+export const getDeactivateCatalogProductMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deactivateCatalogProduct>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof marketFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deactivateCatalogProduct>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['deactivateCatalogProduct'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deactivateCatalogProduct>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  deactivateCatalogProduct(id,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeactivateCatalogProductMutationResult = NonNullable<Awaited<ReturnType<typeof deactivateCatalogProduct>>>
+    
+    export type DeactivateCatalogProductMutationError = unknown
+
+    export const useDeactivateCatalogProduct = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deactivateCatalogProduct>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deactivateCatalogProduct>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+
+      const mutationOptions = getDeactivateCatalogProductMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type uploadCatalogProductPhotoResponse200 = {
+  data: ProductDto
+  status: 200
+}
+
+export type uploadCatalogProductPhotoResponse400 = {
+  data: HttpValidationProblemDetails
+  status: 400
+}
+    
+export type uploadCatalogProductPhotoResponseSuccess = (uploadCatalogProductPhotoResponse200) & {
+  headers: Headers;
+};
+export type uploadCatalogProductPhotoResponseError = (uploadCatalogProductPhotoResponse400) & {
+  headers: Headers;
+};
+
+export type uploadCatalogProductPhotoResponse = (uploadCatalogProductPhotoResponseSuccess | uploadCatalogProductPhotoResponseError)
+
+export const getUploadCatalogProductPhotoUrl = (id: string,) => {
+
+
+  
+
+  return `/api/v1/seller/catalog/products/${id}/photos`
+}
+
+export const uploadCatalogProductPhoto = async (id: string,
+    uploadCatalogProductPhotoBody: UploadCatalogProductPhotoBody, options?: RequestInit): Promise<uploadCatalogProductPhotoResponse> => {
+    const formData = new FormData();
+formData.append(`file`, uploadCatalogProductPhotoBody.file)
+
+  return marketFetch<uploadCatalogProductPhotoResponse>(getUploadCatalogProductPhotoUrl(id),
+  {      
+    ...options,
+    method: 'POST'
+    ,
+    body: 
+      formData,
+  }
+);}
+
+
+
+
+export const getUploadCatalogProductPhotoMutationOptions = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof uploadCatalogProductPhoto>>, TError,{id: string;data: UploadCatalogProductPhotoBody}, TContext>, request?: SecondParameter<typeof marketFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof uploadCatalogProductPhoto>>, TError,{id: string;data: UploadCatalogProductPhotoBody}, TContext> => {
+
+const mutationKey = ['uploadCatalogProductPhoto'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof uploadCatalogProductPhoto>>, {id: string;data: UploadCatalogProductPhotoBody}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  uploadCatalogProductPhoto(id,data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UploadCatalogProductPhotoMutationResult = NonNullable<Awaited<ReturnType<typeof uploadCatalogProductPhoto>>>
+    export type UploadCatalogProductPhotoMutationBody = UploadCatalogProductPhotoBody
+    export type UploadCatalogProductPhotoMutationError = HttpValidationProblemDetails
+
+    export const useUploadCatalogProductPhoto = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof uploadCatalogProductPhoto>>, TError,{id: string;data: UploadCatalogProductPhotoBody}, TContext>, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof uploadCatalogProductPhoto>>,
+        TError,
+        {id: string;data: UploadCatalogProductPhotoBody},
+        TContext
+      > => {
+
+      const mutationOptions = getUploadCatalogProductPhotoMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type deleteCatalogProductPhotoResponse204 = {
+  data: void
+  status: 204
+}
+    
+export type deleteCatalogProductPhotoResponseSuccess = (deleteCatalogProductPhotoResponse204) & {
+  headers: Headers;
+};
+;
+
+export type deleteCatalogProductPhotoResponse = (deleteCatalogProductPhotoResponseSuccess)
+
+export const getDeleteCatalogProductPhotoUrl = (id: string,
+    photoId: string,) => {
+
+
+  
+
+  return `/api/v1/seller/catalog/products/${id}/photos/${photoId}`
+}
+
+export const deleteCatalogProductPhoto = async (id: string,
+    photoId: string, options?: RequestInit): Promise<deleteCatalogProductPhotoResponse> => {
+  
+  return marketFetch<deleteCatalogProductPhotoResponse>(getDeleteCatalogProductPhotoUrl(id,photoId),
+  {      
+    ...options,
+    method: 'DELETE'
+    
+    
+  }
+);}
+
+
+
+
+export const getDeleteCatalogProductPhotoMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteCatalogProductPhoto>>, TError,{id: string;photoId: string}, TContext>, request?: SecondParameter<typeof marketFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteCatalogProductPhoto>>, TError,{id: string;photoId: string}, TContext> => {
+
+const mutationKey = ['deleteCatalogProductPhoto'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteCatalogProductPhoto>>, {id: string;photoId: string}> = (props) => {
+          const {id,photoId} = props ?? {};
+
+          return  deleteCatalogProductPhoto(id,photoId,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteCatalogProductPhotoMutationResult = NonNullable<Awaited<ReturnType<typeof deleteCatalogProductPhoto>>>
+    
+    export type DeleteCatalogProductPhotoMutationError = unknown
+
+    export const useDeleteCatalogProductPhoto = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteCatalogProductPhoto>>, TError,{id: string;photoId: string}, TContext>, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteCatalogProductPhoto>>,
+        TError,
+        {id: string;photoId: string},
+        TContext
+      > => {
+
+      const mutationOptions = getDeleteCatalogProductPhotoMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type adjustCatalogVariantStockResponse200 = {
+  data: ProductVariantDto
+  status: 200
+}
+
+export type adjustCatalogVariantStockResponse400 = {
+  data: HttpValidationProblemDetails
+  status: 400
+}
+
+export type adjustCatalogVariantStockResponse409 = {
+  data: ProblemDetails
+  status: 409
+}
+    
+export type adjustCatalogVariantStockResponseSuccess = (adjustCatalogVariantStockResponse200) & {
+  headers: Headers;
+};
+export type adjustCatalogVariantStockResponseError = (adjustCatalogVariantStockResponse400 | adjustCatalogVariantStockResponse409) & {
+  headers: Headers;
+};
+
+export type adjustCatalogVariantStockResponse = (adjustCatalogVariantStockResponseSuccess | adjustCatalogVariantStockResponseError)
+
+export const getAdjustCatalogVariantStockUrl = (id: string,
+    variantId: string,) => {
+
+
+  
+
+  return `/api/v1/seller/catalog/products/${id}/variants/${variantId}/stock`
+}
+
+export const adjustCatalogVariantStock = async (id: string,
+    variantId: string,
+    adjustStockRequest: AdjustStockRequest, options?: RequestInit): Promise<adjustCatalogVariantStockResponse> => {
+  
+  return marketFetch<adjustCatalogVariantStockResponse>(getAdjustCatalogVariantStockUrl(id,variantId),
+  {      
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      adjustStockRequest,)
+  }
+);}
+
+
+
+
+export const getAdjustCatalogVariantStockMutationOptions = <TError = HttpValidationProblemDetails | ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adjustCatalogVariantStock>>, TError,{id: string;variantId: string;data: AdjustStockRequest}, TContext>, request?: SecondParameter<typeof marketFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof adjustCatalogVariantStock>>, TError,{id: string;variantId: string;data: AdjustStockRequest}, TContext> => {
+
+const mutationKey = ['adjustCatalogVariantStock'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof adjustCatalogVariantStock>>, {id: string;variantId: string;data: AdjustStockRequest}> = (props) => {
+          const {id,variantId,data} = props ?? {};
+
+          return  adjustCatalogVariantStock(id,variantId,data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AdjustCatalogVariantStockMutationResult = NonNullable<Awaited<ReturnType<typeof adjustCatalogVariantStock>>>
+    export type AdjustCatalogVariantStockMutationBody = AdjustStockRequest
+    export type AdjustCatalogVariantStockMutationError = HttpValidationProblemDetails | ProblemDetails
+
+    export const useAdjustCatalogVariantStock = <TError = HttpValidationProblemDetails | ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adjustCatalogVariantStock>>, TError,{id: string;variantId: string;data: AdjustStockRequest}, TContext>, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof adjustCatalogVariantStock>>,
+        TError,
+        {id: string;variantId: string;data: AdjustStockRequest},
+        TContext
+      > => {
+
+      const mutationOptions = getAdjustCatalogVariantStockMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type downloadProductImportTemplateResponse200 = {
+  data: void
+  status: 200
+}
+    
+export type downloadProductImportTemplateResponseSuccess = (downloadProductImportTemplateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type downloadProductImportTemplateResponse = (downloadProductImportTemplateResponseSuccess)
+
+export const getDownloadProductImportTemplateUrl = (params?: DownloadProductImportTemplateParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/seller/catalog/products/import/template?${stringifiedParams}` : `/api/v1/seller/catalog/products/import/template`
+}
+
+export const downloadProductImportTemplate = async (params?: DownloadProductImportTemplateParams, options?: RequestInit): Promise<downloadProductImportTemplateResponse> => {
+  
+  return marketFetch<downloadProductImportTemplateResponse>(getDownloadProductImportTemplateUrl(params),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+
+
+export const getDownloadProductImportTemplateQueryKey = (params?: DownloadProductImportTemplateParams,) => {
+    return [
+    `/api/v1/seller/catalog/products/import/template`, ...(params ? [params]: [])
+    ] as const;
+    }
+
+    
+export const getDownloadProductImportTemplateQueryOptions = <TData = Awaited<ReturnType<typeof downloadProductImportTemplate>>, TError = unknown>(params?: DownloadProductImportTemplateParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadProductImportTemplate>>, TError, TData>>, request?: SecondParameter<typeof marketFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getDownloadProductImportTemplateQueryKey(params);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof downloadProductImportTemplate>>> = ({ signal }) => downloadProductImportTemplate(params, { signal, ...requestOptions });
+
+      
+
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof downloadProductImportTemplate>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type DownloadProductImportTemplateQueryResult = NonNullable<Awaited<ReturnType<typeof downloadProductImportTemplate>>>
+export type DownloadProductImportTemplateQueryError = unknown
+
+
+export function useDownloadProductImportTemplate<TData = Awaited<ReturnType<typeof downloadProductImportTemplate>>, TError = unknown>(
+ params: undefined |  DownloadProductImportTemplateParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadProductImportTemplate>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof downloadProductImportTemplate>>,
+          TError,
+          Awaited<ReturnType<typeof downloadProductImportTemplate>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useDownloadProductImportTemplate<TData = Awaited<ReturnType<typeof downloadProductImportTemplate>>, TError = unknown>(
+ params?: DownloadProductImportTemplateParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadProductImportTemplate>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof downloadProductImportTemplate>>,
+          TError,
+          Awaited<ReturnType<typeof downloadProductImportTemplate>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useDownloadProductImportTemplate<TData = Awaited<ReturnType<typeof downloadProductImportTemplate>>, TError = unknown>(
+ params?: DownloadProductImportTemplateParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadProductImportTemplate>>, TError, TData>>, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useDownloadProductImportTemplate<TData = Awaited<ReturnType<typeof downloadProductImportTemplate>>, TError = unknown>(
+ params?: DownloadProductImportTemplateParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadProductImportTemplate>>, TError, TData>>, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getDownloadProductImportTemplateQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+export type importCatalogProductsResponse200 = {
+  data: ImportProductsResultDto
+  status: 200
+}
+
+export type importCatalogProductsResponse400 = {
+  data: HttpValidationProblemDetails
+  status: 400
+}
+    
+export type importCatalogProductsResponseSuccess = (importCatalogProductsResponse200) & {
+  headers: Headers;
+};
+export type importCatalogProductsResponseError = (importCatalogProductsResponse400) & {
+  headers: Headers;
+};
+
+export type importCatalogProductsResponse = (importCatalogProductsResponseSuccess | importCatalogProductsResponseError)
+
+export const getImportCatalogProductsUrl = () => {
+
+
+  
+
+  return `/api/v1/seller/catalog/products/import`
+}
+
+export const importCatalogProducts = async (importCatalogProductsBody: ImportCatalogProductsBody, options?: RequestInit): Promise<importCatalogProductsResponse> => {
+    const formData = new FormData();
+formData.append(`file`, importCatalogProductsBody.file)
+
+  return marketFetch<importCatalogProductsResponse>(getImportCatalogProductsUrl(),
+  {      
+    ...options,
+    method: 'POST'
+    ,
+    body: 
+      formData,
+  }
+);}
+
+
+
+
+export const getImportCatalogProductsMutationOptions = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof importCatalogProducts>>, TError,{data: ImportCatalogProductsBody}, TContext>, request?: SecondParameter<typeof marketFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof importCatalogProducts>>, TError,{data: ImportCatalogProductsBody}, TContext> => {
+
+const mutationKey = ['importCatalogProducts'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof importCatalogProducts>>, {data: ImportCatalogProductsBody}> = (props) => {
+          const {data} = props ?? {};
+
+          return  importCatalogProducts(data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ImportCatalogProductsMutationResult = NonNullable<Awaited<ReturnType<typeof importCatalogProducts>>>
+    export type ImportCatalogProductsMutationBody = ImportCatalogProductsBody
+    export type ImportCatalogProductsMutationError = HttpValidationProblemDetails
+
+    export const useImportCatalogProducts = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof importCatalogProducts>>, TError,{data: ImportCatalogProductsBody}, TContext>, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof importCatalogProducts>>,
+        TError,
+        {data: ImportCatalogProductsBody},
+        TContext
+      > => {
+
+      const mutationOptions = getImportCatalogProductsMutationOptions(options);
 
       return useMutation(mutationOptions, queryClient);
     }
