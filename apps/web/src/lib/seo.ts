@@ -1,4 +1,4 @@
-import type { PublicMenuData, PublicReviewsData, PublicSellerDetail } from './server-api';
+import type { PublicMenuData, PublicProduct, PublicReviewsData, PublicSellerDetail } from './server-api';
 
 /** Serializa JSON-LD neutralizando '<' para evitar fechamento prematuro de <script>. */
 export function safeJsonLd(data: unknown): string {
@@ -114,6 +114,89 @@ export function buildBreadcrumbJsonLd(siteUrl: string, seller: PublicSellerDetai
       { '@type': 'ListItem', position: 1, name: 'Início', item: `${base}/` },
       { '@type': 'ListItem', position: 2, name: 'Lojas', item: `${base}/#lojas` },
       { '@type': 'ListItem', position: 3, name: seller.tradeName, item: `${base}/lojas/${seller.slug}` },
+    ],
+  };
+}
+
+/** Dados estruturados Schema.org Product para páginas SSR de produto de varejo (F3-WEB-01). */
+export function buildProductJsonLd(
+  siteUrl: string,
+  apiPublicUrl: string,
+  seller: PublicSellerDetail,
+  product: PublicProduct,
+  reviews: PublicReviewsData | null,
+): Record<string, unknown> {
+  const base = siteUrl.replace(/\/$/, '');
+  const url = `${base}/lojas/${seller.slug}/produtos/${product.slug}`;
+  const images = product.photos
+    .map((p) => resolvePublicUrl(apiPublicUrl, p.url))
+    .filter((u): u is string => Boolean(u));
+  const fallbackImage = resolvePublicUrl(apiPublicUrl, seller.logoUrl ?? seller.coverUrl);
+
+  const offers = product.variants.map((v) => ({
+    '@type': 'Offer',
+    url,
+    sku: v.sku,
+    price: (v.priceCents / 100).toFixed(2),
+    priceCurrency: 'BRL',
+    availability: v.available && !v.soldOut ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+    seller: {
+      '@type': 'Organization',
+      name: seller.tradeName,
+      url: `${base}/lojas/${seller.slug}`,
+    },
+  }));
+
+  const json: Record<string, unknown> = {
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    name: product.name,
+    url,
+    sku: product.variants[0]?.sku ?? product.id,
+    offers: offers.length === 1 ? offers[0] : offers,
+  };
+
+  if (product.description) {
+    json.description = product.description;
+  }
+
+  if (product.brand) {
+    json.brand = { '@type': 'Brand', name: product.brand };
+  }
+
+  if (images.length > 0) {
+    json.image = images;
+  } else if (fallbackImage) {
+    json.image = [fallbackImage];
+  }
+
+  if (reviews && !reviews.summary.isNew && reviews.summary.average != null && reviews.summary.reviewCount >= 5) {
+    json.aggregateRating = {
+      '@type': 'AggregateRating',
+      ratingValue: Number(reviews.summary.average.toFixed(1)),
+      reviewCount: reviews.summary.reviewCount,
+      bestRating: 5,
+      worstRating: 1,
+    };
+  }
+
+  return json;
+}
+
+export function buildProductBreadcrumbJsonLd(
+  siteUrl: string,
+  seller: PublicSellerDetail,
+  product: PublicProduct,
+): Record<string, unknown> {
+  const base = siteUrl.replace(/\/$/, '');
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Início', item: `${base}/` },
+      { '@type': 'ListItem', position: 2, name: 'Lojas', item: `${base}/#lojas` },
+      { '@type': 'ListItem', position: 3, name: seller.tradeName, item: `${base}/lojas/${seller.slug}` },
+      { '@type': 'ListItem', position: 4, name: product.name, item: `${base}/lojas/${seller.slug}/produtos/${product.slug}` },
     ],
   };
 }

@@ -1,12 +1,22 @@
 import type { MetadataRoute } from 'next';
-import { fetchPublicSellers, SITE_URL } from '../lib/server-api';
+import { fetchPublicProducts, fetchPublicSellers, SITE_URL } from '../lib/server-api';
 
 export const dynamic = 'force-dynamic';
 
-/** sitemap.xml dinâmico com todas as lojas aprovadas em cidades abertas (SPEC-WEB-001 RN-WEB-04, CA-WEB-03). */
+/** sitemap.xml dinâmico com todas as lojas aprovadas e seus produtos publicados (SPEC-WEB-001 + F3-WEB-01). */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const sellers = await fetchPublicSellers();
+  const catalogs = await Promise.all(sellers.map((s) => fetchPublicProducts(s.slug)));
   const now = new Date();
+  const productEntries: MetadataRoute.Sitemap = catalogs.flatMap((cat) =>
+    (cat?.products ?? []).map((product) => ({
+      url: `${SITE_URL}/lojas/${cat!.sellerSlug}/produtos/${product.slug}`,
+      lastModified: now,
+      changeFrequency: 'hourly' as const,
+      priority: 0.7,
+    })),
+  );
+
   return [
     {
       url: `${SITE_URL}/`,
@@ -20,5 +30,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: 'hourly' as const,
       priority: 0.8,
     })),
+    ...productEntries,
   ];
 }

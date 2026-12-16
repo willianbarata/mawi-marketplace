@@ -18,6 +18,10 @@ export default function RootLayout() {
             <Stack.Screen name="not-served" options={{ title: t('geo.notServed.title') }} />
             <Stack.Screen name="addresses" options={{ title: t('geo.addresses.title') }} />
             <Stack.Screen name="store/[slug]" options={{ title: t('catalog.public.title') }} />
+            <Stack.Screen name="stores" options={{ title: t('verticals.stores') }} />
+            <Stack.Screen name="product/[sellerSlug]/[productSlug]" options={{ title: t('market.storeProductsTitle') }} />
+            <Stack.Screen name="market-cart" options={{ title: t('market.cartTitle') }} />
+            <Stack.Screen name="checkout/[id]" options={{ title: t('market.checkoutTitle') }} />
             <Stack.Screen name="cart" options={{ title: t('cart.title') }} />
             <Stack.Screen name="orders" options={{ title: t('myOrders.title') }} />
             <Stack.Screen name="order/[id]" options={{ title: t('nav.orders') }} />

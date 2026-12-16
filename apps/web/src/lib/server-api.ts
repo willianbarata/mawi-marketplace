@@ -91,6 +91,48 @@ export interface PublicMenuData {
   sections: PublicMenuSection[];
 }
 
+export interface PublicProductVariant {
+  id: string;
+  sku: string;
+  name: string;
+  options: Record<string, string>;
+  priceCents: number;
+  compareAtPriceCents: number | null;
+  availableStock: number;
+  available: boolean;
+  soldOut: boolean;
+}
+
+export interface PublicProduct {
+  id: string;
+  categoryId: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  brand: string | null;
+  weightGrams: number;
+  widthCm: number;
+  heightCm: number;
+  lengthCm: number;
+  attributes: Record<string, string>;
+  photos: PublicMenuPhoto[];
+  minPriceCents: number;
+  available: boolean;
+  soldOut: boolean;
+  variants: PublicProductVariant[];
+}
+
+export interface PublicProductsData {
+  sellerSlug: string;
+  tradeName: string;
+  status: PublicStoreStatus;
+  products: PublicProduct[];
+  logoUrl?: string | null;
+  logoThumbUrl?: string | null;
+  coverUrl?: string | null;
+  coverThumbUrl?: string | null;
+}
+
 export interface PublicReviewItem {
   id: string;
   authorFirstName: string | null;
@@ -138,6 +180,10 @@ export async function fetchPublicSeller(slug: string): Promise<PublicSellerDetai
 
 export async function fetchPublicMenu(slug: string): Promise<PublicMenuData | null> {
   return getJson<PublicMenuData>(`/api/v1/public/sellers/${encodeURIComponent(slug)}/menu`);
+}
+
+export async function fetchPublicProducts(slug: string): Promise<PublicProductsData | null> {
+  return getJson<PublicProductsData>(`/api/v1/public/sellers/${encodeURIComponent(slug)}/products`);
 }
 
 export async function fetchPublicReviews(slug: string): Promise<PublicReviewsData | null> {

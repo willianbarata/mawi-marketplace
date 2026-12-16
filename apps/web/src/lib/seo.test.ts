@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { buildBreadcrumbJsonLd, buildRestaurantJsonLd, safeJsonLd, safeNextPath } from './seo';
-import type { PublicMenuData, PublicReviewsData, PublicSellerDetail } from './server-api';
+import {
+  buildBreadcrumbJsonLd,
+  buildProductBreadcrumbJsonLd,
+  buildProductJsonLd,
+  buildRestaurantJsonLd,
+  safeJsonLd,
+  safeNextPath,
+} from './seo';
+import type { PublicMenuData, PublicProduct, PublicReviewsData, PublicSellerDetail } from './server-api';
 
 const seller: PublicSellerDetail = {
   slug: 'pizzaria-forno-da-praca-11e001',
@@ -114,5 +121,61 @@ describe('SPEC-WEB-001 SEO builders', () => {
     };
     const jsonLogo = buildRestaurantJsonLd('https://mawi.app', 'https://api.mawi.app', onlyLogo, menu, null);
     expect(jsonLogo.image).toBe('https://api.mawi.app/api/v1/files/public/sellers/1/logo/a.png');
+  });
+
+  it('F3_WEB_01_gera_JSON_LD_Product_e_Breadcrumb_para_produto_de_varejo', () => {
+    const product: PublicProduct = {
+      id: 'prod-1',
+      categoryId: 'cat-1',
+      name: 'Ventilador de mesa 30 cm',
+      slug: 'ventilador-de-mesa-30-cm',
+      description: '3 velocidades silencioso',
+      brand: 'Ventilar',
+      weightGrams: 1800,
+      widthCm: 32,
+      heightCm: 40,
+      lengthCm: 25,
+      attributes: { voltagem: '110V' },
+      photos: [{ id: 'ph-1', url: '/api/v1/files/public/vent.jpg', thumbUrl: '/api/v1/files/public/vent_t.jpg' }],
+      minPriceCents: 14990,
+      available: true,
+      soldOut: false,
+      variants: [
+        {
+          id: 'var-1',
+          sku: 'VENT-30-110',
+          name: '110V Preto',
+          options: { voltagem: '110V' },
+          priceCents: 14990,
+          compareAtPriceCents: 17990,
+          availableStock: 6,
+          available: true,
+          soldOut: false,
+        },
+      ],
+    };
+
+    const json = buildProductJsonLd('https://mawi.app', 'https://api.mawi.app', seller, product, null);
+    expect(json['@type']).toBe('Product');
+    expect(json.name).toBe('Ventilador de mesa 30 cm');
+    expect(json.sku).toBe('VENT-30-110');
+    expect(json.brand).toEqual({ '@type': 'Brand', name: 'Ventilar' });
+    expect(json.offers).toEqual({
+      '@type': 'Offer',
+      url: `https://mawi.app/lojas/${seller.slug}/produtos/${product.slug}`,
+      sku: 'VENT-30-110',
+      price: '149.90',
+      priceCurrency: 'BRL',
+      availability: 'https://schema.org/InStock',
+      seller: {
+        '@type': 'Organization',
+        name: seller.tradeName,
+        url: `https://mawi.app/lojas/${seller.slug}`,
+      },
+    });
+
+    const crumb = buildProductBreadcrumbJsonLd('https://mawi.app', seller, product);
+    expect(crumb['@type']).toBe('BreadcrumbList');
+    expect((crumb.itemListElement as unknown[]).length).toBe(4);
   });
 });

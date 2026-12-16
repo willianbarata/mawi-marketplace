@@ -6,7 +6,7 @@ import Container from '@mui/material/Container';
 import Typography from '@mui/material/Typography';
 import { t } from '@mawi-market/i18n';
 import { buildBreadcrumbJsonLd, buildRestaurantJsonLd, primaryStoreImageUrl, safeJsonLd } from '../../../lib/seo';
-import { fetchPublicMenu, fetchPublicReviews, fetchPublicSeller, PUBLIC_API_URL, SITE_URL } from '../../../lib/server-api';
+import { fetchPublicMenu, fetchPublicProducts, fetchPublicReviews, fetchPublicSeller, PUBLIC_API_URL, SITE_URL } from '../../../lib/server-api';
 import { StoreMenuClient } from './StoreMenuClient';
 
 export const dynamic = 'force-dynamic';
@@ -51,9 +51,10 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 /** Página pública SSR da loja (SPEC-WEB-001): SEO, JSON-LD Restaurant/Menu/Breadcrumb e pedido completo pela web. */
 export default async function StorePage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const [seller, menu, reviews] = await Promise.all([
+  const [seller, menu, products, reviews] = await Promise.all([
     fetchPublicSeller(slug),
     fetchPublicMenu(slug),
+    fetchPublicProducts(slug),
     fetchPublicReviews(slug),
   ]);
 
@@ -75,7 +76,7 @@ export default async function StorePage({ params }: { params: Promise<{ slug: st
           {seller.tradeName}
         </Typography>
       </Breadcrumbs>
-      <StoreMenuClient seller={seller} initialMenu={menu} initialReviews={reviews} />
+      <StoreMenuClient seller={seller} initialMenu={menu} initialProducts={products} initialReviews={reviews} />
     </Container>
   );
 }

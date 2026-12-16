@@ -15,10 +15,23 @@ export function Body({ children, muted, testID }: { children: ReactNode; muted?:
   return <Text testID={testID} style={[styles.body, muted && styles.muted]}>{children}</Text>;
 }
 
-export function Button({ label, ...props }: { label: string } & Omit<PressableProps, 'children'>) {
+export function Button({
+  label,
+  variant = 'primary',
+  ...props
+}: { label: string; variant?: 'primary' | 'outline' } & Omit<PressableProps, 'children'>) {
+  const outline = variant === 'outline';
   return (
-    <Pressable accessibilityRole="button" style={({ pressed }) => [styles.button, pressed && styles.pressed]} {...props}>
-      <Text style={styles.buttonText}>{label}</Text>
+    <Pressable
+      accessibilityRole="button"
+      style={({ pressed }) => [
+        styles.button,
+        outline && styles.buttonOutline,
+        pressed && (outline ? styles.pressedOutline : styles.pressed),
+      ]}
+      {...props}
+    >
+      <Text style={[styles.buttonText, outline && styles.buttonTextOutline]}>{label}</Text>
     </Pressable>
   );
 }
@@ -46,7 +59,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
   },
   pressed: { backgroundColor: colors.brand.dark },
+  buttonOutline: { backgroundColor: colors.surface.paper, borderWidth: 1, borderColor: colors.brand.main },
+  pressedOutline: { backgroundColor: colors.surface.background },
   buttonText: { color: colors.brand.contrast, fontSize: typography.size.md, fontWeight: typography.weight.semibold },
+  buttonTextOutline: { color: colors.brand.main },
   card: {
     flexDirection: 'row',
     backgroundColor: colors.surface.paper,

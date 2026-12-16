@@ -23,7 +23,7 @@ import { formatCents } from '@mawi-market/domain-ts';
 import { t, type MessageKey } from '@mawi-market/i18n';
 import { colors } from '@mawi-market/tokens';
 import { PriceTag } from '@mawi-market/ui';
-import type { PublicMenuData, PublicMenuItem, PublicReviewsData, PublicSellerDetail } from '../../../lib/server-api';
+import type { PublicMenuData, PublicMenuItem, PublicProductsData, PublicReviewsData, PublicSellerDetail } from '../../../lib/server-api';
 import { useWebSession } from '../../WebSession';
 
 const brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -32,10 +32,12 @@ const brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' 
 export function StoreMenuClient({
   seller,
   initialMenu,
+  initialProducts,
   initialReviews,
 }: {
   seller: PublicSellerDetail;
   initialMenu: PublicMenuData;
+  initialProducts?: PublicProductsData | null;
   initialReviews: PublicReviewsData | null;
 }) {
   const router = useRouter();
@@ -225,7 +227,70 @@ export function StoreMenuClient({
         </Alert>
       )}
 
-      {initialMenu.sections.length === 0 && <Typography color="text.secondary">{t('catalog.public.empty')}</Typography>}
+      {initialMenu.sections.length === 0 && (initialProducts?.products.length ?? 0) === 0 && (
+        <Typography color="text.secondary">{t('catalog.public.empty')}</Typography>
+      )}
+
+      {initialProducts && initialProducts.products.length > 0 && (
+        <Card variant="outlined" component="section" aria-label={t('market.storeProductsTitle')} data-testid="store-retail-products">
+          <CardContent>
+            <Typography variant="h6" component="h2" fontWeight={700} sx={{ mb: 1.5 }}>
+              {t('market.storeProductsTitle')}
+            </Typography>
+            <Stack divider={<Divider flexItem />} spacing={1.5}>
+              {initialProducts.products.map((prod) => (
+                <Stack
+                  key={prod.id}
+                  direction={{ xs: 'column', sm: 'row' }}
+                  justifyContent="space-between"
+                  alignItems={{ sm: 'center' }}
+                  spacing={1.5}
+                  data-testid="store-retail-product-card"
+                >
+                  <Stack direction="row" spacing={1.5} alignItems="center" sx={{ flex: 1 }}>
+                    {prod.photos[0] && (
+                      <Box
+                        component="img"
+                        src={apiUrl(prod.photos[0].thumbUrl)}
+                        alt={prod.name}
+                        sx={{ width: 64, height: 64, borderRadius: 1.5, objectFit: 'cover', flexShrink: 0 }}
+                      />
+                    )}
+                    <Stack spacing={0.25}>
+                      <Typography fontWeight={700}>{prod.name}</Typography>
+                      {prod.description && (
+                        <Typography variant="body2" color="text.secondary">
+                          {prod.description}
+                        </Typography>
+                      )}
+                      <Stack direction="row" spacing={1} alignItems="center">
+                        <Typography fontWeight={800} color="primary">
+                          {formatCents(prod.minPriceCents)}
+                        </Typography>
+                        <Chip
+                          size="small"
+                          color={!prod.soldOut ? 'success' : 'default'}
+                          variant="outlined"
+                          label={!prod.soldOut ? t('search.inStock') : t('search.soldOut')}
+                        />
+                      </Stack>
+                    </Stack>
+                  </Stack>
+                  <Button
+                    component={Link}
+                    href={`/lojas/${seller.slug}/produtos/${prod.slug}`}
+                    variant="outlined"
+                    size="small"
+                    data-testid="view-retail-product"
+                  >
+                    {t('market.viewProduct')}
+                  </Button>
+                </Stack>
+              ))}
+            </Stack>
+          </CardContent>
+        </Card>
+      )}
 
       {initialMenu.sections.map((section) => (
         <Card key={section.id} variant="outlined" component="section" aria-label={section.name}>

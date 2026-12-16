@@ -7,17 +7,21 @@ import {
   answerSubstitution,
   cancelMyOrder,
   getGetMyOrderQueryKey,
+  getGetMyOrderReturnQueryKey,
   getGetMySupportTicketQueryKey,
   getGetOrderTrackingQueryKey,
   getGetPaymentQueryKey,
   getListMyOrderReviewsQueryKey,
   getListMySupportTicketsQueryKey,
+  markReturnSent,
   openOrderSupportTicket,
   postCustomerSupportMessage,
   reorder,
+  requestReturn,
   startPayment,
   submitOrderReview,
   useGetMyOrder,
+  useGetMyOrderReturn,
   useGetMySupportTicket,
   useGetOrderTracking,
   useGetPayment,
@@ -25,6 +29,7 @@ import {
   useListMySupportTickets,
   type OrderDto,
   type PaymentDto,
+  type ReturnDto,
   type ReviewDto,
   type SupportTicketDto,
   type SupportTicketSummaryDto,
@@ -157,6 +162,14 @@ export default function OrderScreen() {
         {data.cancelReason ? <Body muted>{data.cancelReason}</Body> : null}
       </Card>
 
+      {data.fulfillmentMode === 'pickup' && data.deliveryCode ? (
+        <Card accent={colors.vertical.stores}>
+          <Body>{t('market.pickupBadge')}</Body>
+          <Title>{t('market.pickupCode', { code: data.deliveryCode })}</Title>
+        </Card>
+      ) : null}
+
+      {data.status === 'delivered' && data.isRetail ? <OrderReturnCard orderId={data.id} /> : null}
       {data.status === 'delivered' ? <OrderReviewCard orderId={data.id} /> : null}
       <OrderSupportCard orderId={data.id} />
 
@@ -401,6 +414,112 @@ function OrderSupportCard({ orderId }: { orderId: string }) {
         <Button label={t('support.openTicket')} onPress={() => setShowForm(true)} testID="open-support-ticket" />
       )}
       {statusMsg ? <Body muted testID="support-status">{statusMsg}</Body> : null}
+    </Card>
+  );
+}
+
+const RETURN_REASONS = ['regret', 'defect', 'wrong_item'] as const;
+const LOGISTICS_MODES = ['drop_off_store', 'store_pickup'] as const;
+
+/** Card de devolução e arrependimento 7 dias no App MAWI (F3-APP-01 / SPEC-MKT-002). */
+function OrderReturnCard({ orderId }: { orderId: string }) {
+  const queryClient = useQueryClient();
+  const retQuery = useGetMyOrderReturn(orderId, { query: { enabled: Boolean(orderId), retry: false } });
+  const existing = retQuery.data?.status === 200 ? (retQuery.data.data as ReturnDto) : undefined;
+
+  const [showForm, setShowForm] = useState(false);
+  const [reason, setReason] = useState<(typeof RETURN_REASONS)[number]>('regret');
+  const [logisticsMode, setLogisticsMode] = useState<(typeof LOGISTICS_MODES)[number]>('drop_off_store');
+  const [description, setDescription] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [statusMsg, setStatusMsg] = useState<string>();
+
+  async function submitReturn() {
+    setBusy(true);
+    setStatusMsg(undefined);
+    try {
+      await requestReturn(orderId, {
+        reason,
+        logisticsMode,
+        description: description.trim() || null,
+        items: null,
+      });
+      await queryClient.invalidateQueries({ queryKey: getGetMyOrderReturnQueryKey(orderId) });
+      setShowForm(false);
+    } catch (e) {
+      setStatusMsg(message(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function markSent() {
+    if (!existing) return;
+    setBusy(true);
+    setStatusMsg(undefined);
+    try {
+      await markReturnSent(existing.id);
+      await queryClient.invalidateQueries({ queryKey: getGetMyOrderReturnQueryKey(orderId) });
+    } catch (e) {
+      setStatusMsg(message(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Card accent={colors.vertical.stores} testID="mobile-return-card">
+      <Body>{t('returns.title')}</Body>
+      {existing ? (
+        <View style={{ gap: 6 }}>
+          <Body>{t(k(`returns.status.${existing.status}`))}</Body>
+          <Body muted>{t('returns.refundAmount', { value: formatCents(existing.refundAmountCents) })}</Body>
+          {existing.reverseInstructions ? (
+            <Body muted>{t('returns.storeInstructions', { text: existing.reverseInstructions })}</Body>
+          ) : null}
+          {existing.status === 'approved' ? (
+            <Button label={t('returns.markReturned')} disabled={busy} onPress={() => void markSent()} testID="mobile-mark-returned" />
+          ) : null}
+          {existing.status === 'refunded' ? (
+            <Body>{t('returns.refundedNotice', { value: formatCents(existing.refundAmountCents) })}</Body>
+          ) : null}
+          {existing.status === 'rejected' && existing.sellerDecisionReason ? (
+            <Body muted>{t('returns.rejectedNotice', { reason: existing.sellerDecisionReason })}</Body>
+          ) : null}
+        </View>
+      ) : showForm ? (
+        <View style={{ gap: 6 }}>
+          <Body muted>{t('returns.requestHelp')}</Body>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+            {RETURN_REASONS.map((r) => (
+              <Button
+                key={r}
+                label={`${reason === r ? '✓ ' : ''}${t(k(`returns.reasons.${r}`))}`}
+                onPress={() => setReason(r)}
+              />
+            ))}
+          </View>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+            {LOGISTICS_MODES.map((m) => (
+              <Button
+                key={m}
+                label={`${logisticsMode === m ? '✓ ' : ''}${t(k(`returns.logisticsModes.${m}`))}`}
+                onPress={() => setLogisticsMode(m)}
+              />
+            ))}
+          </View>
+          <Field label={t('returns.description')} value={description} onChangeText={setDescription} />
+          <Button
+            label={t('returns.submit')}
+            disabled={busy || (reason !== 'regret' && description.trim().length < 10)}
+            onPress={() => void submitReturn()}
+            testID="mobile-submit-return"
+          />
+        </View>
+      ) : (
+        <Button label={t('returns.submit')} onPress={() => setShowForm(true)} testID="mobile-open-return" />
+      )}
+      {statusMsg ? <Body muted>{statusMsg}</Body> : null}
     </Card>
   );
 }

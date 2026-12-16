@@ -80,6 +80,14 @@ export default function Home() {
           <Body>{t(`verticals.${v.key}`)}</Body>
           <Body muted>{t(v.description)}</Body>
           {v.key === 'delivery' ? <DeliveryCategories /> : null}
+          {v.key === 'stores' ? (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 }}>
+              <Button label={t('market.exploreStores')} onPress={() => router.push('/stores')} testID="open-stores-tab" />
+              {status === 'signedIn' ? (
+                <Button label={t('market.cartTitle')} variant="outline" onPress={() => router.push('/market-cart')} testID="home-market-cart" />
+              ) : null}
+            </View>
+          ) : null}
         </Card>
       ))}
     </Screen>
