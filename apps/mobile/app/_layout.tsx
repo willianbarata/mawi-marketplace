@@ -26,6 +26,12 @@ export default function RootLayout() {
             <Stack.Screen name="orders" options={{ title: t('myOrders.title') }} />
             <Stack.Screen name="order/[id]" options={{ title: t('nav.orders') }} />
             <Stack.Screen name="notifications" options={{ title: t('notifications.title') }} />
+            <Stack.Screen name="classifieds" options={{ title: t('classifieds.title') }} />
+            <Stack.Screen name="classifieds/[slug]" options={{ title: t('classifieds.nav') }} />
+            <Stack.Screen name="classifieds-new" options={{ title: t('classifieds.form.createTitle') }} />
+            <Stack.Screen name="my-listings" options={{ title: t('classifieds.mine.title') }} />
+            <Stack.Screen name="messages" options={{ title: t('chat.inboxTitle') }} />
+            <Stack.Screen name="messages/[id]" options={{ title: t('chat.nav') }} />
           </Stack>
         </CityProvider>
       </AuthProvider>

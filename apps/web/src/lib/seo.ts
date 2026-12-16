@@ -1,4 +1,21 @@
-import type { PublicMenuData, PublicProduct, PublicReviewsData, PublicSellerDetail } from './server-api';
+import type {
+  PublicListingCard,
+  PublicListingDetail,
+  PublicMenuData,
+  PublicProduct,
+  PublicReviewsData,
+  PublicSellerDetail,
+} from './server-api';
+
+/** Normaliza segmento de URL (cidade/categoria) sem acentos para rotas SEO (F4-WEB-01). */
+export function slugifySegment(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
 
 /** Serializa JSON-LD neutralizando '<' para evitar fechamento prematuro de <script>. */
 export function safeJsonLd(data: unknown): string {
@@ -198,5 +215,134 @@ export function buildProductBreadcrumbJsonLd(
       { '@type': 'ListItem', position: 3, name: seller.tradeName, item: `${base}/lojas/${seller.slug}` },
       { '@type': 'ListItem', position: 4, name: product.name, item: `${base}/lojas/${seller.slug}/produtos/${product.slug}` },
     ],
+  };
+}
+
+function schemaCondition(condition: string): string {
+  switch (condition) {
+    case 'new':
+      return 'https://schema.org/NewCondition';
+    case 'for_parts':
+      return 'https://schema.org/DamagedCondition';
+    default:
+      return 'https://schema.org/UsedCondition';
+  }
+}
+
+/** Dados estruturados Schema.org Product para anúncio do Desapega (F4-WEB-01). */
+export function buildListingJsonLd(
+  siteUrl: string,
+  apiPublicUrl: string,
+  listing: PublicListingDetail,
+): Record<string, unknown> {
+  const base = siteUrl.replace(/\/$/, '');
+  const url = `${base}/desapega/${listing.slug}`;
+  const images = listing.photos
+    .map((p) => resolvePublicUrl(apiPublicUrl, p.url))
+    .filter((u): u is string => Boolean(u));
+
+  const offer: Record<string, unknown> = {
+    '@type': 'Offer',
+    url,
+    priceCurrency: 'BRL',
+    availability: 'https://schema.org/InStock',
+    itemCondition: schemaCondition(listing.condition),
+    areaServed: {
+      '@type': 'City',
+      name: `${listing.city}, ${listing.state}`,
+    },
+    seller: {
+      '@type': 'Person',
+      name: listing.sellerFirstName ?? 'Anunciante MAWI',
+    },
+  };
+
+  if (listing.priceCents != null) {
+    offer.price = (listing.priceCents / 100).toFixed(2);
+  }
+
+  const json: Record<string, unknown> = {
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    name: listing.title,
+    description: listing.description,
+    category: listing.categoryName,
+    url,
+    offers: offer,
+  };
+
+  if (images.length > 0) {
+    json.image = images;
+  }
+
+  return json;
+}
+
+export function buildListingBreadcrumbJsonLd(
+  siteUrl: string,
+  listing: PublicListingDetail,
+): Record<string, unknown> {
+  const base = siteUrl.replace(/\/$/, '');
+  const citySlug = slugifySegment(listing.city);
+  const catSlug = slugifySegment(listing.categoryName);
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Início', item: `${base}/` },
+      { '@type': 'ListItem', position: 2, name: 'Desapega', item: `${base}/desapega` },
+      {
+        '@type': 'ListItem',
+        position: 3,
+        name: listing.categoryName,
+        item: `${base}/desapega/cidade/${citySlug}/${catSlug}`,
+      },
+      { '@type': 'ListItem', position: 4, name: listing.title, item: `${base}/desapega/${listing.slug}` },
+    ],
+  };
+}
+
+export function buildClassifiedsCategoryBreadcrumbJsonLd(
+  siteUrl: string,
+  cityName: string,
+  categoryName: string,
+  citySlug: string,
+  categorySlug: string,
+): Record<string, unknown> {
+  const base = siteUrl.replace(/\/$/, '');
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Início', item: `${base}/` },
+      { '@type': 'ListItem', position: 2, name: 'Desapega', item: `${base}/desapega` },
+      {
+        '@type': 'ListItem',
+        position: 3,
+        name: `${categoryName} em ${cityName}`,
+        item: `${base}/desapega/cidade/${citySlug}/${categorySlug}`,
+      },
+    ],
+  };
+}
+
+export function buildClassifiedsItemListJsonLd(
+  siteUrl: string,
+  cityName: string,
+  categoryName: string,
+  items: PublicListingCard[],
+): Record<string, unknown> {
+  const base = siteUrl.replace(/\/$/, '');
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'ItemList',
+    name: `${categoryName} em ${cityName}`,
+    numberOfItems: items.length,
+    itemListElement: items.map((item, idx) => ({
+      '@type': 'ListItem',
+      position: idx + 1,
+      url: `${base}/desapega/${item.slug}`,
+      name: item.title,
+    })),
   };
 }

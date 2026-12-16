@@ -62,6 +62,7 @@ public sealed class AdsModule : IModule, IModuleMigrator
 
         pub.MapGet("/showcase", async (string? city, int? limit, IDispatcher d, CancellationToken ct) =>
                 (await d.Send(new ListHomeShowcaseQuery(city, limit ?? 12), ct)).ToHttp())
+            .CacheOutput(PublicCache.Short)
             .Produces<IReadOnlyList<ShowcaseListingDto>>()
             .WithName("ListHomeShowcase");
 

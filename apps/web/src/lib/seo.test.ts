@@ -1,13 +1,25 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildBreadcrumbJsonLd,
+  buildClassifiedsCategoryBreadcrumbJsonLd,
+  buildClassifiedsItemListJsonLd,
+  buildListingBreadcrumbJsonLd,
+  buildListingJsonLd,
   buildProductBreadcrumbJsonLd,
   buildProductJsonLd,
   buildRestaurantJsonLd,
   safeJsonLd,
   safeNextPath,
+  slugifySegment,
 } from './seo';
-import type { PublicMenuData, PublicProduct, PublicReviewsData, PublicSellerDetail } from './server-api';
+import type {
+  PublicListingCard,
+  PublicListingDetail,
+  PublicMenuData,
+  PublicProduct,
+  PublicReviewsData,
+  PublicSellerDetail,
+} from './server-api';
 
 const seller: PublicSellerDetail = {
   slug: 'pizzaria-forno-da-praca-11e001',
@@ -177,5 +189,79 @@ describe('SPEC-WEB-001 SEO builders', () => {
     const crumb = buildProductBreadcrumbJsonLd('https://mawi.app', seller, product);
     expect(crumb['@type']).toBe('BreadcrumbList');
     expect((crumb.itemListElement as unknown[]).length).toBe(4);
+  });
+
+  it('F4_WEB_01_gera_JSON_LD_anuncio_Desapega_e_categoria_cidade', () => {
+    expect(slugifySegment('Cidade Exemplo')).toBe('cidade-exemplo');
+    expect(slugifySegment('Celulares e eletrônicos')).toBe('celulares-e-eletronicos');
+
+    const listing: PublicListingDetail = {
+      id: 'lst-1',
+      categoryId: 'cat-1',
+      categoryName: 'Móveis',
+      title: 'Mesa de jantar 6 lugares',
+      slug: 'mesa-de-jantar-6-lugares-abc',
+      description: 'Mesa madeira maciça sem riscos.',
+      priceCents: 119000,
+      previousPriceCents: 140000,
+      condition: 'like_new',
+      acceptsTrade: false,
+      attributes: {},
+      city: 'Cidade Exemplo',
+      state: 'SP',
+      district: 'Centro',
+      approxLatitude: -22.32,
+      approxLongitude: -49.07,
+      sellerFirstName: 'José',
+      sellerVerifiedV1: true,
+      photos: [{ id: 'ph-1', url: '/api/v1/files/public/mesa.jpg', thumbUrl: '/api/v1/files/public/mesa_t.jpg', position: 0 }],
+      publishedAt: '2026-12-16T12:00:00Z',
+      expiresAt: null,
+      isHighlighted: true,
+      sellerIsProfessional: false,
+    };
+
+    const ld = buildListingJsonLd('https://mawi.app', 'https://api.mawi.app', listing);
+    expect(ld['@type']).toBe('Product');
+    expect(ld.name).toBe('Mesa de jantar 6 lugares');
+    expect(ld.category).toBe('Móveis');
+    expect((ld.offers as Record<string, unknown>).price).toBe('1190.00');
+    expect((ld.offers as Record<string, unknown>).itemCondition).toBe('https://schema.org/UsedCondition');
+
+    const crumb = buildListingBreadcrumbJsonLd('https://mawi.app', listing);
+    expect(crumb['@type']).toBe('BreadcrumbList');
+    expect((crumb.itemListElement as unknown[]).length).toBe(4);
+
+    const catCrumb = buildClassifiedsCategoryBreadcrumbJsonLd(
+      'https://mawi.app',
+      'Cidade Exemplo',
+      'Móveis',
+      'cidade-exemplo',
+      'moveis',
+    );
+    expect(catCrumb['@type']).toBe('BreadcrumbList');
+
+    const card: PublicListingCard = {
+      id: listing.id,
+      categoryId: listing.categoryId,
+      categoryName: listing.categoryName,
+      title: listing.title,
+      slug: listing.slug,
+      priceCents: listing.priceCents,
+      previousPriceCents: listing.previousPriceCents,
+      condition: listing.condition,
+      acceptsTrade: listing.acceptsTrade,
+      city: listing.city,
+      state: listing.state,
+      district: listing.district,
+      approxLatitude: listing.approxLatitude,
+      approxLongitude: listing.approxLongitude,
+      coverThumbUrl: listing.photos[0]!.thumbUrl,
+      publishedAt: listing.publishedAt,
+      isHighlighted: true,
+    };
+    const listLd = buildClassifiedsItemListJsonLd('https://mawi.app', 'Cidade Exemplo', 'Móveis', [card]);
+    expect(listLd['@type']).toBe('ItemList');
+    expect(listLd.numberOfItems).toBe(1);
   });
 });

@@ -88,6 +88,37 @@ export default function Home() {
               ) : null}
             </View>
           ) : null}
+          {v.key === 'classifieds' ? (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 }}>
+              <Button
+                label={t('classifiedsMobile.exploreBtn')}
+                onPress={() => router.push('/classifieds')}
+                testID="open-classifieds-tab"
+              />
+              {status === 'signedIn' ? (
+                <>
+                  <Button
+                    label={t('classifiedsMobile.newListingBtn')}
+                    variant="outline"
+                    onPress={() => router.push('/classifieds-new')}
+                    testID="home-classifieds-new"
+                  />
+                  <Button
+                    label={t('classifiedsMobile.myListingsBtn')}
+                    variant="outline"
+                    onPress={() => router.push('/my-listings')}
+                    testID="home-my-listings"
+                  />
+                  <Button
+                    label={t('classifiedsMobile.chatBtn')}
+                    variant="outline"
+                    onPress={() => router.push('/messages')}
+                    testID="home-chat-inbox"
+                  />
+                </>
+              ) : null}
+            </View>
+          ) : null}
         </Card>
       ))}
     </Screen>

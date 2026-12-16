@@ -47,4 +47,4 @@ Ordem de implementação proposta: IDN → SEL → AUD → TAX → GEO → CAT (
 | [SPEC-CLS-002](SPEC-CLS-002-busca-alertas-e-favoritos.md) — Busca do Desapega, favoritos e alertas de busca salva | `search`, `listings`, `notifications`, `web` | Etapa 21 (`F4-BE-04`) | **Aprovada** · implementada (v1.0) |
 | [SPEC-ADS-001](SPEC-ADS-001-destaques-e-plano-profissional.md) — Módulo `ads`: destaques de anúncio e plano profissional | `ads`, `listings`, `search`, `trust`, `web` | Etapa 22 (`F4-BE-05`) | **Aprovada** · implementada (v1.0) |
 
-Bloco A (F2) e Bloco B (F3 — Lojas) concluídos em todas as etapas deste repositório (Etapas 1–6 e 11–17). Bloco C (F4 — Desapega): Etapas 18 (`SPEC-CLS-001`), 19 (`SPEC-TNS-001`), 20 (`SPEC-CHT-001`), 21 (`SPEC-CLS-002`) e 22 (`SPEC-ADS-001`) concluídas (todo o backend de F4 completo); próxima etapa: Etapa 23 (`F4-APP-01` + `F4-WEB-01` + `F4-QA-01`).
+Bloco A (F2), Bloco B (F3 — Lojas) e **Bloco C (F4 — Desapega / Marco M2)** concluídos em 100% das etapas deste repositório (Etapas 1–6, 11–17 e 18–23). Próximo bloco: **Bloco D (F5 — Rede MAWI de entregadores)**, começando pela Etapa 24 (`SPEC-LOG-001` / `F5-BE-01`).

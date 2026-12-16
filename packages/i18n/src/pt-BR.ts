@@ -1372,6 +1372,31 @@ export const ptBR = {
       refunded_system_error: 'Reembolsado (erro de sistema)',
     },
   },
+  classifiedsSeo: {
+    cityCategoryTitle: '{category} em {city} — Desapega · MAWI',
+    cityCategoryDesc: 'Encontre anúncios de {category} em {city} no Desapega MAWI com negociação direta e segura.',
+    cityCategoryHeading: '{category} em {city}',
+    cityCategorySubtitle: '{count} anúncio(s) publicado(s) nesta categoria em {city}.',
+    seeAllInSearch: 'Ver busca avançada e filtros',
+    exploreByCity: 'Explorar por categoria em {city}',
+  },
+  classifiedsMobile: {
+    exploreBtn: 'Explorar Desapega',
+    newListingBtn: 'Anunciar no Desapega',
+    myListingsBtn: 'Meus anúncios',
+    chatBtn: 'Mensagens',
+    searchPlaceholder: 'Buscar no Desapega (ex.: notebook, bike)…',
+    suggestionTitle: 'Sugestão inteligente',
+    suggestedCategory: 'Categoria sugerida: {category}',
+    suggestedPriceRange: 'Faixa de preço sugerida: {min} a {max}',
+    applySuggestion: 'Aplicar sugestão',
+    photoSectionTitle: 'Foto do item (câmera / galeria)',
+    takePhotoBtn: 'Usar foto de demonstração (câmera)',
+    photoAttached: 'Foto pronta para envio (EXIF removido automaticamente)',
+    publishDone: 'Anúncio publicado! Ele já aparece no Desapega.',
+    openDetail: 'Ver anúncio',
+    startChat: 'Conversar com anunciante',
+  },
 } as const;
 
 export type Messages = typeof ptBR;

@@ -14,8 +14,8 @@ import Typography from '@mui/material/Typography';
 import { formatCents } from '@mawi-market/domain-ts';
 import { t, type MessageKey } from '@mawi-market/i18n';
 import { colors } from '@mawi-market/tokens';
-import { fetchPublicListing, PUBLIC_API_URL } from '../../../lib/server-api';
-import { resolvePublicUrl } from '../../../lib/seo';
+import { fetchPublicListing, PUBLIC_API_URL, SITE_URL } from '../../../lib/server-api';
+import { buildListingBreadcrumbJsonLd, buildListingJsonLd, resolvePublicUrl, safeJsonLd } from '../../../lib/seo';
 import { FavoriteListingButton } from './FavoriteListingButton';
 import { ReportListingBox } from './ReportListingBox';
 import { StartChatButton } from './StartChatButton';
@@ -33,9 +33,26 @@ export async function generateMetadata({
     return { title: t('classifieds.nav') };
   }
   const priceText = listing.priceCents != null ? ` — ${formatCents(listing.priceCents)}` : '';
+  const title = `${listing.title}${priceText} · ${t('classifieds.nav')} · ${t('app.name')}`;
+  const description = `${listing.district}, ${listing.city}/${listing.state}. ${listing.description.slice(0, 150)}`;
+  const canonical = `${SITE_URL.replace(/\/$/, '')}/desapega/${listing.slug}`;
+  const ogImage = resolvePublicUrl(PUBLIC_API_URL, listing.photos[0]?.url);
   return {
-    title: `${listing.title}${priceText} · ${t('classifieds.nav')} · ${t('app.name')}`,
-    description: `${listing.district}, ${listing.city}/${listing.state}. ${listing.description.slice(0, 150)}`,
+    title,
+    description,
+    alternates: { canonical },
+    openGraph: {
+      title,
+      description,
+      url: canonical,
+      type: 'website',
+      images: ogImage ? [{ url: ogImage, alt: listing.title }] : undefined,
+    },
+    twitter: {
+      card: ogImage ? 'summary_large_image' : 'summary',
+      title,
+      description,
+    },
   };
 }
 
@@ -56,9 +73,19 @@ export default async function PublicListingDetailPage({
     listing.priceCents < listing.previousPriceCents;
   const attributeEntries = Object.entries(listing.attributes ?? {});
   const coverPhoto = listing.photos[0];
+  const listingJsonLd = buildListingJsonLd(SITE_URL, PUBLIC_API_URL, listing);
+  const breadcrumbJsonLd = buildListingBreadcrumbJsonLd(SITE_URL, listing);
 
   return (
     <Container maxWidth="md" sx={{ py: { xs: 3, md: 5 } }}>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(listingJsonLd) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(breadcrumbJsonLd) }}
+      />
       <Stack spacing={3}>
         <Box>
           <Button component={Link} href="/desapega" size="small">
