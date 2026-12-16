@@ -176,12 +176,21 @@ internal sealed class SkiaImageProcessor : IImageProcessor
             return null;
         }
 
+        // Re-codifica a imagem original via SkiaSharp para remover metadados EXIF/GPS (RN-CLS-01, privacidade).
+        using var fullImage = SKImage.FromBitmap(bitmap);
+        var encodeQuality = codec.EncodedFormat == SKEncodedImageFormat.Png ? 100 : 88;
+        using var cleanData = fullImage.Encode(codec.EncodedFormat, encodeQuality);
+        if (cleanData is null)
+        {
+            return null;
+        }
+
         var scale = Math.Min(1f, (float)thumbSize / Math.Max(bitmap.Width, bitmap.Height));
         var width = Math.Max(1, (int)Math.Round(bitmap.Width * scale));
         var height = Math.Max(1, (int)Math.Round(bitmap.Height * scale));
         using var resized = bitmap.Resize(new SKImageInfo(width, height), new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear)) ?? bitmap.Copy();
         using var image = SKImage.FromBitmap(resized);
         using var data = image.Encode(SKEncodedImageFormat.Jpeg, 82);
-        return new ProcessedImage(bytes, contentType, data.ToArray(), bitmap.Width, bitmap.Height);
+        return new ProcessedImage(cleanData.ToArray(), contentType, data.ToArray(), bitmap.Width, bitmap.Height);
     }
 }

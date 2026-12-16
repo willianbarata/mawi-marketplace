@@ -103,7 +103,7 @@ IDs: `F<fase>-<área>-<nº>`. Áreas: **PR** produto e negócio · **OP** infrae
 ---
 
 ## F4 — Desapega → **M2**
-- [ ] F4-BE-01 `listings`: ciclo do anúncio, validade, limites, duplicatas (RN-CLS-01..07).
+- [x] F4-BE-01 `listings`: ciclo do anúncio, validade, limites, duplicatas (RN-CLS-01..07). *(16/12: SPEC-CLS-001 v1.0 implementada — módulo `listings` no schema `listings` + `InitialListings`, árvore inicial `ClassifiedsTree` em `taxonomy`, `HasValidCpfAsync` em `identity`, remoção real de EXIF/GPS via re-codificação no `SkiaImageProcessor`, validade de 60 dias com aviso 3 dias antes e 1 renovação gratuita (`ListingExpirationJob`), limites V0/V1 por categoria raiz, detecção de duplicatas por SHA-256 de foto e Jaccard >= 0,85, coordenadas arredondadas (~1,1 km), telas web `/desapega`, `/desapega/novo`, `/desapega/[slug]` e `/meus-anuncios`, 6/6 `Listings.UnitTests`, 7/7 `ListingsTests` (`CA_CLS_01..07`), 52/52 `ArchitectureTests`, 39/39 `turbo` e E2E `desapega-anuncio.spec.ts`.)*
 - [ ] F4-BE-02 `chat`: conversas, propostas, alertas de segurança (RN-TNS-04).
 - [ ] F4-BE-03 `trust`: moderação automática + fila humana, denúncias, lista de proibidos, bloqueios (CA-TNS-01..02).
 - [ ] F4-BE-04 Busca de anúncios com atributos, distância, alertas e favoritos.

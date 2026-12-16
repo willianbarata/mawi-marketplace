@@ -5,7 +5,7 @@
  * OpenAPI spec version: 1.0.0
  */
 
-export interface SessionDto {
+export interface SessionDto2 {
   id: string;
   app: string;
   /** @nullable */

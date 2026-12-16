@@ -7,7 +7,7 @@
 import type { StoreStatusDto } from './storeStatusDto';
 import type { OpeningHoursDto } from './openingHoursDto';
 
-export interface PublicSellerDto {
+export interface PublicSellerDto2 {
   slug: string;
   tradeName: string;
   legalName: string;

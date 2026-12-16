@@ -138,4 +138,10 @@ internal sealed class AccountDirectory(IdentityDbContext db) : IAccountDirectory
         var ids = await db.Accounts.Where(a => a.Phone == phone).Select(a => a.Id).Take(1).ToListAsync(cancellationToken);
         return ids.Count == 0 ? null : ids[0].Value;
     }
+
+    public Task<bool> HasValidCpfAsync(Guid accountId, CancellationToken cancellationToken)
+    {
+        var id = new AccountId(accountId);
+        return db.Accounts.AnyAsync(a => a.Id == id && a.Status == AccountStatus.Active && a.Cpf != null && a.Cpf != "", cancellationToken);
+    }
 }

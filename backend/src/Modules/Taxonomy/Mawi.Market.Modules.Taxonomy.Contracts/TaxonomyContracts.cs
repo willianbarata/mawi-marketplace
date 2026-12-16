@@ -20,7 +20,7 @@ public sealed record CategoryAttributeRef(string Key, string Label, string Type,
 /// <summary>Regras que valem na categoria (já com as herdadas).</summary>
 public sealed record CategoryRulesRef(IReadOnlyList<string> RequiredLicenses, int? MinimumAge, bool Prohibited, TimeOnly? SaleFrom, TimeOnly? SaleTo);
 
-public sealed record CategoryRef(Guid Id, string Vertical, string Name, string Slug, bool Hidden, CategoryRulesRef Rules, IReadOnlyList<CategoryAttributeRef> Attributes);
+public sealed record CategoryRef(Guid Id, string Vertical, string Name, string Slug, bool Hidden, CategoryRulesRef Rules, IReadOnlyList<CategoryAttributeRef> Attributes, Guid? ParentId = null, Guid? RootId = null);
 
 /// <summary>Consulta de categorias para outros módulos (implementada pelo módulo taxonomy).</summary>
 public interface ICategoryDirectory

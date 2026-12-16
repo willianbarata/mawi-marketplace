@@ -1,7 +1,10 @@
+using System.Security.Cryptography;
 using Microsoft.EntityFrameworkCore;
 using Mawi.Market.Application.Abstractions;
 using Mawi.Market.Modules.Audit.Contracts;
 using Mawi.Market.Modules.Geo.Contracts;
+using Mawi.Market.Modules.Listings.Domain;
+using Mawi.Market.Modules.Listings.Infrastructure.Persistence;
 using Mawi.Market.Modules.Taxonomy.Contracts;
 using Mawi.Market.Modules.Taxonomy.Domain;
 using Mawi.Market.Modules.Taxonomy.Infrastructure.Persistence;
@@ -85,6 +88,7 @@ public static class DemoData
         await SeedGeoAsync(root, logger, cancellationToken);
         await SeedCourierAndAddressAsync(root, logger, cancellationToken);
         await SeedCatalogAsync(root, logger, cancellationToken);
+        await SeedListingsAsync(root, logger, cancellationToken);
         foreach (var seller in Sellers)
         {
             await using var scope = root.CreateAsyncScope();
@@ -114,7 +118,7 @@ public static class DemoData
 
     private static async Task SeedOperatorAsync(IServiceProvider root, ILogger logger, CancellationToken cancellationToken)
     {
-        await SeedStaffAsync(root, logger, OperatorPhone, "Olívia (operadora MAWI)", [SellersPermissions.Review, IdentityPermissions.Block, AuditPermissions.Read, GeoPermissions.Manage, TaxonomyPermissions.Manage, Mawi.Market.Modules.Payments.Contracts.PaymentsPermissions.Refund, Mawi.Market.Modules.Reviews.Contracts.ReviewsPermissions.Moderate, Mawi.Market.Modules.Finance.Contracts.FinancePermissions.Read, Mawi.Market.Modules.Finance.Contracts.FinancePermissions.Adjust, Mawi.Market.Modules.Finance.Contracts.FinancePermissions.Approve, Mawi.Market.Modules.Support.Contracts.SupportPermissions.Read, Mawi.Market.Modules.Support.Contracts.SupportPermissions.Manage, SearchPermissions.Reindex, PartnersPermissions.Manage], cancellationToken);
+        await SeedStaffAsync(root, logger, OperatorPhone, "Olívia (operadora MAWI)", [SellersPermissions.Review, IdentityPermissions.Block, AuditPermissions.Read, GeoPermissions.Manage, TaxonomyPermissions.Manage, Mawi.Market.Modules.Payments.Contracts.PaymentsPermissions.Refund, Mawi.Market.Modules.Reviews.Contracts.ReviewsPermissions.Moderate, Mawi.Market.Modules.Finance.Contracts.FinancePermissions.Read, Mawi.Market.Modules.Finance.Contracts.FinancePermissions.Adjust, Mawi.Market.Modules.Finance.Contracts.FinancePermissions.Approve, Mawi.Market.Modules.Support.Contracts.SupportPermissions.Read, Mawi.Market.Modules.Support.Contracts.SupportPermissions.Manage, SearchPermissions.Reindex, PartnersPermissions.Manage, Mawi.Market.Modules.Listings.Contracts.ListingsPermissions.Manage], cancellationToken);
         await SeedStaffAsync(root, logger, LegalPhone, "Lauro (jurídico MAWI)", [AuditPermissions.Legal, AuditPermissions.Read], cancellationToken);
         await SeedStaffAsync(root, logger, FinanceApproverPhone, "Helena (financeiro MAWI)", [Mawi.Market.Modules.Finance.Contracts.FinancePermissions.Read, Mawi.Market.Modules.Finance.Contracts.FinancePermissions.Adjust, Mawi.Market.Modules.Finance.Contracts.FinancePermissions.Approve], cancellationToken);
         // Lojistas e cliente demo também entram pelo celular (código simulado), com o mesmo id que é dono das lojas.
@@ -540,6 +544,81 @@ public static class DemoData
                 logger.LogInformation("Demo: endereço da Ana cadastrado");
             }
         }
+    }
+
+    /// <summary>Anúncios demo no Desapega (SPEC-CLS-001) para a vitrine local em Cidade Exemplo.</summary>
+    private static async Task SeedListingsAsync(IServiceProvider root, ILogger logger, CancellationToken cancellationToken)
+    {
+        await using var scope = root.CreateAsyncScope();
+        var listingsDb = scope.ServiceProvider.GetRequiredService<ListingsDbContext>();
+        if (await listingsDb.Listings.AnyAsync(cancellationToken))
+        {
+            return;
+        }
+
+        var taxonomyDb = scope.ServiceProvider.GetRequiredService<TaxonomyDbContext>();
+        var categories = (await taxonomyDb.Categories
+                .Where(c => c.Vertical == Verticals.Classifieds && !c.Hidden)
+                .ToListAsync(cancellationToken))
+            .Where(c => !c.Rules.Prohibited)
+            .ToDictionary(c => c.Name, c => c);
+
+        if (categories.Count == 0)
+        {
+            return;
+        }
+
+        var files = scope.ServiceProvider.GetRequiredService<IFileStorage>();
+        var images = scope.ServiceProvider.GetRequiredService<IImageProcessor>();
+        var now = DateTimeOffset.UtcNow;
+
+        var seeds = new (Guid AccountId, string Category, string Title, string Description, long PriceCents, ListingCondition Condition, bool AcceptsTrade, Dictionary<string, string> Attributes, string District, double Lat, double Lng, SKColor Primary, SKColor Accent)[]
+        {
+            (Users[3].Id, "Celulares e eletrônicos", "Notebook Ultrafino 14 pol 16GB RAM", "Notebook muito bem conservado, bateria durando mais de 6 horas, acompanha carregador original.", 245000, ListingCondition.LikeNew, true, new() { ["marca"] = "Lenovo", ["armazenamento"] = "512 GB" }, "Jardim América", -22.3150, -49.0650, new SKColor(0x1E, 0x3A, 0x8A), new SKColor(0x3B, 0x82, 0xF6)),
+            (Users[2].Id, "Móveis", "Mesa de jantar madeira maciça 6 lugares", "Mesa retangular em madeira maciça sem riscos, retirada no Centro de Cidade Exemplo.", 119000, ListingCondition.Used, false, new(), "Centro", -22.3205, -49.0702, new SKColor(0x92, 0x40, 0x0E), new SKColor(0xD9, 0x77, 0x06)),
+            (Users[3].Id, "Esportes e lazer", "Bicicleta aro 29 freio a disco 21 marchas", "Bicicleta revisada recentemente, pneus novos e quadro em alumínio tamanho M.", 98000, ListingCondition.LikeNew, true, new(), "Vila Nova", -22.3380, -49.0850, new SKColor(0x06, 0x5F, 0x46), new SKColor(0x10, 0xB9, 0x81)),
+        };
+
+        foreach (var seed in seeds)
+        {
+            if (!categories.TryGetValue(seed.Category, out var cat))
+            {
+                cat = categories.Values.First();
+            }
+
+            var rootId = cat.ParentId ?? cat.Id;
+            var draft = new ListingDraft(
+                cat.Id,
+                rootId,
+                seed.Title,
+                seed.Description,
+                seed.PriceCents,
+                seed.Condition,
+                seed.AcceptsTrade,
+                seed.Attributes,
+                SimulatedMaps.CityName,
+                SimulatedMaps.State,
+                seed.District,
+                seed.Lat,
+                seed.Lng);
+
+            var listing = Listing.CreateDraft(seed.AccountId, draft, now).Value;
+            var pngBytes = RenderDemoPng(800, 600, seed.Primary, seed.Accent);
+            var processed = images.Process(pngBytes, 600)!;
+            var photoId = Guid.CreateVersion7();
+            var hash = Convert.ToHexStringLower(SHA256.HashData(processed.Original));
+            var key = $"public/listings/{listing.Id:N}/{photoId:N}.jpg";
+            var thumbKey = $"public/listings/{listing.Id:N}/{photoId:N}_thumb.jpg";
+            await files.PutAsync(key, new MemoryStream(processed.Original), processed.ContentType, cancellationToken);
+            await files.PutAsync(thumbKey, new MemoryStream(processed.Thumbnail), "image/jpeg", cancellationToken);
+            listing.AddPhoto(new ListingPhoto(photoId, key, thumbKey, hash, 0), now);
+            listing.ApproveAndPublish(now);
+            listing.ClearDomainEvents();
+            listingsDb.Listings.Add(listing);
+        }
+
+        await listingsDb.SaveChangesAsync(cancellationToken);
+        logger.LogInformation("Demo: {Count} anúncios publicados no Desapega", seeds.Length);
     }
 
     private static Guid G(string suffix) => Guid.Parse($"01938c4e-0000-7000-8000-0000{suffix}");

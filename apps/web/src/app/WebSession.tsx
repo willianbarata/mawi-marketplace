@@ -73,12 +73,18 @@ function WebHeader() {
           >
             {t('app.name')}
           </Typography>
-          <Stack direction="row" spacing={1} alignItems="center">
+          <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap">
+            <Button component={Link} href="/desapega" size="small" data-testid="nav-classifieds">
+              {t('classifieds.nav')}
+            </Button>
             <Button component={Link} href="/busca" size="small" data-testid="nav-search">
               {t('search.nav')}
             </Button>
             {status === 'signedIn' ? (
               <>
+                <Button component={Link} href="/meus-anuncios" size="small" data-testid="nav-my-listings">
+                  {t('classifieds.myListingsNav')}
+                </Button>
                 <Button component={Link} href="/sacola" size="small" variant={itemCount > 0 ? 'contained' : 'text'} data-testid="nav-cart">
                   {itemCount > 0 ? t('web.nav.cartCount', { count: itemCount }) : t('web.nav.cart')}
                 </Button>

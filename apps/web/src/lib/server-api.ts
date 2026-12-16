@@ -189,3 +189,96 @@ export async function fetchPublicProducts(slug: string): Promise<PublicProductsD
 export async function fetchPublicReviews(slug: string): Promise<PublicReviewsData | null> {
   return getJson<PublicReviewsData>(`/api/v1/public/sellers/${encodeURIComponent(slug)}/reviews?page=1&pageSize=10`);
 }
+
+export interface PublicListingPhoto {
+  id: string;
+  url: string;
+  thumbUrl: string;
+  position: number;
+}
+
+export interface PublicListingCard {
+  id: string;
+  categoryId: string;
+  categoryName: string;
+  title: string;
+  slug: string;
+  priceCents: number | null;
+  previousPriceCents: number | null;
+  condition: string;
+  acceptsTrade: boolean;
+  city: string;
+  state: string;
+  district: string;
+  approxLatitude: number | null;
+  approxLongitude: number | null;
+  coverThumbUrl: string | null;
+  publishedAt: string;
+}
+
+export interface PublicListingDetail {
+  id: string;
+  categoryId: string;
+  categoryName: string;
+  title: string;
+  slug: string;
+  description: string;
+  priceCents: number | null;
+  previousPriceCents: number | null;
+  condition: string;
+  acceptsTrade: boolean;
+  attributes: Record<string, string>;
+  city: string;
+  state: string;
+  district: string;
+  approxLatitude: number | null;
+  approxLongitude: number | null;
+  sellerFirstName: string | null;
+  sellerVerifiedV1: boolean;
+  photos: PublicListingPhoto[];
+  publishedAt: string;
+  expiresAt: string | null;
+}
+
+export interface PublicListingsPage {
+  items: PublicListingCard[];
+  page: number;
+  pageSize: number;
+  totalCount: number;
+}
+
+export interface PublicCategoryNode {
+  id: string;
+  name: string;
+  slug: string;
+  icon: string | null;
+  prohibited?: boolean;
+  children?: PublicCategoryNode[];
+}
+
+export async function fetchPublicListings(params?: {
+  city?: string;
+  state?: string;
+  categoryId?: string;
+  page?: number;
+  pageSize?: number;
+}): Promise<PublicListingsPage> {
+  const qs = new URLSearchParams();
+  if (params?.city) qs.set('city', params.city);
+  if (params?.state) qs.set('state', params.state);
+  if (params?.categoryId) qs.set('categoryId', params.categoryId);
+  if (params?.page) qs.set('page', String(params.page));
+  if (params?.pageSize) qs.set('pageSize', String(params.pageSize));
+  const query = qs.toString();
+  const data = await getJson<PublicListingsPage>(query ? `/api/v1/public/listings?${query}` : '/api/v1/public/listings');
+  return data ?? { items: [], page: 1, pageSize: 20, totalCount: 0 };
+}
+
+export async function fetchPublicListing(slug: string): Promise<PublicListingDetail | null> {
+  return getJson<PublicListingDetail>(`/api/v1/public/listings/${encodeURIComponent(slug)}`);
+}
+
+export async function fetchClassifiedsCategories(): Promise<PublicCategoryNode[]> {
+  const data = await getJson<PublicCategoryNode[]>('/api/v1/public/categories?vertical=classifieds');
+  return data ?? [];
+}

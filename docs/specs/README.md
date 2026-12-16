@@ -38,4 +38,9 @@ Ordem de implementação proposta: IDN → SEL → AUD → TAX → GEO → CAT (
 | [SPEC-PRT-001](SPEC-PRT-001-api-de-parceiros.md) — API de Parceiros: aplicações, OAuth por loja, escopos e webhooks assinados | `partners`, `backoffice`, `partner-web` | Etapa 15 (`F3-BE-04`) | **Aprovada** · implementada (v1.0) |
 | [SPEC-INT-001](SPEC-INT-001-conector-mawi-gestao.md) — Conector MAWI Gestão ↔ MAWI Marketplace (contrato) | Conector (repo MAWI Gestão) | Etapa 16 (`F3-BE-05`) | **Aprovada** · contrato v1.0 (código no repo MAWI Gestão) |
 
-Bloco A (F2) e Bloco B (F3 — Lojas) concluídos em todas as etapas deste repositório (Etapas 1–6 e 11–17). Próximo bloco: **Bloco C (F4 — Desapega)**, começando pela **Etapa 18 (`SPEC-CLS-001` — Anúncios)**.
+## F4 — Desapega (M2)
+| Spec | Módulo | Checklist | Status |
+|---|---|---|---|
+| [SPEC-CLS-001](SPEC-CLS-001-ciclo-do-anuncio.md) — Módulo `listings`: ciclo do anúncio no Desapega | `listings`, `taxonomy`, `web` | Etapa 18 (`F4-BE-01`) | **Aprovada** · implementada (v1.0) |
+
+Bloco A (F2) e Bloco B (F3 — Lojas) concluídos em todas as etapas deste repositório (Etapas 1–6 e 11–17). Bloco C (F4 — Desapega) em andamento: Etapa 18 (`SPEC-CLS-001` — Anúncios) concluída; próxima etapa: Etapa 19 (`SPEC-TNS-001` — `trust`).

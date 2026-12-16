@@ -4,6 +4,7 @@ using Mawi.Market.Modules.Geo.Infrastructure;
 using Mawi.Market.Modules.Catalog.Infrastructure;
 using Mawi.Market.Modules.Delivery.Infrastructure;
 using Mawi.Market.Modules.Identity.Infrastructure;
+using Mawi.Market.Modules.Listings.Infrastructure;
 using Mawi.Market.Modules.Notifications.Infrastructure;
 using Mawi.Market.Modules.Ordering.Infrastructure;
 using Mawi.Market.Modules.Partners.Infrastructure;
@@ -38,6 +39,7 @@ public static class ModuleCatalog
         new SupportModule(),
         new SearchModule(),
         new PartnersModule(),
+        new ListingsModule(),
         new TemplateModule(),
     ];
 }

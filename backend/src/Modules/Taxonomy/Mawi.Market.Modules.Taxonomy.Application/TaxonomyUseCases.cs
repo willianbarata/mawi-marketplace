@@ -498,12 +498,14 @@ internal sealed class CategoryDirectory(ITaxonomyStore store) : ICategoryDirecto
             return null;
         }
 
-        var attributes = (await store.AncestorsAsync(category, cancellationToken)).SelectMany(a => a.OwnAttributes).Concat(category.OwnAttributes)
+        var ancestors = await store.AncestorsAsync(category, cancellationToken);
+        var attributes = ancestors.SelectMany(a => a.OwnAttributes).Concat(category.OwnAttributes)
             .Select(a => new CategoryAttributeRef(a.Key, a.Label, a.Type, a.Options, a.Required))
             .ToList();
         // Oculta na mãe esconde a filha.
-        var hidden = category.Hidden || (await store.AncestorsAsync(category, cancellationToken)).Any(a => a.Hidden);
-        return new CategoryRef(category.Id, category.Vertical, category.Name, category.Slug, hidden, TaxonomyMap.RulesRef(category.Rules), attributes);
+        var hidden = category.Hidden || ancestors.Any(a => a.Hidden);
+        var rootId = ancestors.OrderBy(a => a.Depth).FirstOrDefault()?.Id ?? category.Id;
+        return new CategoryRef(category.Id, category.Vertical, category.Name, category.Slug, hidden, TaxonomyMap.RulesRef(category.Rules), attributes, category.ParentId, rootId);
     }
 
     public async Task<IReadOnlyList<CategoryRef>> ListByVerticalAsync(string vertical, CancellationToken cancellationToken)
@@ -519,7 +521,8 @@ internal sealed class CategoryDirectory(ITaxonomyStore store) : ICategoryDirecto
                 .Select(a => new CategoryAttributeRef(a.Key, a.Label, a.Type, a.Options, a.Required))
                 .ToList();
             var hidden = category.Hidden || ancestors.Any(a => a.Hidden);
-            result.Add(new CategoryRef(category.Id, category.Vertical, category.Name, category.Slug, hidden, TaxonomyMap.RulesRef(category.Rules), attributes));
+            var rootId = ancestors.FirstOrDefault()?.Id ?? category.Id;
+            result.Add(new CategoryRef(category.Id, category.Vertical, category.Name, category.Slug, hidden, TaxonomyMap.RulesRef(category.Rules), attributes, category.ParentId, rootId));
         }
 
         return result;

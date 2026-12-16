@@ -120,6 +120,7 @@ public sealed class TaxonomyModule : IModule, IModuleMigrator
         await db.Database.MigrateAsync(cancellationToken);
         await DeliveryTree.EnsureAsync(db, cancellationToken);
         await StoresTree.EnsureAsync(db, cancellationToken);
+        await ClassifiedsTree.EnsureAsync(db, cancellationToken);
     }
 }
 
@@ -234,6 +235,94 @@ internal static class StoresTree
         void Add(Node node, Category? parent, int position)
         {
             var category = Category.Create(Verticals.Stores, parent, node.Name, null, node.Icon, position, node.Rules ?? CategoryRules.None, LicenseTypes.All).Value;
+            if (node.Attributes is { } attributes)
+            {
+                category.SetAttributes(attributes, new HashSet<string>());
+            }
+
+            db.Categories.Add(category);
+            for (var i = 0; i < (node.Children?.Length ?? 0); i++)
+            {
+                Add(node.Children![i], category, i);
+            }
+        }
+
+        for (var i = 0; i < Tree.Length; i++)
+        {
+            Add(Tree[i], null, i);
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+    }
+}
+
+/// <summary>Árvore inicial do Desapega (classificados, SPEC-CLS-001 / docs/30 §1): criada uma vez, se a vertical estiver vazia.</summary>
+internal static class ClassifiedsTree
+{
+    private sealed record Node(string Name, string Icon, CategoryRules? Rules = null, CategoryAttribute[]? Attributes = null, Node[]? Children = null);
+
+    private static readonly Node[] Tree =
+    [
+        new("Celulares e eletrônicos", "smartphone", Attributes:
+        [
+            new("marca", "Marca", AttributeTypes.Text, [], true),
+            new("armazenamento", "Armazenamento", AttributeTypes.List, ["32 GB", "64 GB", "128 GB", "256 GB", "512 GB", "Outro"], false),
+        ], Children:
+        [
+            new("Celulares", "phone_android"),
+            new("Informática e games", "computer"),
+            new("Áudio, TV e foto", "tv"),
+        ]),
+        new("Veículos", "directions_car", Attributes:
+        [
+            new("marca", "Marca", AttributeTypes.Text, [], true),
+            new("ano", "Ano", AttributeTypes.Number, [], true),
+            new("combustivel", "Combustível", AttributeTypes.List, ["Flex", "Gasolina", "Etanol", "Diesel", "Elétrico", "Híbrido"], false),
+        ], Children:
+        [
+            new("Carros", "directions_car"),
+            new("Motos", "two_wheeler"),
+            new("Peças e acessórios", "build"),
+        ]),
+        new("Imóveis", "home_work", Attributes:
+        [
+            new("finalidade", "Finalidade", AttributeTypes.List, ["Venda", "Aluguel"], true),
+            new("quartos", "Quartos", AttributeTypes.Number, [], false),
+        ], Children:
+        [
+            new("Casas", "house"),
+            new("Apartamentos", "apartment"),
+            new("Terrenos e lotes", "landscape"),
+        ]),
+        new("Casa e móveis", "chair", Children:
+        [
+            new("Móveis", "weekend"),
+            new("Eletrodomésticos", "kitchen"),
+            new("Decoração e jardim", "yard"),
+        ]),
+        new("Moda e beleza", "checkroom"),
+        new("Infantil", "child_friendly"),
+        new("Esportes e lazer", "sports_soccer"),
+        new("Agro e indústria", "agriculture"),
+        new("Animais (acessórios e serviços)", "pets"),
+        new("Serviços", "handyman", Attributes:
+        [
+            new("atende_domicilio", "Atende em domicílio", AttributeTypes.Boolean, [], false),
+        ]),
+        // Categoria proibida explícita (docs/03 §5.6, RN-CLS-07): recusada automaticamente na publicação.
+        new("Itens proibidos (armas e munições)", "block", new CategoryRules([], null, Prohibited: true, null)),
+    ];
+
+    public static async Task EnsureAsync(TaxonomyDbContext db, CancellationToken cancellationToken)
+    {
+        if (await db.Categories.AnyAsync(c => c.Vertical == Verticals.Classifieds, cancellationToken))
+        {
+            return;
+        }
+
+        void Add(Node node, Category? parent, int position)
+        {
+            var category = Category.Create(Verticals.Classifieds, parent, node.Name, null, node.Icon, position, node.Rules ?? CategoryRules.None, LicenseTypes.All).Value;
             if (node.Attributes is { } attributes)
             {
                 category.SetAttributes(attributes, new HashSet<string>());

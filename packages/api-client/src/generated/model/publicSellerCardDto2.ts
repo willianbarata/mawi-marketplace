@@ -6,7 +6,7 @@
  */
 import type { StoreStatusDto } from './storeStatusDto';
 
-export interface PublicSellerCardDto {
+export interface PublicSellerCardDto2 {
   slug: string;
   tradeName: string;
   /** @nullable */

@@ -55,4 +55,7 @@ public interface IAccountDirectory
 
     /// <summary>Conta do telefone (E.164 sem "+"), inclusive bloqueada ou excluída: usado em apuração legal (SPEC-AUD-001).</summary>
     Task<Guid?> FindByPhoneAsync(string phone, CancellationToken cancellationToken);
+
+    /// <summary>Conta ativa possui CPF válido cadastrado (nível V1 transitório do Desapega, SPEC-CLS-001).</summary>
+    Task<bool> HasValidCpfAsync(Guid accountId, CancellationToken cancellationToken);
 }

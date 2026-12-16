@@ -35,8 +35,8 @@ import type {
   ProductSearchResponseDto,
   PublicMenuDto,
   PublicProductsDto,
-  PublicSellerCardDto,
-  PublicSellerDto,
+  PublicSellerCardDto2,
+  PublicSellerDto2,
   PublicStoreReviewsDto,
   ResolveCityParams,
   ResolvedCityDto,
@@ -180,7 +180,7 @@ export function useGetCategoryTree<TData = Awaited<ReturnType<typeof getCategory
 
 
 export type listPublicSellersResponse200 = {
-  data: PublicSellerCardDto[]
+  data: PublicSellerCardDto2[]
   status: 200
 }
     
@@ -293,7 +293,7 @@ export function useListPublicSellers<TData = Awaited<ReturnType<typeof listPubli
 
 
 export type getPublicSellerResponse200 = {
-  data: PublicSellerDto
+  data: PublicSellerDto2
   status: 200
 }
 
