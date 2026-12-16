@@ -15,6 +15,7 @@ using Mawi.Market.Modules.Identity.Contracts;
 using Mawi.Market.Modules.Identity.Domain;
 using Mawi.Market.Modules.Identity.Infrastructure.Persistence;
 using Mawi.Market.Modules.Sellers.Contracts;
+using Mawi.Market.Modules.Partners.Contracts;
 using Mawi.Market.Modules.Search.Contracts;
 using Mawi.Market.Modules.Sellers.Domain;
 using Mawi.Market.Modules.Sellers.Infrastructure;
@@ -113,7 +114,7 @@ public static class DemoData
 
     private static async Task SeedOperatorAsync(IServiceProvider root, ILogger logger, CancellationToken cancellationToken)
     {
-        await SeedStaffAsync(root, logger, OperatorPhone, "Olívia (operadora MAWI)", [SellersPermissions.Review, IdentityPermissions.Block, AuditPermissions.Read, GeoPermissions.Manage, TaxonomyPermissions.Manage, Mawi.Market.Modules.Payments.Contracts.PaymentsPermissions.Refund, Mawi.Market.Modules.Reviews.Contracts.ReviewsPermissions.Moderate, Mawi.Market.Modules.Finance.Contracts.FinancePermissions.Read, Mawi.Market.Modules.Finance.Contracts.FinancePermissions.Adjust, Mawi.Market.Modules.Finance.Contracts.FinancePermissions.Approve, Mawi.Market.Modules.Support.Contracts.SupportPermissions.Read, Mawi.Market.Modules.Support.Contracts.SupportPermissions.Manage, SearchPermissions.Reindex], cancellationToken);
+        await SeedStaffAsync(root, logger, OperatorPhone, "Olívia (operadora MAWI)", [SellersPermissions.Review, IdentityPermissions.Block, AuditPermissions.Read, GeoPermissions.Manage, TaxonomyPermissions.Manage, Mawi.Market.Modules.Payments.Contracts.PaymentsPermissions.Refund, Mawi.Market.Modules.Reviews.Contracts.ReviewsPermissions.Moderate, Mawi.Market.Modules.Finance.Contracts.FinancePermissions.Read, Mawi.Market.Modules.Finance.Contracts.FinancePermissions.Adjust, Mawi.Market.Modules.Finance.Contracts.FinancePermissions.Approve, Mawi.Market.Modules.Support.Contracts.SupportPermissions.Read, Mawi.Market.Modules.Support.Contracts.SupportPermissions.Manage, SearchPermissions.Reindex, PartnersPermissions.Manage], cancellationToken);
         await SeedStaffAsync(root, logger, LegalPhone, "Lauro (jurídico MAWI)", [AuditPermissions.Legal, AuditPermissions.Read], cancellationToken);
         await SeedStaffAsync(root, logger, FinanceApproverPhone, "Helena (financeiro MAWI)", [Mawi.Market.Modules.Finance.Contracts.FinancePermissions.Read, Mawi.Market.Modules.Finance.Contracts.FinancePermissions.Adjust, Mawi.Market.Modules.Finance.Contracts.FinancePermissions.Approve], cancellationToken);
         // Lojistas e cliente demo também entram pelo celular (código simulado), com o mesmo id que é dono das lojas.

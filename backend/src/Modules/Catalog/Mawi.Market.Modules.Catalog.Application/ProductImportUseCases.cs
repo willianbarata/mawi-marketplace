@@ -3,6 +3,7 @@ using System.Text;
 using Mawi.Market.Application.Abstractions;
 using Mawi.Market.Application.Messaging;
 using Mawi.Market.Modules.Catalog.Domain;
+using Mawi.Market.Modules.Partners.Contracts;
 using Mawi.Market.Modules.Sellers.Contracts;
 using Mawi.Market.Modules.Taxonomy.Contracts;
 using Mawi.Market.SharedKernel.Results;
@@ -80,7 +81,8 @@ internal sealed class ImportProductsHandler(
     ICategoryDirectory categories,
     ItemRules rules,
     IClock clock,
-    ILogger<ImportProductsHandler> logger)
+    ILogger<ImportProductsHandler> logger,
+    IPartnerIntegrationGuard? partnerGuard = null)
     : ICommandHandler<ImportProductsCommand, ImportProductsResultDto>
 {
     public const int MaxRows = 1000;
@@ -92,6 +94,12 @@ internal sealed class ImportProductsHandler(
         if (!await Roles.CanEdit(sellers, user, sellerId, cancellationToken))
         {
             return Roles.Forbidden;
+        }
+
+        var partnerCheck = await RetailMap.CheckNotManagedByPartnerAsync(partnerGuard, sellerId, forStock: false, cancellationToken);
+        if (partnerCheck.IsFailure)
+        {
+            return partnerCheck.Error;
         }
 
         if (request.Bytes is null || request.Bytes.Length == 0 || request.Bytes.Length > MaxBytes)

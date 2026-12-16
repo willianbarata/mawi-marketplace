@@ -7,6 +7,7 @@
     <ProjectReference Include="..\..\Sellers\Mawi.Market.Modules.Sellers.Contracts\Mawi.Market.Modules.Sellers.Contracts.csproj" />
     <ProjectReference Include="..\..\Geo\Mawi.Market.Modules.Geo.Contracts\Mawi.Market.Modules.Geo.Contracts.csproj" />
     <ProjectReference Include="..\..\Identity\Mawi.Market.Modules.Identity.Contracts\Mawi.Market.Modules.Identity.Contracts.csproj" />
+    <ProjectReference Include="..\..\Partners\Mawi.Market.Modules.Partners.Contracts\Mawi.Market.Modules.Partners.Contracts.csproj" />
     <ProjectReference Include="..\..\Payments\Mawi.Market.Modules.Payments.Contracts\Mawi.Market.Modules.Payments.Contracts.csproj" />
   </ItemGroup>
   <ItemGroup>

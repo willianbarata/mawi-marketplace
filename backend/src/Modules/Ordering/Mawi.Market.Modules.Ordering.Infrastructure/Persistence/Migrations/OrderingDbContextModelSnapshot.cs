@@ -321,6 +321,11 @@ namespace Mawi.Market.Modules.Ordering.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("finished_at");
 
+                    b.Property<string>("FiscalKey")
+                        .HasMaxLength(44)
+                        .HasColumnType("character varying(44)")
+                        .HasColumnName("fiscal_key");
+
                     b.Property<string>("FulfillmentMode")
                         .IsRequired()
                         .ValueGeneratedOnAdd()

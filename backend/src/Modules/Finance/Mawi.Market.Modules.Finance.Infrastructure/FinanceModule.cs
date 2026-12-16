@@ -11,6 +11,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using Mawi.Market.Application;
+using Mawi.Market.Application.Abstractions;
 using Mawi.Market.Application.Messaging;
 using Mawi.Market.Infrastructure;
 using Mawi.Market.Infrastructure.Outbox;
@@ -18,6 +19,8 @@ using Mawi.Market.Infrastructure.Persistence;
 using Mawi.Market.Modules.Finance.Application;
 using Mawi.Market.Modules.Finance.Contracts;
 using Mawi.Market.Modules.Finance.Domain;
+using Mawi.Market.SharedKernel.Results;
+using Mawi.Market.SharedKernel.Time;
 using Mawi.Market.Web.Auth;
 using Mawi.Market.Web.Http;
 using Mawi.Market.Web.Idempotency;
@@ -48,6 +51,7 @@ public sealed class FinanceModule : IModule, IModuleMigrator
         services.AddSingleton(options);
         services.AddSingleton<IInvoiceIssuer, SimulatedInvoiceIssuer>();
         services.AddScoped<IFinanceStore, FinanceStore>();
+        services.AddScoped<IFinancePartnerGateway, FinancePartnerGateway>();
         services.AddHandlersFromAssembly(typeof(IFinanceStore).Assembly);
         if (configuration.GetValue("Outbox:Enabled", true))
         {
@@ -335,6 +339,45 @@ internal sealed class FinanceStore(FinanceDbContext db) : IFinanceStore
     public void Add(CommissionInvoice invoice) => db.CommissionInvoices.Add(invoice);
 
     public Task SaveChangesAsync(CancellationToken cancellationToken) => db.SaveChangesAsync(cancellationToken);
+}
+
+internal sealed class FinancePartnerGateway(IFinanceStore store, ISellerContextSetter scope, IClock clock) : IFinancePartnerGateway
+{
+    public async Task<Result<PartnerFinanceStatementSnapshot>> GetStatementAsync(Guid sellerId, string? yearMonth, CancellationToken cancellationToken)
+    {
+        var period = FinancePeriod.ParseRange(yearMonth, clock.UtcNow);
+        if (period.IsFailure)
+        {
+            return period.Error;
+        }
+
+        scope.SetSeller(sellerId);
+        var month = period.Value.Normalized;
+        var entries = await store.ListSellerEntriesAsync(month, cancellationToken);
+        var openDebits = await store.ListSellerOpenDebitsAsync(cancellationToken);
+        var summary = StatementSummary.Compute(entries, openDebits.Sum(d => d.AmountCents));
+
+        return new PartnerFinanceStatementSnapshot(
+            month,
+            summary.GrossCents,
+            summary.RefundedGrossCents,
+            summary.CommissionCents,
+            summary.NetCents,
+            summary.OpenDebitCents,
+            entries.Select(e => new PartnerLedgerEntrySnapshot(
+                e.Id,
+                e.OrderId,
+                e.OrderNumber,
+                FinanceMap.Entry(e).Kind,
+                e.PaymentMethod,
+                e.GrossCents,
+                e.CommissionCents,
+                e.ProcessingFeeCents,
+                e.DiscountCents,
+                e.NetCents,
+                e.Description,
+                e.OccurredAt)).ToList());
+    }
 }
 
 internal sealed class FinanceDbContextDesignFactory : IDesignTimeDbContextFactory<FinanceDbContext>

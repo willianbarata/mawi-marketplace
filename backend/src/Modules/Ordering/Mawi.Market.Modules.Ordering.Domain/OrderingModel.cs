@@ -42,6 +42,7 @@ public static class OrderingErrors
     public static readonly Error ReturnInvalidTransition = Error.Conflict("ordering.return_invalid_transition", "Esta ação não vale para a situação atual da devolução.");
     public static readonly Error ReturnReasonInvalid = Error.Validation("ordering.return_reason_invalid", "Motivo de devolução inválido.");
     public static readonly Error ReturnLogisticsInvalid = Error.Validation("ordering.return_logistics_invalid", "Modalidade de logística reversa inválida.");
+    public static readonly Error InvalidFiscalKey = Error.Validation("ordering.invalid_fiscal_key", "Chave fiscal (NFC-e/NF-e) deve ter 44 dígitos numéricos.");
 }
 
 public enum OrderStatus
@@ -289,6 +290,9 @@ public sealed class Order : AggregateRoot<Guid>, IOwnedBySeller
 
     public string? CancelReason { get; private set; }
 
+    /// <summary>Chave de 44 dígitos da NFC-e/NF-e enviada pelo integrador/ERP (docs/12 §3).</summary>
+    public string? FiscalKey { get; private set; }
+
     public Substitution? PendingSubstitution { get; private set; }
 
     public List<OrderEvent> History { get; private set; } = [];
@@ -418,6 +422,19 @@ public sealed class Order : AggregateRoot<Guid>, IOwnedBySeller
         }
 
         return moved;
+    }
+
+    public Result SetFiscalKey(string? fiscalKey, Guid by, DateTimeOffset now)
+    {
+        var digits = (fiscalKey ?? string.Empty).Trim();
+        if (digits.Length != 44 || !digits.All(char.IsAsciiDigit))
+        {
+            return OrderingErrors.InvalidFiscalKey;
+        }
+
+        FiscalKey = digits;
+        Log(now, "fiscal_key_set", by, digits[^8..]);
+        return Result.Success();
     }
 
     /// <summary>Recusa da loja: estorno total (RN-DLV-01).</summary>

@@ -29,10 +29,12 @@ import {
   uploadCatalogProductPhoto,
   useGetCategoryTree,
   useListCatalogProducts,
+  useListSellerPartnerConnections,
   type CategoryNodeDto,
   type ImportProductsResultDto,
   type ProductDto,
   type ProductVariantDto,
+  type StoreConnectionDto,
 } from '@mawi-market/api-client/generated';
 import { formatCents } from '@mawi-market/domain-ts';
 import { t, type MessageKey } from '@mawi-market/i18n';
@@ -106,14 +108,29 @@ function toLocalDateTime(iso: string | null | undefined): string {
 }
 
 /** Aba "Produtos" no Portal do Parceiro (SPEC-CAT-002): CRUD varejo, variações/estoque e importação CSV/XLSX. */
-export function ProductsTab({ canEdit, myRole }: { canEdit: boolean; myRole: string }) {
+export function ProductsTab({
+  canEdit,
+  myRole,
+  onOpenIntegrations,
+}: {
+  canEdit: boolean;
+  myRole: string;
+  onOpenIntegrations?: () => void;
+}) {
   const queryClient = useQueryClient();
   const productsQuery = useListCatalogProducts();
   const categoriesQuery = useGetCategoryTree({ vertical: 'stores' });
+  const connectionsQuery = useListSellerPartnerConnections();
   const products = (productsQuery.data?.data as ProductDto[] | undefined) ?? [];
   const categories = flattenCategories((categoriesQuery.data?.data as CategoryNodeDto[] | undefined) ?? []);
+  const connections = (connectionsQuery.data?.data as StoreConnectionDto[] | undefined) ?? [];
+  const catalogPartner = connections.find((c) => c.status === 'active' && c.grantedScopes.includes('catalog:write'));
+  const stockPartner = connections.find(
+    (c) => c.status === 'active' && (c.grantedScopes.includes('catalog:write') || c.grantedScopes.includes('stock:write')),
+  );
 
-  const canAdjustStock = canEdit || myRole === 'attendant';
+  const effectiveCanEdit = canEdit && !catalogPartner;
+  const canAdjustStock = (canEdit || myRole === 'attendant') && !stockPartner;
   const [editing, setEditing] = useState<ProductDto | 'new' | null>(null);
   const [notice, setNotice] = useState<{ ok: boolean; text: string }>();
 
@@ -143,18 +160,34 @@ export function ProductsTab({ canEdit, myRole }: { canEdit: boolean; myRole: str
             {t('catalog.retail.help')}
           </Typography>
         </Box>
-        {canEdit && editing === null && (
+        {effectiveCanEdit && editing === null && (
           <Button variant="contained" onClick={() => setEditing('new')} data-testid="new-product-btn">
             {t('catalog.retail.newProduct')}
           </Button>
         )}
       </Stack>
 
+      {catalogPartner && (
+        <Alert
+          severity="info"
+          data-testid="catalog-managed-by-partner"
+          action={
+            onOpenIntegrations ? (
+              <Button color="inherit" size="small" onClick={onOpenIntegrations}>
+                {t('partners.portal.goToIntegrations')}
+              </Button>
+            ) : undefined
+          }
+        >
+          {t('partners.portal.catalogReadOnlyBanner', { app: catalogPartner.applicationName })}
+        </Alert>
+      )}
+
       {notice && <Alert severity={notice.ok ? 'success' : 'error'}>{notice.text}</Alert>}
 
-      {canEdit && <ImportSpreadsheetCard onImported={refresh} />}
+      {effectiveCanEdit && <ImportSpreadsheetCard onImported={refresh} />}
 
-      {editing !== null && canEdit && (
+      {editing !== null && effectiveCanEdit && (
         <ProductForm
           initial={editing === 'new' ? null : editing}
           categories={categories}
@@ -175,7 +208,7 @@ export function ProductsTab({ canEdit, myRole }: { canEdit: boolean; myRole: str
             <ProductCard
               key={product.id}
               product={product}
-              canEdit={canEdit}
+              canEdit={effectiveCanEdit}
               canAdjustStock={canAdjustStock}
               onEdit={() => setEditing(product)}
               onChanged={refresh}

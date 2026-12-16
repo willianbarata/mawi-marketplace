@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\Mawi.Market.Web\Mawi.Market.Web.csproj" />
+    <ProjectReference Include="..\Mawi.Market.Modules.Partners.Application\Mawi.Market.Modules.Partners.Application.csproj" />
+  </ItemGroup>
+</Project>

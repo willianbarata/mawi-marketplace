@@ -8,6 +8,7 @@ using Mawi.Market.Modules.Geo.Contracts;
 using Mawi.Market.Modules.Identity.Contracts;
 using Mawi.Market.Modules.Ordering.Contracts;
 using Mawi.Market.Modules.Ordering.Domain;
+using Mawi.Market.Modules.Partners.Contracts;
 using Mawi.Market.Modules.Payments.Contracts;
 using Mawi.Market.Modules.Sellers.Contracts;
 using Mawi.Market.SharedKernel.Results;
@@ -114,6 +115,12 @@ public sealed class OrderingOptions
 
     /// <summary>Prazo da loja para confirmar recebimento da devolução antes do reembolso automático (CA-MKT-03).</summary>
     public int ReturnStoreConfirmDays { get; set; } = 7;
+
+    /// <summary>Minutos sem aceite do integrador antes de destacar o pedido para aceite manual no Portal (RN-INT-02).</summary>
+    public int PartnerFallbackDeliveryMinutes { get; set; } = 4;
+
+    /// <summary>Minutos sem aceite do integrador em Lojas antes de destacar o pedido no Portal (RN-INT-02).</summary>
+    public int PartnerFallbackMarketMinutes { get; set; } = 30;
 }
 
 // ---------- DTOs ----------
@@ -196,7 +203,9 @@ public sealed record SellerOrderDto(
     SubstitutionDto? Substitution,
     IReadOnlyList<OrderEventDto> History,
     Guid? CheckoutId = null,
-    string FulfillmentMode = "delivery");
+    string FulfillmentMode = "delivery",
+    bool PartnerFallback = false,
+    string? FiscalKey = null);
 
 public sealed record OrderSettingsDto(long MinimumOrderCents, bool AcceptsCashOnDelivery, bool AcceptsCardOnDelivery, int DefaultPrepMinutes, bool AcceptsOnline);
 
@@ -268,7 +277,7 @@ internal static class OrderMap
         o.IsRetail);
 
     /// <summary>Telefone e nome visíveis à loja só com o pedido ativo e até 24 h depois (SPEC-ORD-001 §6.7).</summary>
-    public static SellerOrderDto Seller(Order o, DateTimeOffset now)
+    public static SellerOrderDto Seller(Order o, DateTimeOffset now, bool partnerFallback = false)
     {
         var showContact = o.IsActive || (o.FinishedAt is { } f && now < f.AddHours(24));
         return new SellerOrderDto(
@@ -276,7 +285,24 @@ internal static class OrderMap
             o.CustomerName, showContact ? o.CustomerPhone : Mask(o.CustomerPhone),
             showContact ? o.Address.Text : "Endereço oculto (pedido encerrado)", showContact ? o.Address.Reference : null,
             o.Notes, o.PlacedAt, o.AcceptDeadline, o.PromisedAt, o.PrepMinutes, o.DeliveryCode is not null, o.CancelReason, Substitution(o), History(o),
-            o.CheckoutId, Fulfillment(o.FulfillmentMode));
+            o.CheckoutId, Fulfillment(o.FulfillmentMode), partnerFallback, o.FiscalKey);
+    }
+
+    public static bool IsPartnerFallback(Order o, PartnerOrderFallbackInfo info, OrderingOptions options, DateTimeOffset now)
+    {
+        if (!info.HasOrdersIntegration || o.Status != OrderStatus.AwaitingAcceptance)
+        {
+            return false;
+        }
+
+        if (info.FailedWebhookOrderIds.Contains(o.Id))
+        {
+            return true;
+        }
+
+        var threshold = TimeSpan.FromMinutes(o.IsRetail ? options.PartnerFallbackMarketMinutes : options.PartnerFallbackDeliveryMinutes);
+        var arrivedAt = o.History.LastOrDefault(h => h.Action == "paid")?.At ?? o.PlacedAt;
+        return now - arrivedAt >= threshold;
     }
 
     private static string? Mask(string? phone) => phone is null ? null : phone.Length <= 4 ? "••••" : $"••••-{phone[^4..]}";
@@ -789,7 +815,14 @@ internal sealed class GetRepurchaseHandler(IOrderingStore store, ICurrentUser us
 
 public sealed record ListSellerOrdersQuery(string? Scope) : IQuery<IReadOnlyList<SellerOrderDto>>;
 
-internal sealed class ListSellerOrdersHandler(IOrderingStore store, ISellerContext context, ICurrentUser user, ISellerDirectory sellers, IClock clock)
+internal sealed class ListSellerOrdersHandler(
+    IOrderingStore store,
+    ISellerContext context,
+    ICurrentUser user,
+    ISellerDirectory sellers,
+    OrderingOptions options,
+    IClock clock,
+    IPartnerIntegrationGuard? partnerGuard = null)
     : IQueryHandler<ListSellerOrdersQuery, IReadOnlyList<SellerOrderDto>>
 {
     public async Task<Result<IReadOnlyList<SellerOrderDto>>> Handle(ListSellerOrdersQuery request, CancellationToken cancellationToken)
@@ -802,14 +835,28 @@ internal sealed class ListSellerOrdersHandler(IOrderingStore store, ISellerConte
 
         var active = request.Scope != "done";
         var now = clock.UtcNow;
-        var orders = await store.ListSellerOrdersAsync(active, now.AddDays(-30), cancellationToken);
-        return orders.Where(o => !active || o.Status != OrderStatus.AwaitingPayment).Select(o => OrderMap.Seller(o, now)).ToList();
+        var orders = (await store.ListSellerOrdersAsync(active, now.AddDays(-30), cancellationToken))
+            .Where(o => !active || o.Status != OrderStatus.AwaitingPayment)
+            .ToList();
+        var pendingIds = orders.Where(o => o.Status == OrderStatus.AwaitingAcceptance).Select(o => o.Id).ToList();
+        var fallbackInfo = partnerGuard is not null && pendingIds.Count > 0
+            ? await partnerGuard.GetOrderFallbackInfoAsync(staff.Value.SellerId, pendingIds, cancellationToken)
+            : new PartnerOrderFallbackInfo(false, new HashSet<Guid>());
+
+        return orders.Select(o => OrderMap.Seller(o, now, OrderMap.IsPartnerFallback(o, fallbackInfo, options, now))).ToList();
     }
 }
 
 public sealed record GetSellerOrderQuery(Guid Id) : IQuery<SellerOrderDto>;
 
-internal sealed class GetSellerOrderHandler(IOrderingStore store, ISellerContext context, ICurrentUser user, ISellerDirectory sellers, IClock clock)
+internal sealed class GetSellerOrderHandler(
+    IOrderingStore store,
+    ISellerContext context,
+    ICurrentUser user,
+    ISellerDirectory sellers,
+    OrderingOptions options,
+    IClock clock,
+    IPartnerIntegrationGuard? partnerGuard = null)
     : IQueryHandler<GetSellerOrderQuery, SellerOrderDto>
 {
     public async Task<Result<SellerOrderDto>> Handle(GetSellerOrderQuery request, CancellationToken cancellationToken)
@@ -820,7 +867,21 @@ internal sealed class GetSellerOrderHandler(IOrderingStore store, ISellerContext
             return staff.Error;
         }
 
-        return await store.GetSellerOrderAsync(request.Id, cancellationToken) is { } order ? OrderMap.Seller(order, clock.UtcNow) : OrderingErrors.OrderNotFound;
+        var order = await store.GetSellerOrderAsync(request.Id, cancellationToken);
+        if (order is null)
+        {
+            return OrderingErrors.OrderNotFound;
+        }
+
+        var now = clock.UtcNow;
+        var fallback = false;
+        if (partnerGuard is not null && order.Status == OrderStatus.AwaitingAcceptance)
+        {
+            var info = await partnerGuard.GetOrderFallbackInfoAsync(staff.Value.SellerId, [order.Id], cancellationToken);
+            fallback = OrderMap.IsPartnerFallback(order, info, options, now);
+        }
+
+        return OrderMap.Seller(order, now, fallback);
     }
 }
 

@@ -26,3 +26,42 @@ public sealed record CommissionInvoiceIssuedIntegrationEvent(
     string YearMonth,
     long CommissionBaseCents,
     string InvoiceNumber) : IntegrationEvent(StoreId);
+
+/// <summary>Repasse liquidado para a loja (docs/12 §2, SPEC-PRT-001).</summary>
+public sealed record PayoutPaidIntegrationEvent(
+    Guid PayoutId,
+    Guid StoreId,
+    long AmountCents,
+    DateTimeOffset PaidAt) : IntegrationEvent(StoreId);
+
+public sealed record PartnerLedgerEntrySnapshot(
+    Guid Id,
+    Guid? OrderId,
+    int? OrderNumber,
+    string Kind,
+    string? PaymentMethod,
+    long GrossCents,
+    long CommissionCents,
+    long ProcessingFeeCents,
+    long DiscountCents,
+    long NetCents,
+    string Description,
+    DateTimeOffset OccurredAt);
+
+public sealed record PartnerFinanceStatementSnapshot(
+    string YearMonth,
+    long GrossCents,
+    long RefundedGrossCents,
+    long CommissionCents,
+    long NetCents,
+    long OpenDebitCents,
+    IReadOnlyList<PartnerLedgerEntrySnapshot> Entries);
+
+/// <summary>Consulta de extrato financeiro da loja via API de Parceiros (escopo <c>finance:read</c>).</summary>
+public interface IFinancePartnerGateway
+{
+    Task<Mawi.Market.SharedKernel.Results.Result<PartnerFinanceStatementSnapshot>> GetStatementAsync(
+        Guid sellerId,
+        string? yearMonth,
+        CancellationToken cancellationToken);
+}

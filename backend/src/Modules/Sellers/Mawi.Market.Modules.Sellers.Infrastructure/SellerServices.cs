@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Mawi.Market.Application.Events;
 using Mawi.Market.Application.Messaging;
 using Mawi.Market.Modules.Audit.Contracts;
 using Mawi.Market.Modules.Geo.Contracts;
@@ -12,6 +13,7 @@ using Mawi.Market.Modules.Sellers.Application;
 using Mawi.Market.Modules.Sellers.Contracts;
 using Mawi.Market.Modules.Sellers.Domain;
 using Mawi.Market.Modules.Sellers.Infrastructure.Persistence;
+using Mawi.Market.SharedKernel.Results;
 using Mawi.Market.SharedKernel.Time;
 using Mawi.Market.SharedKernel.ValueObjects;
 
@@ -224,7 +226,7 @@ internal sealed class SellerDirectory(SellersDbContext db, IClock clock, ICityDi
 }
 
 /// <summary>Estado da loja para o catálogo e os pedidos (SPEC-SEL-002).</summary>
-internal sealed class StoreAvailability(SellersDbContext db, ISellerDirectory directory, IClock clock, IAuditTrail audit) : IStoreAvailability
+internal sealed class StoreAvailability(SellersDbContext db, ISellerDirectory directory, IClock clock, IAuditTrail audit, IEventBus bus) : IStoreAvailability
 {
     public async Task<StoreStatusRef> GetStatusAsync(Guid sellerId, CancellationToken cancellationToken)
     {
@@ -244,13 +246,67 @@ internal sealed class StoreAvailability(SellersDbContext db, ISellerDirectory di
     {
         var id = new SellerId(sellerId);
         var seller = await db.Sellers.SingleOrDefaultAsync(s => s.Id == id, cancellationToken);
-        if (seller is null || seller.Pause(null, minutes, clock.UtcNow).IsFailure)
+        var now = clock.UtcNow;
+        if (seller is null || seller.Pause(null, minutes, now).IsFailure)
         {
             return;
         }
 
         audit.Record(new AuditChange(sellerId, "seller", sellerId, "seller.paused_automatically", null, new Dictionary<string, string?> { ["reason"] = reason, ["minutes"] = minutes.ToString(System.Globalization.CultureInfo.InvariantCulture) }));
+        bus.Publish(new StorePausedIntegrationEvent(sellerId, reason, seller.PausedUntil, Automatic: true));
         await db.SaveChangesAsync(cancellationToken);
+    }
+}
+
+/// <summary>Controle de abrir/fechar/pausar loja via API de Parceiros (SPEC-PRT-001, escopo <c>store:write</c>).</summary>
+internal sealed class SellerPartnerGateway(SellersDbContext db, ISellerDirectory directory, IClock clock, IAuditTrail audit, IEventBus bus) : ISellerPartnerGateway
+{
+    public async Task<Result<StoreStatusRef>> SetStatusAsync(Guid sellerId, string action, int? pauseMinutes, string? reason, CancellationToken cancellationToken)
+    {
+        var id = new SellerId(sellerId);
+        var seller = await db.Sellers.SingleOrDefaultAsync(s => s.Id == id, cancellationToken);
+        if (seller is null)
+        {
+            return SellerErrors.NotFound;
+        }
+
+        var now = clock.UtcNow;
+        var normalized = (action ?? string.Empty).Trim().ToLowerInvariant();
+        switch (normalized)
+        {
+            case "open":
+            case "reopen":
+                seller.Reopen();
+                audit.Record(new AuditChange(sellerId, "seller", sellerId, "seller.reopened_by_partner"));
+                break;
+            case "resume":
+                seller.Resume();
+                audit.Record(new AuditChange(sellerId, "seller", sellerId, "seller.resumed_by_partner"));
+                break;
+            case "close":
+                seller.CloseNow(Guid.Empty, now);
+                audit.Record(new AuditChange(sellerId, "seller", sellerId, "seller.closed_by_partner"));
+                break;
+            case "pause":
+                var minutes = pauseMinutes ?? 30;
+                var paused = seller.Pause(null, minutes, now);
+                if (paused.IsFailure)
+                {
+                    return paused.Error;
+                }
+
+                var pauseReason = string.IsNullOrWhiteSpace(reason) ? "Pausada via API de Parceiros" : reason.Trim();
+                audit.Record(new AuditChange(sellerId, "seller", sellerId, "seller.paused_by_partner", null, new Dictionary<string, string?> { ["reason"] = pauseReason, ["minutes"] = minutes.ToString(System.Globalization.CultureInfo.InvariantCulture) }));
+                bus.Publish(new StorePausedIntegrationEvent(sellerId, pauseReason, seller.PausedUntil, Automatic: false));
+                break;
+            default:
+                return Error.Validation("sellers.invalid_status_action", "Ação inválida. Use: open, close, pause ou resume.");
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+        var visible = await directory.FindVisibleAsync(sellerId, cancellationToken) is not null;
+        var effective = Hours.Effective(seller, visible, now);
+        return new StoreStatusRef(Hours.State(effective.State), effective.Until);
     }
 }
 

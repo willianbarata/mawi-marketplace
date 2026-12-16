@@ -32,7 +32,7 @@ public sealed class IdempotencyMiddleware(RequestDelegate next)
     public async Task InvokeAsync(HttpContext context, ICurrentUser user, IIdempotencyStore store)
     {
         var metadata = context.GetEndpoint()?.Metadata.GetMetadata<IdempotentMetadata>();
-        if (metadata is null || !HttpMethods.IsPost(context.Request.Method) && !HttpMethods.IsPatch(context.Request.Method))
+        if (metadata is null || !HttpMethods.IsPost(context.Request.Method) && !HttpMethods.IsPatch(context.Request.Method) && !HttpMethods.IsPut(context.Request.Method))
         {
             await next(context);
             return;

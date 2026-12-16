@@ -15,12 +15,13 @@ import { AccessLogs } from './AccessLogs';
 import { Categories } from './Categories';
 import { Cities } from './Cities';
 import { FinanceAdmin } from './FinanceAdmin';
+import { PartnersAdmin } from './PartnersAdmin';
 import { Refunds } from './Refunds';
 import { ReviewModeration } from './ReviewModeration';
 import { SellerReview } from './SellerReview';
 import { SupportAdmin } from './SupportAdmin';
 
-type Tab = 'stores' | 'cities' | 'categories' | 'reviews' | 'accessLogs' | 'refunds' | 'finance' | 'support';
+type Tab = 'stores' | 'cities' | 'categories' | 'reviews' | 'accessLogs' | 'refunds' | 'finance' | 'support' | 'partners';
 
 const apiUrl = process.env.NEXT_PUBLIC_MARKET_API_URL ?? 'http://localhost:5180';
 
@@ -59,6 +60,7 @@ export default function BackofficeHome() {
             <Tab value="refunds" label={t('refunds.tab')} />
             <Tab value="finance" label={t('finance.tab')} />
             <Tab value="support" label={t('support.tab')} />
+            <Tab value="partners" label={t('partners.tab')} />
           </Tabs>
           {tab === 'stores' && <SellerReview />}
           {tab === 'cities' && <Cities />}
@@ -68,6 +70,7 @@ export default function BackofficeHome() {
           {tab === 'refunds' && <Refunds />}
           {tab === 'finance' && <FinanceAdmin />}
           {tab === 'support' && <SupportAdmin />}
+          {tab === 'partners' && <PartnersAdmin />}
         </>
       ) : (
         <Stack spacing={2}>

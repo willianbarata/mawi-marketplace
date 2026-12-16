@@ -239,6 +239,11 @@ function OrderCard({ order, myRole }: { order: SellerOrderDto; myRole: string })
           </Stack>
           <Chip size="small" label={t(k(`orders.status.${order.status}`))} color={order.status === 'awaiting_acceptance' ? 'warning' : 'default'} />
         </Stack>
+        {order.partnerFallback && (
+          <Alert severity="warning" sx={{ mt: 1 }} data-testid="order-partner-fallback">
+            {t('partners.portal.orderFallbackAlert')}
+          </Alert>
+        )}
         <Typography variant="body2" color="text.secondary">
           {order.customerName ?? ''} {order.customerPhone ? `· ${order.customerPhone}` : ''} · {order.addressText}
           {order.addressReference ? ` (${order.addressReference})` : ''}

@@ -6,6 +6,7 @@ using Mawi.Market.Modules.Delivery.Infrastructure;
 using Mawi.Market.Modules.Identity.Infrastructure;
 using Mawi.Market.Modules.Notifications.Infrastructure;
 using Mawi.Market.Modules.Ordering.Infrastructure;
+using Mawi.Market.Modules.Partners.Infrastructure;
 using Mawi.Market.Modules.Payments.Infrastructure;
 using Mawi.Market.Modules.Reviews.Infrastructure;
 using Mawi.Market.Modules.Taxonomy.Infrastructure;
@@ -36,6 +37,7 @@ public static class ModuleCatalog
         new FinanceModule(),
         new SupportModule(),
         new SearchModule(),
+        new PartnersModule(),
         new TemplateModule(),
     ];
 }

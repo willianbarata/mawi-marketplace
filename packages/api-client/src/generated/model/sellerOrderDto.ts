@@ -41,4 +41,7 @@ export interface SellerOrderDto {
   /** @nullable */
   checkoutId?: string | null;
   fulfillmentMode?: string;
+  partnerFallback?: boolean;
+  /** @nullable */
+  fiscalKey?: string | null;
 }

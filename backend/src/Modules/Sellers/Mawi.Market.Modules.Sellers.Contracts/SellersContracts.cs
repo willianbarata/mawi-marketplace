@@ -150,3 +150,17 @@ public sealed record LicenseExpiredIntegrationEvent(Guid StoreId, string License
 
 /// <summary>Convite para a equipe de uma loja (o envio por WhatsApp fica com notificações).</summary>
 public sealed record MemberInvitedIntegrationEvent(Guid StoreId, Guid InvitationId, string Phone, string Role) : IntegrationEvent(StoreId);
+
+/// <summary>Loja pausada automaticamente pelo MAWI ou manualmente (docs/12 §2, SPEC-PRT-001).</summary>
+public sealed record StorePausedIntegrationEvent(Guid StoreId, string Reason, DateTimeOffset? Until, bool Automatic) : IntegrationEvent(StoreId);
+
+/// <summary>Controle de abrir/fechar/pausar loja via API de Parceiros (escopo <c>store:write</c>).</summary>
+public interface ISellerPartnerGateway
+{
+    Task<Mawi.Market.SharedKernel.Results.Result<StoreStatusRef>> SetStatusAsync(
+        Guid sellerId,
+        string action,
+        int? pauseMinutes,
+        string? reason,
+        CancellationToken cancellationToken);
+}

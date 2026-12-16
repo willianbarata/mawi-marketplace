@@ -121,3 +121,60 @@ public sealed record OrderPlacedIntegrationEvent(Guid OrderId, Guid StoreId, Gui
 public sealed record OrderStatusChangedIntegrationEvent(Guid OrderId, Guid StoreId, Guid CustomerId, string Status, int Number = 0) : IntegrationEvent(StoreId);
 
 public sealed record SubstitutionProposedIntegrationEvent(Guid OrderId, Guid StoreId, Guid CustomerId, int Number, Guid LineId, DateTimeOffset ExpiresAt) : IntegrationEvent(StoreId);
+
+/// <summary>Solicitação de devolução ou arrependimento aberta pelo consumidor (SPEC-MKT-002 / SPEC-PRT-001).</summary>
+public sealed record ReturnRequestedIntegrationEvent(
+    Guid ReturnId,
+    Guid OrderId,
+    Guid StoreId,
+    int OrderNumber,
+    string Reason,
+    long RefundAmountCents) : IntegrationEvent(StoreId);
+
+// ---------- Gateway da API de Parceiros (SPEC-PRT-001) ----------
+
+public sealed record PartnerOrderLineSnapshot(
+    Guid LineId,
+    Guid? VariantId,
+    string Name,
+    int Quantity,
+    long UnitPriceCents,
+    long TotalCents,
+    string? Notes,
+    bool Removed);
+
+public sealed record PartnerOrderSnapshot(
+    Guid OrderId,
+    Guid StoreId,
+    int Number,
+    string Status,
+    string PaymentMethod,
+    string FulfillmentMode,
+    long SubtotalCents,
+    long DeliveryFeeCents,
+    long TotalCents,
+    string? CustomerName,
+    string AddressText,
+    string? Notes,
+    string? FiscalKey,
+    DateTimeOffset PlacedAt,
+    DateTimeOffset? AcceptDeadline,
+    DateTimeOffset? PromisedAt,
+    int? PrepMinutes,
+    IReadOnlyList<PartnerOrderLineSnapshot> Lines);
+
+/// <summary>Operações de pedido expostas ao módulo <c>partners</c> (SPEC-PRT-001).</summary>
+public interface IOrderingPartnerGateway
+{
+    Task<IReadOnlyList<PartnerOrderSnapshot>> ListOrdersAsync(Guid sellerId, bool activeOnly, int days, CancellationToken cancellationToken);
+
+    Task<PartnerOrderSnapshot?> GetOrderAsync(Guid sellerId, Guid orderId, CancellationToken cancellationToken);
+
+    Task<Result<PartnerOrderSnapshot>> AcceptOrderAsync(Guid sellerId, Guid orderId, Guid actorId, int? prepMinutes, CancellationToken cancellationToken);
+
+    Task<Result<PartnerOrderSnapshot>> RejectOrderAsync(Guid sellerId, Guid orderId, Guid actorId, string reason, CancellationToken cancellationToken);
+
+    Task<Result<PartnerOrderSnapshot>> AdvanceStatusAsync(Guid sellerId, Guid orderId, Guid actorId, string targetStatus, string? pickupCode, CancellationToken cancellationToken);
+
+    Task<Result<PartnerOrderSnapshot>> SetFiscalKeyAsync(Guid sellerId, Guid orderId, Guid actorId, string fiscalKey, CancellationToken cancellationToken);
+}

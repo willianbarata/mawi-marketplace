@@ -203,6 +203,7 @@ internal sealed class RequestReturnHandler(
     ICurrentUser user,
     ISellerContextSetter scope,
     OrderingOptions options,
+    IEventBus bus,
     IClock clock,
     ILogger<RequestReturnHandler> logger)
     : ICommandHandler<RequestReturnCommand, ReturnDto>
@@ -290,6 +291,7 @@ internal sealed class RequestReturnHandler(
         var entity = created.Value;
         scope.SetSeller(order.SellerId);
         store.Add(entity);
+        bus.Publish(new ReturnRequestedIntegrationEvent(entity.Id, order.Id, order.SellerId, order.Number, ReturnMap.Reason(entity.Reason), entity.RefundAmountCents));
         await store.SaveChangesAsync(cancellationToken);
         scope.Clear();
 

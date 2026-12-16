@@ -96,3 +96,70 @@ public interface ICatalogSearchSource
 
     Task<IReadOnlyList<ProductSearchSnapshot>> ListPublishedProductsAsync(CancellationToken cancellationToken);
 }
+
+// ---------- Gateway da API de Parceiros (SPEC-PRT-001) ----------
+
+public sealed record PartnerVariantUpsertInput(
+    string Sku,
+    string Name,
+    IReadOnlyDictionary<string, string>? Options,
+    string? Barcode,
+    long PriceCents,
+    long? PromoPriceCents,
+    DateTimeOffset? PromoStartsAt,
+    DateTimeOffset? PromoEndsAt,
+    int StockOnHand,
+    bool Active = true);
+
+public sealed record PartnerProductUpsertInput(
+    Guid CategoryId,
+    string Name,
+    string? Description,
+    string? Brand,
+    int WeightGrams,
+    int WidthCm,
+    int HeightCm,
+    int LengthCm,
+    IReadOnlyDictionary<string, string>? Attributes,
+    IReadOnlyList<PartnerVariantUpsertInput> Variants,
+    bool Publish = true);
+
+public sealed record PartnerVariantSnapshot(
+    Guid Id,
+    string Sku,
+    string Name,
+    IReadOnlyDictionary<string, string> Options,
+    string? Barcode,
+    long PriceCents,
+    long EffectivePriceCents,
+    int StockOnHand,
+    int StockReserved,
+    int AvailableStock,
+    bool Active);
+
+public sealed record PartnerProductSnapshot(
+    Guid Id,
+    Guid CategoryId,
+    string Name,
+    string Slug,
+    string? Description,
+    string? Brand,
+    string Status,
+    IReadOnlyList<PartnerVariantSnapshot> Variants,
+    DateTimeOffset UpdatedAt);
+
+public sealed record PartnerStockUpdateItem(string Sku, int StockOnHand);
+
+public sealed record PartnerStockUpdateFailure(string Sku, string Code, string Message);
+
+public sealed record PartnerStockBatchResult(int Updated, IReadOnlyList<PartnerStockUpdateFailure> Failures);
+
+/// <summary>Operações de catálogo de varejo e estoque expostas ao módulo <c>partners</c> (SPEC-PRT-001).</summary>
+public interface ICatalogPartnerGateway
+{
+    Task<IReadOnlyList<PartnerProductSnapshot>> ListProductsAsync(Guid sellerId, CancellationToken cancellationToken);
+
+    Task<Result<PartnerProductSnapshot>> UpsertProductAsync(Guid sellerId, PartnerProductUpsertInput input, CancellationToken cancellationToken);
+
+    Task<Result<PartnerStockBatchResult>> UpdateStockBatchAsync(Guid sellerId, IReadOnlyList<PartnerStockUpdateItem> items, CancellationToken cancellationToken);
+}

@@ -49,6 +49,7 @@ import { t, type MessageKey } from '@mawi-market/i18n';
 import { AuditTrailList } from '@mawi-market/ui';
 import { DeliveryZonesTab } from './DeliveryZones';
 import { FinanceTab } from './FinanceTab';
+import { IntegrationsTab } from './IntegrationsTab';
 import { MenuEditor } from './MenuEditor';
 import { HoursTab, OrdersTab } from './OrdersTab';
 import { ProductsTab } from './ProductsTab';
@@ -60,6 +61,9 @@ import { SupportTab } from './SupportTab';
 /** Loja em nome de quem o portal age (cabeçalho X-Seller-Id). Lido pelo cliente HTTP a cada requisição. */
 let currentSellerId: string | undefined;
 export const phoneSellerId = () => currentSellerId;
+export const setCurrentSellerId = (id: string | undefined) => {
+  currentSellerId = id;
+};
 
 const roles = ['manager', 'attendant', 'kitchen', 'finance', 'courier'] as const;
 const licenseTypes = ['anp_glp_reseller', 'operating_permit', 'sanitary_license', 'afe', 'crf'] as const;
@@ -222,7 +226,7 @@ function StoreView() {
     'menu',
     'products',
     'delivery',
-    ...(canEdit ? ['team', 'licenses'] : []),
+    ...(canEdit ? ['team', 'licenses', 'integrations'] : []),
     ...(store.myRole === 'owner' ? ['payout'] : []),
     ...(store.status === 'approved' && (store.myRole === 'owner' || store.myRole === 'finance') ? ['finance'] : []),
     ...(store.myRole === 'owner' ? ['activity'] : []),
@@ -262,10 +266,11 @@ function StoreView() {
         {tab === 'finance' && <FinanceTab />}
         {tab === 'profile' && <ProfileTab store={store} canEdit={canEdit} />}
         {tab === 'menu' && <MenuEditor canEdit={canEdit} />}
-        {tab === 'products' && <ProductsTab canEdit={canEdit} myRole={store.myRole} />}
+        {tab === 'products' && <ProductsTab canEdit={canEdit} myRole={store.myRole} onOpenIntegrations={canEdit ? () => setTab('integrations') : undefined} />}
         {tab === 'delivery' && <DeliveryZonesTab canEdit={canEdit} />}
         {tab === 'team' && <TeamTab />}
         {tab === 'licenses' && <LicensesTab />}
+        {tab === 'integrations' && <IntegrationsTab canEdit={canEdit} />}
         {tab === 'payout' && <PayoutTab hasPayout={store.hasPayout} />}
         {tab === 'activity' && <ActivityTab />}
       </CardContent>

@@ -4,6 +4,7 @@ using Mawi.Market.Application.Messaging;
 using Mawi.Market.Modules.Catalog.Contracts;
 using Mawi.Market.Modules.Catalog.Domain;
 using Mawi.Market.Modules.Ordering.Contracts;
+using Mawi.Market.Modules.Partners.Contracts;
 using Mawi.Market.Modules.Sellers.Contracts;
 using Mawi.Market.Modules.Taxonomy.Contracts;
 using Mawi.Market.SharedKernel.Results;
@@ -245,6 +246,26 @@ internal static class RetailMap
 
         return Result.Success();
     }
+
+    /// <summary>RN-INT-01: bloqueia alterações manuais de catálogo/estoque no Portal quando houver integrador ativo.</summary>
+    public static async Task<Result> CheckNotManagedByPartnerAsync(
+        IPartnerIntegrationGuard? guard,
+        Guid sellerId,
+        bool forStock,
+        CancellationToken ct)
+    {
+        if (guard is null)
+        {
+            return Result.Success();
+        }
+
+        var manager = await guard.GetActiveCatalogManagerAsync(sellerId, forStock, ct);
+        return manager is null
+            ? Result.Success()
+            : Error.Conflict(
+                "catalog.managed_by_partner",
+                $"O catálogo desta loja é gerenciado pela integração {manager.ApplicationName}. Desvincule na aba Integrações para editar manualmente.");
+    }
 }
 
 // ---------- Portal: CRUD de produtos de varejo ----------
@@ -285,7 +306,8 @@ internal sealed class CreateProductHandler(
     ISellerDirectory sellers,
     ItemRules rules,
     IEventBus bus,
-    IClock clock)
+    IClock clock,
+    IPartnerIntegrationGuard? partnerGuard = null)
     : ICommandHandler<CreateProductCommand, ProductDto>
 {
     public async Task<Result<ProductDto>> Handle(CreateProductCommand request, CancellationToken cancellationToken)
@@ -294,6 +316,12 @@ internal sealed class CreateProductHandler(
         if (!await Roles.CanEdit(sellers, user, sellerId, cancellationToken))
         {
             return Roles.Forbidden;
+        }
+
+        var partnerCheck = await RetailMap.CheckNotManagedByPartnerAsync(partnerGuard, sellerId, forStock: false, cancellationToken);
+        if (partnerCheck.IsFailure)
+        {
+            return partnerCheck.Error;
         }
 
         var category = await RetailMap.StoreCategoryAsync(rules, request.Body.CategoryId, cancellationToken);
@@ -342,7 +370,8 @@ internal sealed class UpdateProductHandler(
     ISellerDirectory sellers,
     ItemRules rules,
     IEventBus bus,
-    IClock clock)
+    IClock clock,
+    IPartnerIntegrationGuard? partnerGuard = null)
     : ICommandHandler<UpdateProductCommand, ProductDto>
 {
     public async Task<Result<ProductDto>> Handle(UpdateProductCommand request, CancellationToken cancellationToken)
@@ -351,6 +380,12 @@ internal sealed class UpdateProductHandler(
         if (!await Roles.CanEdit(sellers, user, sellerId, cancellationToken))
         {
             return Roles.Forbidden;
+        }
+
+        var partnerCheck = await RetailMap.CheckNotManagedByPartnerAsync(partnerGuard, sellerId, forStock: false, cancellationToken);
+        if (partnerCheck.IsFailure)
+        {
+            return partnerCheck.Error;
         }
 
         var product = await store.GetProductAsync(request.Id, cancellationToken);
@@ -441,7 +476,8 @@ internal sealed class DeleteProductHandler(
     ICurrentUser user,
     ISellerDirectory sellers,
     IFileStorage files,
-    IEventBus bus)
+    IEventBus bus,
+    IPartnerIntegrationGuard? partnerGuard = null)
     : ICommandHandler<DeleteProductCommand>
 {
     public async Task<Result> Handle(DeleteProductCommand request, CancellationToken cancellationToken)
@@ -450,6 +486,12 @@ internal sealed class DeleteProductHandler(
         if (!await Roles.CanEdit(sellers, user, sellerId, cancellationToken))
         {
             return Roles.Forbidden;
+        }
+
+        var partnerCheck = await RetailMap.CheckNotManagedByPartnerAsync(partnerGuard, sellerId, forStock: false, cancellationToken);
+        if (partnerCheck.IsFailure)
+        {
+            return partnerCheck.Error;
         }
 
         var product = await store.GetProductAsync(request.Id, cancellationToken);
@@ -487,7 +529,8 @@ internal sealed class PublishProductHandler(
     ISellerDirectory sellers,
     ItemRules rules,
     IEventBus bus,
-    IClock clock)
+    IClock clock,
+    IPartnerIntegrationGuard? partnerGuard = null)
     : ICommandHandler<PublishProductCommand>
 {
     public async Task<Result> Handle(PublishProductCommand request, CancellationToken cancellationToken)
@@ -496,6 +539,12 @@ internal sealed class PublishProductHandler(
         if (!await Roles.CanEdit(sellers, user, sellerId, cancellationToken))
         {
             return Roles.Forbidden;
+        }
+
+        var partnerCheck = await RetailMap.CheckNotManagedByPartnerAsync(partnerGuard, sellerId, forStock: false, cancellationToken);
+        if (partnerCheck.IsFailure)
+        {
+            return partnerCheck.Error;
         }
 
         var product = await store.GetProductAsync(request.Id, cancellationToken);
@@ -536,14 +585,22 @@ internal sealed class DeactivateProductHandler(
     ICurrentUser user,
     ISellerDirectory sellers,
     IEventBus bus,
-    IClock clock)
+    IClock clock,
+    IPartnerIntegrationGuard? partnerGuard = null)
     : ICommandHandler<DeactivateProductCommand>
 {
     public async Task<Result> Handle(DeactivateProductCommand request, CancellationToken cancellationToken)
     {
-        if (!await Roles.CanEdit(sellers, user, context.RequireSellerId(), cancellationToken))
+        var sellerId = context.RequireSellerId();
+        if (!await Roles.CanEdit(sellers, user, sellerId, cancellationToken))
         {
             return Roles.Forbidden;
+        }
+
+        var partnerCheck = await RetailMap.CheckNotManagedByPartnerAsync(partnerGuard, sellerId, forStock: false, cancellationToken);
+        if (partnerCheck.IsFailure)
+        {
+            return partnerCheck.Error;
         }
 
         var product = await store.GetProductAsync(request.Id, cancellationToken);
@@ -673,7 +730,8 @@ internal sealed class AdjustVariantStockHandler(
     ICurrentUser user,
     ISellerDirectory sellers,
     IEventBus bus,
-    IClock clock)
+    IClock clock,
+    IPartnerIntegrationGuard? partnerGuard = null)
     : ICommandHandler<AdjustVariantStockCommand, ProductVariantDto>
 {
     public async Task<Result<ProductVariantDto>> Handle(AdjustVariantStockCommand request, CancellationToken cancellationToken)
@@ -683,6 +741,12 @@ internal sealed class AdjustVariantStockHandler(
         if (role is not (SellerRoleNames.Owner or SellerRoleNames.Manager or SellerRoleNames.Attendant))
         {
             return Roles.Forbidden;
+        }
+
+        var partnerCheck = await RetailMap.CheckNotManagedByPartnerAsync(partnerGuard, sellerId, forStock: true, cancellationToken);
+        if (partnerCheck.IsFailure)
+        {
+            return partnerCheck.Error;
         }
 
         var product = await store.GetProductAsync(request.ProductId, cancellationToken);

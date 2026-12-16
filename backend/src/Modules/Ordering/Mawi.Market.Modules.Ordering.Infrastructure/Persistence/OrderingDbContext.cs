@@ -118,6 +118,7 @@ internal sealed class OrderConfiguration : IEntityTypeConfiguration<Order>
         builder.Property(x => x.Notes).HasMaxLength(300);
         builder.Property(x => x.DeliveryCode).HasMaxLength(4);
         builder.Property(x => x.CancelReason).HasMaxLength(Order.ReasonMaxLength);
+        builder.Property(x => x.FiscalKey).HasMaxLength(44);
         Json<List<OrderLine>>.Map(builder.Property(x => x.Lines));
         Json<DeliveryAddress>.Map(builder.Property(x => x.Address));
         Json<List<OrderEvent>>.Map(builder.Property(x => x.History));

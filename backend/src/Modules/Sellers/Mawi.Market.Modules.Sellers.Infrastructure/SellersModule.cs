@@ -40,6 +40,7 @@ public sealed class SellersModule : IModule, IModuleMigrator
         services.AddScoped<ISellerDirectory, SellerDirectory>();
         services.AddScoped<ISellerSearchSource, SellerSearchSource>();
         services.AddScoped<IStoreAvailability, StoreAvailability>();
+        services.AddScoped<ISellerPartnerGateway, SellerPartnerGateway>();
 
         var options = configuration.GetSection(SellersOptions.Section).Get<SellersOptions>() ?? new SellersOptions();
         services.AddSingleton(options);
