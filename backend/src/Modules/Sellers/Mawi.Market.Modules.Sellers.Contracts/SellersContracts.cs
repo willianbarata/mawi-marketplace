@@ -97,6 +97,27 @@ public sealed record StoreStatusRef(string State, DateTimeOffset? Until)
     public bool IsOpen => State == StoreStates.Open;
 }
 
+/// <summary>Loja aprovada, suspensa ou com perfil/marca alterado (SPEC-SRC-001).</summary>
+public sealed record SellerSearchChangedIntegrationEvent(Guid StoreId) : IntegrationEvent(StoreId);
+
+/// <summary>Snapshot somente-leitura de loja visível para indexação no módulo search.</summary>
+public sealed record SellerSearchSnapshot(
+    Guid SellerId,
+    string Slug,
+    string TradeName,
+    string? District,
+    string City,
+    string State,
+    string? LogoThumbUrl,
+    DateTimeOffset UpdatedAt);
+
+public interface ISellerSearchSource
+{
+    Task<SellerSearchSnapshot?> GetVisibleSellerAsync(Guid sellerId, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<SellerSearchSnapshot>> ListVisibleSellersAsync(CancellationToken cancellationToken);
+}
+
 public static class StoreStates
 {
     public const string Open = "open";

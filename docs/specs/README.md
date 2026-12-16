@@ -33,5 +33,7 @@ Ordem de implementação proposta: IDN → SEL → AUD → TAX → GEO → CAT (
 |---|---|---|---|
 | [SPEC-CAT-002](SPEC-CAT-002-catalogo-varejo.md) — Catálogo de varejo: variações, estoque e importação CSV/XLSX | `catalog`, `ordering`, `taxonomy` | Etapa 11 (F3) | **Aprovada** · implementada (v1.0) |
 | [SPEC-MKT-001](SPEC-MKT-001-carrinho-multiloja-e-recusa-parcial.md) — Carrinho com várias lojas, split e recusa parcial | `ordering`, `payments`, `web` | Etapa 12 (`F3-BE-01`) | **Aprovada** · implementada (v1.0) |
+| [SPEC-MKT-002](SPEC-MKT-002-devolucao-e-arrependimento.md) — Prazo de aceite em Lojas, devolução e arrependimento | `ordering`, `web`, `partner-web` | Etapa 13 (`F3-BE-02`) | **Aprovada** · implementada (v1.0) |
+| [SPEC-SRC-001](SPEC-SRC-001-busca-produtos-e-lojas.md) — Módulo `search`: índice de produtos e lojas com facetas e distância | `search`, `web` | Etapa 14 (`F3-BE-03`) | **Aprovada** · implementada (v1.0) |
 
-Bloco A (F2) concluído em todas as etapas sem dependências externas (Etapas 1 a 6). No Bloco B (F3), Etapas 11 (`SPEC-CAT-002`) e 12 (`SPEC-MKT-001`) concluídas; próxima etapa: Etapa 13 (`SPEC-MKT-002`, `F3-BE-02` — prazo de aceite, devolução e arrependimento).
+Bloco A (F2) concluído em todas as etapas sem dependências externas (Etapas 1 a 6). No Bloco B (F3), Etapas 11 (`SPEC-CAT-002`), 12 (`SPEC-MKT-001`), 13 (`SPEC-MKT-002`) e 14 (`SPEC-SRC-001`) concluídas; próxima etapa: Etapa 15 (`SPEC-PRT-001`, `F3-BE-04` — API de Parceiros).

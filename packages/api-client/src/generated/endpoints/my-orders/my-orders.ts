@@ -30,6 +30,7 @@ import type {
   CheckoutPaymentDto,
   CheckoutQuoteDto,
   FulfillmentBody,
+  GetReturnPhotoParams,
   HttpValidationProblemDetails,
   MarketCartDto,
   MarketCheckoutQuoteDto,
@@ -46,8 +47,11 @@ import type {
   QuoteMarketCheckoutQuery,
   ReasonBody,
   RepurchaseDto,
+  RequestReturnBody,
+  ReturnDto,
   StartPaymentBody,
-  TrackingDto
+  TrackingDto,
+  UploadReturnPhotoBody
 } from '../../model';
 
 import { marketFetch } from '../../../http';
@@ -58,6 +62,142 @@ type AwaitedInput<T> = PromiseLike<T> | T;
 
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
+
+
+
+export type getReturnPhotoResponse200 = {
+  data: void
+  status: 200
+}
+
+export type getReturnPhotoResponse404 = {
+  data: ProblemDetails
+  status: 404
+}
+    
+export type getReturnPhotoResponseSuccess = (getReturnPhotoResponse200) & {
+  headers: Headers;
+};
+export type getReturnPhotoResponseError = (getReturnPhotoResponse404) & {
+  headers: Headers;
+};
+
+export type getReturnPhotoResponse = (getReturnPhotoResponseSuccess | getReturnPhotoResponseError)
+
+export const getGetReturnPhotoUrl = (id: string,
+    photoId: string,
+    params?: GetReturnPhotoParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/returns/${id}/photos/${photoId}?${stringifiedParams}` : `/api/v1/returns/${id}/photos/${photoId}`
+}
+
+export const getReturnPhoto = async (id: string,
+    photoId: string,
+    params?: GetReturnPhotoParams, options?: RequestInit): Promise<getReturnPhotoResponse> => {
+  
+  return marketFetch<getReturnPhotoResponse>(getGetReturnPhotoUrl(id,photoId,params),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+
+
+export const getGetReturnPhotoQueryKey = (id?: string,
+    photoId?: string,
+    params?: GetReturnPhotoParams,) => {
+    return [
+    `/api/v1/returns/${id}/photos/${photoId}`, ...(params ? [params]: [])
+    ] as const;
+    }
+
+    
+export const getGetReturnPhotoQueryOptions = <TData = Awaited<ReturnType<typeof getReturnPhoto>>, TError = ProblemDetails>(id: string,
+    photoId: string,
+    params?: GetReturnPhotoParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getReturnPhoto>>, TError, TData>>, request?: SecondParameter<typeof marketFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetReturnPhotoQueryKey(id,photoId,params);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getReturnPhoto>>> = ({ signal }) => getReturnPhoto(id,photoId,params, { signal, ...requestOptions });
+
+      
+
+      
+
+   return  { queryKey, queryFn, enabled: !!(id && photoId), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getReturnPhoto>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetReturnPhotoQueryResult = NonNullable<Awaited<ReturnType<typeof getReturnPhoto>>>
+export type GetReturnPhotoQueryError = ProblemDetails
+
+
+export function useGetReturnPhoto<TData = Awaited<ReturnType<typeof getReturnPhoto>>, TError = ProblemDetails>(
+ id: string,
+    photoId: string,
+    params: undefined |  GetReturnPhotoParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getReturnPhoto>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getReturnPhoto>>,
+          TError,
+          Awaited<ReturnType<typeof getReturnPhoto>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetReturnPhoto<TData = Awaited<ReturnType<typeof getReturnPhoto>>, TError = ProblemDetails>(
+ id: string,
+    photoId: string,
+    params?: GetReturnPhotoParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getReturnPhoto>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getReturnPhoto>>,
+          TError,
+          Awaited<ReturnType<typeof getReturnPhoto>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetReturnPhoto<TData = Awaited<ReturnType<typeof getReturnPhoto>>, TError = ProblemDetails>(
+ id: string,
+    photoId: string,
+    params?: GetReturnPhotoParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getReturnPhoto>>, TError, TData>>, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetReturnPhoto<TData = Awaited<ReturnType<typeof getReturnPhoto>>, TError = ProblemDetails>(
+ id: string,
+    photoId: string,
+    params?: GetReturnPhotoParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getReturnPhoto>>, TError, TData>>, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetReturnPhotoQueryOptions(id,photoId,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
 
 
 
@@ -2092,7 +2232,506 @@ export function useGetMyCheckout<TData = Awaited<ReturnType<typeof getMyCheckout
 
 
 
-export type startPaymentResponse201 = {
+export type requestReturnResponse201 = {
+  data: ReturnDto
+  status: 201
+}
+
+export type requestReturnResponse400 = {
+  data: HttpValidationProblemDetails
+  status: 400
+}
+
+export type requestReturnResponse404 = {
+  data: ProblemDetails
+  status: 404
+}
+
+export type requestReturnResponse409 = {
+  data: ProblemDetails
+  status: 409
+}
+    
+export type requestReturnResponseSuccess = (requestReturnResponse201) & {
+  headers: Headers;
+};
+export type requestReturnResponseError = (requestReturnResponse400 | requestReturnResponse404 | requestReturnResponse409) & {
+  headers: Headers;
+};
+
+export type requestReturnResponse = (requestReturnResponseSuccess | requestReturnResponseError)
+
+export const getRequestReturnUrl = (orderId: string,) => {
+
+
+  
+
+  return `/api/v1/me/orders/${orderId}/return`
+}
+
+export const requestReturn = async (orderId: string,
+    requestReturnBody: RequestReturnBody, options?: RequestInit): Promise<requestReturnResponse> => {
+  
+  return marketFetch<requestReturnResponse>(getRequestReturnUrl(orderId),
+  {      
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      requestReturnBody,)
+  }
+);}
+
+
+
+
+export const getRequestReturnMutationOptions = <TError = HttpValidationProblemDetails | ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestReturn>>, TError,{orderId: string;data: RequestReturnBody}, TContext>, request?: SecondParameter<typeof marketFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof requestReturn>>, TError,{orderId: string;data: RequestReturnBody}, TContext> => {
+
+const mutationKey = ['requestReturn'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof requestReturn>>, {orderId: string;data: RequestReturnBody}> = (props) => {
+          const {orderId,data} = props ?? {};
+
+          return  requestReturn(orderId,data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RequestReturnMutationResult = NonNullable<Awaited<ReturnType<typeof requestReturn>>>
+    export type RequestReturnMutationBody = RequestReturnBody
+    export type RequestReturnMutationError = HttpValidationProblemDetails | ProblemDetails
+
+    export const useRequestReturn = <TError = HttpValidationProblemDetails | ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestReturn>>, TError,{orderId: string;data: RequestReturnBody}, TContext>, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof requestReturn>>,
+        TError,
+        {orderId: string;data: RequestReturnBody},
+        TContext
+      > => {
+
+      const mutationOptions = getRequestReturnMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type getMyOrderReturnResponse200 = {
+  data: ReturnDto
+  status: 200
+}
+
+export type getMyOrderReturnResponse404 = {
+  data: ProblemDetails
+  status: 404
+}
+    
+export type getMyOrderReturnResponseSuccess = (getMyOrderReturnResponse200) & {
+  headers: Headers;
+};
+export type getMyOrderReturnResponseError = (getMyOrderReturnResponse404) & {
+  headers: Headers;
+};
+
+export type getMyOrderReturnResponse = (getMyOrderReturnResponseSuccess | getMyOrderReturnResponseError)
+
+export const getGetMyOrderReturnUrl = (orderId: string,) => {
+
+
+  
+
+  return `/api/v1/me/orders/${orderId}/return`
+}
+
+export const getMyOrderReturn = async (orderId: string, options?: RequestInit): Promise<getMyOrderReturnResponse> => {
+  
+  return marketFetch<getMyOrderReturnResponse>(getGetMyOrderReturnUrl(orderId),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+
+
+export const getGetMyOrderReturnQueryKey = (orderId?: string,) => {
+    return [
+    `/api/v1/me/orders/${orderId}/return`
+    ] as const;
+    }
+
+    
+export const getGetMyOrderReturnQueryOptions = <TData = Awaited<ReturnType<typeof getMyOrderReturn>>, TError = ProblemDetails>(orderId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyOrderReturn>>, TError, TData>>, request?: SecondParameter<typeof marketFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMyOrderReturnQueryKey(orderId);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMyOrderReturn>>> = ({ signal }) => getMyOrderReturn(orderId, { signal, ...requestOptions });
+
+      
+
+      
+
+   return  { queryKey, queryFn, enabled: !!(orderId), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMyOrderReturn>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetMyOrderReturnQueryResult = NonNullable<Awaited<ReturnType<typeof getMyOrderReturn>>>
+export type GetMyOrderReturnQueryError = ProblemDetails
+
+
+export function useGetMyOrderReturn<TData = Awaited<ReturnType<typeof getMyOrderReturn>>, TError = ProblemDetails>(
+ orderId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyOrderReturn>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMyOrderReturn>>,
+          TError,
+          Awaited<ReturnType<typeof getMyOrderReturn>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMyOrderReturn<TData = Awaited<ReturnType<typeof getMyOrderReturn>>, TError = ProblemDetails>(
+ orderId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyOrderReturn>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMyOrderReturn>>,
+          TError,
+          Awaited<ReturnType<typeof getMyOrderReturn>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMyOrderReturn<TData = Awaited<ReturnType<typeof getMyOrderReturn>>, TError = ProblemDetails>(
+ orderId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyOrderReturn>>, TError, TData>>, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetMyOrderReturn<TData = Awaited<ReturnType<typeof getMyOrderReturn>>, TError = ProblemDetails>(
+ orderId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyOrderReturn>>, TError, TData>>, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetMyOrderReturnQueryOptions(orderId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+export type listMyReturnsResponse200 = {
+  data: ReturnDto[]
+  status: 200
+}
+    
+export type listMyReturnsResponseSuccess = (listMyReturnsResponse200) & {
+  headers: Headers;
+};
+;
+
+export type listMyReturnsResponse = (listMyReturnsResponseSuccess)
+
+export const getListMyReturnsUrl = () => {
+
+
+  
+
+  return `/api/v1/me/returns`
+}
+
+export const listMyReturns = async ( options?: RequestInit): Promise<listMyReturnsResponse> => {
+  
+  return marketFetch<listMyReturnsResponse>(getListMyReturnsUrl(),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+
+
+export const getListMyReturnsQueryKey = () => {
+    return [
+    `/api/v1/me/returns`
+    ] as const;
+    }
+
+    
+export const getListMyReturnsQueryOptions = <TData = Awaited<ReturnType<typeof listMyReturns>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyReturns>>, TError, TData>>, request?: SecondParameter<typeof marketFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListMyReturnsQueryKey();
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listMyReturns>>> = ({ signal }) => listMyReturns({ signal, ...requestOptions });
+
+      
+
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listMyReturns>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListMyReturnsQueryResult = NonNullable<Awaited<ReturnType<typeof listMyReturns>>>
+export type ListMyReturnsQueryError = unknown
+
+
+export function useListMyReturns<TData = Awaited<ReturnType<typeof listMyReturns>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyReturns>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listMyReturns>>,
+          TError,
+          Awaited<ReturnType<typeof listMyReturns>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListMyReturns<TData = Awaited<ReturnType<typeof listMyReturns>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyReturns>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listMyReturns>>,
+          TError,
+          Awaited<ReturnType<typeof listMyReturns>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListMyReturns<TData = Awaited<ReturnType<typeof listMyReturns>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyReturns>>, TError, TData>>, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useListMyReturns<TData = Awaited<ReturnType<typeof listMyReturns>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyReturns>>, TError, TData>>, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListMyReturnsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+export type uploadReturnPhotoResponse200 = {
+  data: ReturnDto
+  status: 200
+}
+
+export type uploadReturnPhotoResponse400 = {
+  data: HttpValidationProblemDetails
+  status: 400
+}
+
+export type uploadReturnPhotoResponse404 = {
+  data: ProblemDetails
+  status: 404
+}
+
+export type uploadReturnPhotoResponse409 = {
+  data: ProblemDetails
+  status: 409
+}
+    
+export type uploadReturnPhotoResponseSuccess = (uploadReturnPhotoResponse200) & {
+  headers: Headers;
+};
+export type uploadReturnPhotoResponseError = (uploadReturnPhotoResponse400 | uploadReturnPhotoResponse404 | uploadReturnPhotoResponse409) & {
+  headers: Headers;
+};
+
+export type uploadReturnPhotoResponse = (uploadReturnPhotoResponseSuccess | uploadReturnPhotoResponseError)
+
+export const getUploadReturnPhotoUrl = (id: string,) => {
+
+
+  
+
+  return `/api/v1/me/returns/${id}/photos`
+}
+
+export const uploadReturnPhoto = async (id: string,
+    uploadReturnPhotoBody: UploadReturnPhotoBody, options?: RequestInit): Promise<uploadReturnPhotoResponse> => {
+    const formData = new FormData();
+formData.append(`file`, uploadReturnPhotoBody.file)
+
+  return marketFetch<uploadReturnPhotoResponse>(getUploadReturnPhotoUrl(id),
+  {      
+    ...options,
+    method: 'POST'
+    ,
+    body: 
+      formData,
+  }
+);}
+
+
+
+
+export const getUploadReturnPhotoMutationOptions = <TError = HttpValidationProblemDetails | ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof uploadReturnPhoto>>, TError,{id: string;data: UploadReturnPhotoBody}, TContext>, request?: SecondParameter<typeof marketFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof uploadReturnPhoto>>, TError,{id: string;data: UploadReturnPhotoBody}, TContext> => {
+
+const mutationKey = ['uploadReturnPhoto'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof uploadReturnPhoto>>, {id: string;data: UploadReturnPhotoBody}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  uploadReturnPhoto(id,data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UploadReturnPhotoMutationResult = NonNullable<Awaited<ReturnType<typeof uploadReturnPhoto>>>
+    export type UploadReturnPhotoMutationBody = UploadReturnPhotoBody
+    export type UploadReturnPhotoMutationError = HttpValidationProblemDetails | ProblemDetails
+
+    export const useUploadReturnPhoto = <TError = HttpValidationProblemDetails | ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof uploadReturnPhoto>>, TError,{id: string;data: UploadReturnPhotoBody}, TContext>, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof uploadReturnPhoto>>,
+        TError,
+        {id: string;data: UploadReturnPhotoBody},
+        TContext
+      > => {
+
+      const mutationOptions = getUploadReturnPhotoMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type markReturnSentResponse200 = {
+  data: ReturnDto
+  status: 200
+}
+
+export type markReturnSentResponse404 = {
+  data: ProblemDetails
+  status: 404
+}
+
+export type markReturnSentResponse409 = {
+  data: ProblemDetails
+  status: 409
+}
+    
+export type markReturnSentResponseSuccess = (markReturnSentResponse200) & {
+  headers: Headers;
+};
+export type markReturnSentResponseError = (markReturnSentResponse404 | markReturnSentResponse409) & {
+  headers: Headers;
+};
+
+export type markReturnSentResponse = (markReturnSentResponseSuccess | markReturnSentResponseError)
+
+export const getMarkReturnSentUrl = (id: string,) => {
+
+
+  
+
+  return `/api/v1/me/returns/${id}/mark-returned`
+}
+
+export const markReturnSent = async (id: string, options?: RequestInit): Promise<markReturnSentResponse> => {
+  
+  return marketFetch<markReturnSentResponse>(getMarkReturnSentUrl(id),
+  {      
+    ...options,
+    method: 'POST'
+    
+    
+  }
+);}
+
+
+
+
+export const getMarkReturnSentMutationOptions = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof markReturnSent>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof marketFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof markReturnSent>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['markReturnSent'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof markReturnSent>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  markReturnSent(id,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type MarkReturnSentMutationResult = NonNullable<Awaited<ReturnType<typeof markReturnSent>>>
+    
+    export type MarkReturnSentMutationError = ProblemDetails
+
+    export const useMarkReturnSent = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof markReturnSent>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof markReturnSent>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+
+      const mutationOptions = getMarkReturnSentMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type startPaymentResponse201 = {
   data: PaymentDto
   status: 201
 }

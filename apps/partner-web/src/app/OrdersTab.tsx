@@ -24,6 +24,8 @@ import {
   getDeliveryProofPhoto,
   cancelOrderByStore,
   closeStoreNow,
+  confirmOrderPickup,
+  getGetSellerOrderMetricsQueryKey,
   getGetStoreHoursQueryKey,
   getListSellerOrdersQueryKey,
   markOrderPreparing,
@@ -37,6 +39,7 @@ import {
   updateOrderSettings,
   useGetOrderDelivery,
   useGetOrderSettings,
+  useGetSellerOrderMetrics,
   useGetSellerPayouts,
   useGetStoreHours,
   useListCouriers,
@@ -133,6 +136,8 @@ export function OrdersTab({ sellerId, myRole }: { sellerId: string; myRole: stri
     invalidate: [getListSellerOrdersQueryKey(), getGetStoreHoursQueryKey()],
   });
   const orders = useListSellerOrders({ scope }, { query: { refetchInterval: rt.pollInterval(10_000) } });
+  const metrics = useGetSellerOrderMetrics({ days: 30 }, { query: { refetchInterval: 60_000 } });
+  const metricsData = metrics.data?.status === 200 ? metrics.data.data : undefined;
   const list = orders.data?.data ?? [];
   const hasWaiting = scope === 'active' && list.some((o) => o.status === 'awaiting_acceptance');
   const seen = useRef<Set<string> | null>(null);
@@ -177,6 +182,17 @@ export function OrdersTab({ sellerId, myRole }: { sellerId: string; myRole: stri
         <Tab value="active" label={t('orders.active')} />
         <Tab value="done" label={t('orders.done')} />
       </Tabs>
+      {metricsData && (
+        <Typography variant="caption" color="text.secondary" data-testid="seller-order-metrics">
+          {t('returns.metricsSummary', {
+            days: metricsData.days,
+            total: metricsData.totalOrders,
+            expired: metricsData.expiredOrders,
+            rejected: metricsData.rejectedOrders,
+            rate: metricsData.cancellationRatePercent.toFixed(1),
+          })}
+        </Typography>
+      )}
       {list.length === 0 && <Typography color="text.secondary">{t('orders.empty')}</Typography>}
       {list.map((order) => (
         <OrderCard key={order.id} order={order} myRole={myRole} />
@@ -190,6 +206,7 @@ function OrderCard({ order, myRole }: { order: SellerOrderDto; myRole: string })
   const queryClient = useQueryClient();
   const [prep, setPrep] = useState('');
   const [reason, setReason] = useState('');
+  const [pickupCode, setPickupCode] = useState('');
   const [error, setError] = useState<string>();
   const isFront = front.includes(myRole);
   const isKitchen = isFront || myRole === 'kitchen';
@@ -198,7 +215,10 @@ function OrderCard({ order, myRole }: { order: SellerOrderDto; myRole: string })
     setError(undefined);
     try {
       await action();
-      await queryClient.invalidateQueries({ queryKey: getListSellerOrdersQueryKey() });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: getListSellerOrdersQueryKey() }),
+        queryClient.invalidateQueries({ queryKey: getGetSellerOrderMetricsQueryKey({ days: 30 }) }),
+      ]);
     } catch (e) {
       setError(messageOf(e));
     }
@@ -292,7 +312,30 @@ function OrderCard({ order, myRole }: { order: SellerOrderDto; myRole: string })
             )}
           </Stack>
         )}
-        {isFront && ['ready', 'out_for_delivery', 'delivered'].includes(order.status) && <CourierPicker orderId={order.id} locked={order.status !== 'ready'} />}
+        {isFront && order.fulfillmentMode === 'pickup' && order.status === 'ready' && (
+          <Stack direction="row" spacing={1} sx={{ mt: 1.25 }} alignItems="center" flexWrap="wrap" useFlexGap>
+            <TextField
+              size="small"
+              label={t('returns.pickupConfirmCode')}
+              value={pickupCode}
+              onChange={(e) => setPickupCode(e.target.value)}
+              sx={{ width: 200 }}
+              inputProps={{ maxLength: 4, 'data-testid': 'pickup-code-input' }}
+            />
+            <Button
+              variant="contained"
+              color="success"
+              disabled={pickupCode.trim().length < 4}
+              data-testid="confirm-pickup-btn"
+              onClick={() => void run(() => confirmOrderPickup(order.id, { code: pickupCode.trim() }))}
+            >
+              {t('returns.pickupConfirmBtn')}
+            </Button>
+          </Stack>
+        )}
+        {isFront && order.fulfillmentMode !== 'pickup' && ['ready', 'out_for_delivery', 'delivered'].includes(order.status) && (
+          <CourierPicker orderId={order.id} locked={order.status !== 'ready'} />
+        )}
         {error && (
           <Alert severity="error" sx={{ mt: 1 }}>
             {error}

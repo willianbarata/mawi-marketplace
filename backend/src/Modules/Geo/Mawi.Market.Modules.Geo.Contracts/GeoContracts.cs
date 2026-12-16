@@ -59,3 +59,13 @@ public interface ICustomerAddresses
 public sealed record CityOpenedIntegrationEvent(Guid CityId, string Name, string State) : IntegrationEvent;
 
 public sealed record CityPausedIntegrationEvent(Guid CityId) : IntegrationEvent;
+
+/// <summary>Origem geográfica e indicador de área de entrega da loja para busca por distância (SPEC-SRC-001).</summary>
+public sealed record SellerGeoOrigin(Guid SellerId, double Latitude, double Longitude, bool HasDeliveryZone);
+
+public interface IGeoSearchSource
+{
+    Task<SellerGeoOrigin?> GetSellerOriginAsync(Guid sellerId, CancellationToken cancellationToken);
+
+    Task<IReadOnlyDictionary<Guid, SellerGeoOrigin>> ListSellerOriginsAsync(CancellationToken cancellationToken);
+}

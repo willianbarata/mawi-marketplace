@@ -8,6 +8,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Mawi.Market.Application;
+using Mawi.Market.Application.Abstractions;
 using Mawi.Market.Application.Messaging;
 using Mawi.Market.Infrastructure.Outbox;
 using Mawi.Market.Infrastructure.Persistence;
@@ -161,6 +162,56 @@ public sealed class OrderingModule : IModule, IModuleMigrator
             .ProducesProblem(StatusCodes.Status404NotFound)
             .WithName("GetMyCheckout");
 
+        // Devolução e direito de arrependimento (SPEC-MKT-002).
+        me.MapPost("/orders/{orderId:guid}/return", async (Guid orderId, RequestReturnBody body, IDispatcher d, CancellationToken ct) =>
+                (await d.Send(new RequestReturnCommand(orderId, body.Reason, body.LogisticsMode, body.Description, body.Items), ct))
+                    .ToCreated(r => $"/api/v1/me/orders/{r.OrderId}/return"))
+            .WithIdempotency()
+            .Produces<ReturnDto>(StatusCodes.Status201Created)
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .WithName("RequestReturn");
+
+        me.MapGet("/orders/{orderId:guid}/return", async (Guid orderId, IDispatcher d, CancellationToken ct) => (await d.Send(new GetMyOrderReturnQuery(orderId), ct)).ToHttp())
+            .Produces<ReturnDto>()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .WithName("GetMyOrderReturn");
+
+        me.MapGet("/returns", async (IDispatcher d, CancellationToken ct) => (await d.Send(new ListMyReturnsQuery(), ct)).ToHttp())
+            .Produces<IReadOnlyList<ReturnDto>>()
+            .WithName("ListMyReturns");
+
+        me.MapPost("/returns/{id:guid}/photos", async (Guid id, IFormFile file, IDispatcher d, CancellationToken ct) =>
+            {
+                var bytes = await Files.ReadAsync(file, FileKinds.MaxImageBytes, ct);
+                return bytes.IsFailure ? ResultExtensions.Problem(bytes.Error) : (await d.Send(new UploadReturnPhotoCommand(id, bytes.Value), ct)).ToHttp();
+            })
+            .DisableAntiforgery()
+            .Accepts<IFormFile>("multipart/form-data")
+            .Produces<ReturnDto>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .WithName("UploadReturnPhoto");
+
+        me.MapPost("/returns/{id:guid}/mark-returned", async (Guid id, IDispatcher d, CancellationToken ct) => (await d.Send(new MarkReturnSentCommand(id), ct)).ToHttp())
+            .Produces<ReturnDto>()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .WithName("MarkReturnSent");
+
+        api.MapGet("/returns/{id:guid}/photos/{photoId:guid}", async (Guid id, Guid photoId, bool? thumb, IDispatcher d, IFileStorage files, HttpContext http, CancellationToken ct) =>
+            {
+                var key = await d.Send(new GetReturnPhotoQuery(id, photoId, thumb ?? false), ct);
+                return key.IsFailure ? ResultExtensions.Problem(key.Error) : await Files.ServeAsync(files, key.Value, ct, context: http);
+            })
+            .WithTags("MyOrders")
+            .RequireAuthorization()
+            .Produces(StatusCodes.Status200OK)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .WithName("GetReturnPhoto");
+
         var store = api.MapGroup("/seller").WithTags("StoreOrders").RequireSeller();
 
         store.MapGet("/orders", async (string? scope, IDispatcher d, CancellationToken ct) => (await d.Send(new ListSellerOrdersQuery(scope), ct)).ToHttp())
@@ -215,6 +266,59 @@ public sealed class OrderingModule : IModule, IModuleMigrator
             .Produces(StatusCodes.Status204NoContent)
             .ProducesValidationProblem()
             .WithName("UpdateOrderSettings");
+
+        store.MapGet("/orders/metrics", async (int? days, IDispatcher d, CancellationToken ct) => (await d.Send(new GetSellerOrderMetricsQuery(days ?? 30), ct)).ToHttp())
+            .Produces<SellerOrderMetricsDto>()
+            .WithName("GetSellerOrderMetrics");
+
+        store.MapPost("/orders/{id:guid}/pickup-confirm", async (Guid id, PickupConfirmBody body, IDispatcher d, CancellationToken ct) =>
+                (await d.Send(new ConfirmPickupCommand(id, body.Code), ct)).ToHttp())
+            .Produces<SellerOrderDto>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .WithName("ConfirmOrderPickup");
+
+        store.MapGet("/returns", async (string? status, IDispatcher d, CancellationToken ct) => (await d.Send(new ListSellerReturnsQuery(status), ct)).ToHttp())
+            .Produces<IReadOnlyList<ReturnDto>>()
+            .WithName("ListSellerReturns");
+
+        store.MapGet("/returns/{id:guid}", async (Guid id, IDispatcher d, CancellationToken ct) => (await d.Send(new GetSellerReturnQuery(id), ct)).ToHttp())
+            .Produces<ReturnDto>()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .WithName("GetSellerReturn");
+
+        store.MapPost("/returns/{id:guid}/approve", async (Guid id, ApproveReturnBody? body, IDispatcher d, CancellationToken ct) =>
+                (await d.Send(new ApproveReturnCommand(id, body?.LogisticsMode, body?.Instructions), ct)).ToHttp())
+            .Produces<ReturnDto>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .WithName("ApproveReturn");
+
+        store.MapPost("/returns/{id:guid}/reject", async (Guid id, ReasonBody body, IDispatcher d, CancellationToken ct) =>
+                (await d.Send(new RejectReturnCommand(id, body.Reason ?? string.Empty), ct)).ToHttp())
+            .Produces<ReturnDto>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .WithName("RejectReturn");
+
+        store.MapPut("/returns/{id:guid}/logistics", async (Guid id, UpdateLogisticsBody body, IDispatcher d, CancellationToken ct) =>
+                (await d.Send(new UpdateReturnLogisticsCommand(id, body.LogisticsMode, body.Instructions), ct)).ToHttp())
+            .Produces<ReturnDto>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .WithName("UpdateReturnLogistics");
+
+        store.MapPost("/returns/{id:guid}/confirm-receipt", async (Guid id, ConfirmReceiptBody? body, IDispatcher d, CancellationToken ct) =>
+                (await d.Send(new ConfirmReturnReceiptCommand(id, body?.Restock ?? false), ct)).ToHttp())
+            .WithIdempotency()
+            .Produces<ReturnDto>()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .WithName("ConfirmReturnReceipt");
     }
 
     public async Task MigrateAsync(IServiceProvider services, CancellationToken cancellationToken)
@@ -233,6 +337,16 @@ public sealed record AcceptBody(int? PrepMinutes);
 public sealed record SubstitutionBody(Guid ItemId, Guid? SizeId);
 
 public sealed record FulfillmentBody(string FulfillmentMode);
+
+public sealed record PickupConfirmBody(string Code);
+
+public sealed record RequestReturnBody(string Reason, string? LogisticsMode = null, string? Description = null, IReadOnlyList<RequestReturnItemInput>? Items = null);
+
+public sealed record ApproveReturnBody(string? LogisticsMode = null, string? Instructions = null);
+
+public sealed record UpdateLogisticsBody(string LogisticsMode, string? Instructions = null);
+
+public sealed record ConfirmReceiptBody(bool Restock = false);
 
 /// <summary>Prazos do pedido a cada 30 s (CA-ORD-03, RN-DLV-06, RN-PAY-05).</summary>
 internal sealed class OrderTimeoutsJob(IServiceScopeFactory scopes, ILogger<OrderTimeoutsJob> logger) : BackgroundService

@@ -53,6 +53,22 @@ public interface IOrderingStore
 
     Task<IReadOnlyList<Order>> ListOrdersByCheckoutAsync(Guid checkoutId, CancellationToken cancellationToken);
 
+    Task<IReadOnlyList<Order>> ListSellerOrdersSinceAsync(DateTimeOffset since, CancellationToken cancellationToken);
+
+    Task<ReturnRequest?> GetReturnByOrderAsync(Guid orderId, CancellationToken cancellationToken);
+
+    Task<ReturnRequest?> GetReturnOfAnyAsync(Guid returnId, CancellationToken cancellationToken);
+
+    Task<ReturnRequest?> GetSellerReturnAsync(Guid returnId, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<ReturnRequest>> ListCustomerReturnsAsync(Guid customerId, int take, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<ReturnRequest>> ListSellerReturnsAsync(ReturnStatus? status, int take, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<ReturnRequest>> ListReturnsPastReviewDeadlineAsync(DateTimeOffset now, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<ReturnRequest>> ListReturnsPastConfirmDeadlineAsync(DateTimeOffset now, CancellationToken cancellationToken);
+
     void Add(Cart cart);
 
     void Add(MarketCart cart);
@@ -62,6 +78,8 @@ public interface IOrderingStore
     void Add(Order order);
 
     void Add(StoreOrderSettings settings);
+
+    void Add(ReturnRequest request);
 
     Task SaveChangesAsync(CancellationToken cancellationToken);
 }
@@ -81,6 +99,21 @@ public sealed class OrderingOptions
 
     /// <summary>Pedido pelo app sem pagamento depois disso é cancelado (o Pix vence em 15 min, RN-PAY-05).</summary>
     public int UnpaidMinutes { get; set; } = 20;
+
+    /// <summary>Prazo de aceite em Lojas (RN-MKT-05; padrão 2 h = 120 min).</summary>
+    public int MarketAcceptMinutes { get; set; } = 120;
+
+    /// <summary>Janela do direito de arrependimento após entrega (CDC art. 49, RN-MKT-07).</summary>
+    public int RegretWindowDays { get; set; } = 7;
+
+    /// <summary>Janela de autoatendimento para defeito ou item errado.</summary>
+    public int DefectWindowDays { get; set; } = 30;
+
+    /// <summary>Prazo da loja para analisar devolução por defeito antes de aprovação automática.</summary>
+    public int ReturnStoreReviewHours { get; set; } = 48;
+
+    /// <summary>Prazo da loja para confirmar recebimento da devolução antes do reembolso automático (CA-MKT-03).</summary>
+    public int ReturnStoreConfirmDays { get; set; } = 7;
 }
 
 // ---------- DTOs ----------
@@ -137,7 +170,8 @@ public sealed record OrderDto(
     IReadOnlyList<OrderEventDto> History,
     bool CanCancel,
     Guid? CheckoutId = null,
-    string FulfillmentMode = "delivery");
+    string FulfillmentMode = "delivery",
+    bool IsRetail = false);
 
 public sealed record SellerOrderDto(
     Guid Id,
@@ -168,7 +202,7 @@ public sealed record OrderSettingsDto(long MinimumOrderCents, bool AcceptsCashOn
 
 public sealed record RepurchaseDto(Guid SellerId, string SellerName, Guid LastOrderId, DateTimeOffset LastOrderAt, int AverageIntervalDays, DateTimeOffset DueAt, bool IsDue);
 
-public sealed record TimeoutsResultDto(int Expired, int SubstitutionsResolved, int UnpaidCancelled);
+public sealed record TimeoutsResultDto(int Expired, int SubstitutionsResolved, int UnpaidCancelled, int ReturnsAutoApproved = 0, int ReturnsAutoRefunded = 0);
 
 internal static class OrderMap
 {
@@ -230,7 +264,8 @@ internal static class OrderMap
         o.CancelReason, Substitution(o), History(o),
         o.Status is OrderStatus.AwaitingPayment or OrderStatus.AwaitingAcceptance || (o.IsActive && o.PromisedAt is { } p && now > p.AddMinutes(Order.LateCancelToleranceMinutes)),
         o.CheckoutId,
-        Fulfillment(o.FulfillmentMode));
+        Fulfillment(o.FulfillmentMode),
+        o.IsRetail);
 
     /// <summary>Telefone e nome visíveis à loja só com o pedido ativo e até 24 h depois (SPEC-ORD-001 §6.7).</summary>
     public static SellerOrderDto Seller(Order o, DateTimeOffset now)
@@ -1042,8 +1077,40 @@ internal sealed class ProcessOrderTimeoutsHandler(
             }
         }
 
+        var returnsAutoApproved = 0;
+        foreach (var ret in await store.ListReturnsPastReviewDeadlineAsync(now, cancellationToken))
+        {
+            if (ret.AutoApprove(now, options.ReturnStoreConfirmDays).IsSuccess)
+            {
+                scope.SetSeller(ret.SellerId);
+                await store.SaveChangesAsync(cancellationToken);
+                returnsAutoApproved++;
+                logger.LogInformation("Devolução {ReturnId} aprovada automaticamente após 48h sem resposta da loja {SellerId}", ret.Id, ret.SellerId);
+            }
+        }
+
+        var returnsAutoRefunded = 0;
+        foreach (var ret in await store.ListReturnsPastConfirmDeadlineAsync(now, cancellationToken))
+        {
+            var autoRefund = ret.AutoRefundOnTimeout(now);
+            if (autoRefund.IsFailure)
+            {
+                continue;
+            }
+
+            scope.SetSeller(ret.SellerId);
+            await store.SaveChangesAsync(cancellationToken);
+            if (await store.GetOrderOfAnyAsync(ret.OrderId, cancellationToken) is { } retOrder)
+            {
+                await money.RefundAsync(retOrder, autoRefund.Value, cancellationToken);
+            }
+
+            returnsAutoRefunded++;
+            logger.LogInformation("Devolução {ReturnId} reembolsada automaticamente após {Days} dias sem confirmação da loja {SellerId}", ret.Id, options.ReturnStoreConfirmDays, ret.SellerId);
+        }
+
         scope.Clear();
-        return new TimeoutsResultDto(expired, substitutions, unpaid);
+        return new TimeoutsResultDto(expired, substitutions, unpaid, returnsAutoApproved, returnsAutoRefunded);
     }
 }
 
@@ -1064,7 +1131,8 @@ internal sealed class OrderPayments(IOrderingStore store, IInventoryService inve
             return OrderingErrors.OrderNotFound;
         }
 
-        var paid = order.MarkPaid(clock.UtcNow, options.AcceptMinutes);
+        var acceptMinutes = order.IsRetail ? options.MarketAcceptMinutes : options.AcceptMinutes;
+        var paid = order.MarkPaid(clock.UtcNow, acceptMinutes);
         if (paid.IsFailure)
         {
             return paid;
@@ -1112,7 +1180,7 @@ internal sealed class OrderPayments(IOrderingStore store, IInventoryService inve
         var now = clock.UtcNow;
         foreach (var order in orders)
         {
-            var paid = order.MarkPaid(now, options.AcceptMinutes);
+            var paid = order.MarkPaid(now, options.MarketAcceptMinutes);
             if (paid.IsFailure)
             {
                 return paid;

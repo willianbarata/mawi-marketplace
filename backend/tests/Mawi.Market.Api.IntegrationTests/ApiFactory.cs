@@ -21,6 +21,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
     public const string TrustedProxy = "10.0.0.5";
 
+    private readonly string _searchPrefix = $"test_{Guid.NewGuid():N}_";
+
     private readonly PostgreSqlContainer _db = new PostgreSqlBuilder()
         .WithImage("postgis/postgis:17-3.5")
         .WithDatabase("mawi_market")
@@ -36,6 +38,18 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
     public new async Task DisposeAsync()
     {
+        try
+        {
+            using var http = new HttpClient { BaseAddress = new Uri("http://localhost:8108/"), Timeout = TimeSpan.FromSeconds(3) };
+            http.DefaultRequestHeaders.Add("X-TYPESENSE-API-KEY", "mawi_market_dev");
+            await http.DeleteAsync($"collections/{_searchPrefix}products");
+            await http.DeleteAsync($"collections/{_searchPrefix}stores");
+        }
+        catch
+        {
+            // Typesense opcional fora dos testes de busca
+        }
+
         await base.DisposeAsync();
         await _db.DisposeAsync();
     }
@@ -52,6 +66,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("Storage:Provider", "memory");
         builder.UseSetting("PublicCache:ShortSeconds", "0");
         builder.UseSetting("PublicCache:LongSeconds", "0");
+        builder.UseSetting("Search:CollectionPrefix", _searchPrefix);
         // Proxy confiável dos testes de IP real do cliente (CA-AUD-05).
         builder.UseSetting("ForwardedHeaders:KnownProxies:0", TrustedProxy);
         builder.ConfigureServices(services => services.AddTransient<IStartupFilter, TestPeerStartupFilter>());

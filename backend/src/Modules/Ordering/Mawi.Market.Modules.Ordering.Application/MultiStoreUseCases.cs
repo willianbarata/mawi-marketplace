@@ -621,7 +621,7 @@ internal sealed class PlaceMarketCheckoutHandler(
                     checkoutId,
                     group.FulfillmentMode),
                 now,
-                options.AcceptMinutes);
+                options.MarketAcceptMinutes);
             var stockLines = group.Lines
                 .Where(l => l.VariantId is not null)
                 .Select(l => new StockReservationLine(l.VariantId!.Value, l.Quantity))

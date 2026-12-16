@@ -50,6 +50,7 @@ import type {
   ReasonRequest,
   ReasonRequest2,
   RefundBody,
+  ReindexResultDto,
   RulesDto,
   SearchAccessLogsParams,
   SellerReviewDetailDto,
@@ -389,6 +390,89 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
 
       const mutationOptions = getRefundOrderMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type reindexSearchResponse200 = {
+  data: ReindexResultDto
+  status: 200
+}
+
+export type reindexSearchResponse403 = {
+  data: ProblemDetails
+  status: 403
+}
+    
+export type reindexSearchResponseSuccess = (reindexSearchResponse200) & {
+  headers: Headers;
+};
+export type reindexSearchResponseError = (reindexSearchResponse403) & {
+  headers: Headers;
+};
+
+export type reindexSearchResponse = (reindexSearchResponseSuccess | reindexSearchResponseError)
+
+export const getReindexSearchUrl = () => {
+
+
+  
+
+  return `/api/v1/admin/search/reindex`
+}
+
+export const reindexSearch = async ( options?: RequestInit): Promise<reindexSearchResponse> => {
+  
+  return marketFetch<reindexSearchResponse>(getReindexSearchUrl(),
+  {      
+    ...options,
+    method: 'POST'
+    
+    
+  }
+);}
+
+
+
+
+export const getReindexSearchMutationOptions = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reindexSearch>>, TError,void, TContext>, request?: SecondParameter<typeof marketFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof reindexSearch>>, TError,void, TContext> => {
+
+const mutationKey = ['reindexSearch'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof reindexSearch>>, void> = () => {
+          
+
+          return  reindexSearch(requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReindexSearchMutationResult = NonNullable<Awaited<ReturnType<typeof reindexSearch>>>
+    
+    export type ReindexSearchMutationError = ProblemDetails
+
+    export const useReindexSearch = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reindexSearch>>, TError,void, TContext>, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof reindexSearch>>,
+        TError,
+        void,
+        TContext
+      > => {
+
+      const mutationOptions = getReindexSearchMutationOptions(options);
 
       return useMutation(mutationOptions, queryClient);
     }

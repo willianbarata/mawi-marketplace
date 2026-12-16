@@ -31,6 +31,17 @@ public static class OrderingErrors
     public static readonly Error AddressRequired = Error.Validation("ordering.address_required", "Escolha um endereço para as lojas com entrega.");
     public static readonly Error MarketPaymentOnlineOnly = Error.Validation("ordering.market_payment_online_only", "Compras em Lojas aceitam pagamento online (Pix ou cartão).");
     public static readonly Error FulfillmentInvalid = Error.Validation("ordering.fulfillment_invalid", "Escolha entrega (delivery) ou retirada na loja (pickup).");
+    public static readonly Error InvalidPickupCode = Error.Validation("ordering.invalid_pickup_code", "Código de retirada incorreto.");
+    public static readonly Error ReturnNotFound = Error.NotFound("ordering.return_not_found", "Solicitação de devolução não encontrada.");
+    public static readonly Error ReturnAlreadyExists = Error.Conflict("ordering.return_already_exists", "Já existe uma solicitação de devolução para este pedido.");
+    public static readonly Error ReturnNotEligible = Error.Conflict("ordering.return_not_eligible", "Este pedido não é elegível para devolução por autoatendimento.");
+    public static readonly Error RegretWindowClosed = Error.Conflict("ordering.regret_window_closed", "O prazo de 7 dias para arrependimento após a entrega já terminou.");
+    public static readonly Error ReturnWindowClosed = Error.Conflict("ordering.return_window_closed", "O prazo para solicitar devolução por autoatendimento já terminou.");
+    public static readonly Error ReturnDescriptionRequired = Error.Validation("ordering.return_description_required", "Descreva o problema com pelo menos 10 caracteres.");
+    public static readonly Error ReturnTooManyPhotos = Error.Validation("ordering.return_too_many_photos", "Você pode anexar até 4 fotos na devolução.");
+    public static readonly Error ReturnInvalidTransition = Error.Conflict("ordering.return_invalid_transition", "Esta ação não vale para a situação atual da devolução.");
+    public static readonly Error ReturnReasonInvalid = Error.Validation("ordering.return_reason_invalid", "Motivo de devolução inválido.");
+    public static readonly Error ReturnLogisticsInvalid = Error.Validation("ordering.return_logistics_invalid", "Modalidade de logística reversa inválida.");
 }
 
 public enum OrderStatus
@@ -290,6 +301,8 @@ public sealed class Order : AggregateRoot<Guid>, IOwnedBySeller
 
     public bool IsPaidOnline => PaymentMethod.IsOnline() && Status != OrderStatus.AwaitingPayment && History.Any(h => h.Action == "paid");
 
+    public bool IsRetail => CheckoutId is not null || Lines.Any(l => l.VariantId is not null);
+
     public static Order Place(PlaceOrderData data, DateTimeOffset now, int acceptMinutes)
     {
         var order = new Order(Ids.New())
@@ -371,6 +384,26 @@ public sealed class Order : AggregateRoot<Guid>, IOwnedBySeller
 
         Status = OrderStatus.Ready;
         Log(now, "ready", by, null);
+        return Result.Success();
+    }
+
+    /// <summary>Confirma a retirada na loja (pickup) com o código de 4 dígitos do consumidor (SPEC-MKT-002).</summary>
+    public Result ConfirmPickup(string code, Guid by, DateTimeOffset now)
+    {
+        if (FulfillmentMode != FulfillmentMode.Pickup || Status != OrderStatus.Ready)
+        {
+            return OrderingErrors.InvalidTransition;
+        }
+
+        var trimmed = code?.Trim() ?? string.Empty;
+        if (string.IsNullOrEmpty(DeliveryCode) || !string.Equals(DeliveryCode, trimmed, StringComparison.Ordinal))
+        {
+            return OrderingErrors.InvalidPickupCode;
+        }
+
+        Status = OrderStatus.Delivered;
+        FinishedAt = now;
+        Log(now, "delivered", by, "Retirada confirmada na loja");
         return Result.Success();
     }
 

@@ -37,6 +37,7 @@ public sealed class ReviewsModule : IModule, IModuleMigrator
             ReviewsModuleInfo.Schema,
             sp => sp.GetRequiredService<IOptions<DatabaseOptions>>().Value.ConnectionString);
         services.AddScoped<IReviewsStore, ReviewsStore>();
+        services.AddScoped<IReviewsSearchSource, ReviewsSearchSource>();
         services.AddScoped<StoreRatingUpdater>();
         services.AddHandlersFromAssembly(typeof(IReviewsStore).Assembly);
         if (configuration.GetValue("Outbox:Enabled", true))

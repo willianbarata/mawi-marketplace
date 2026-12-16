@@ -74,6 +74,9 @@ function WebHeader() {
             {t('app.name')}
           </Typography>
           <Stack direction="row" spacing={1} alignItems="center">
+            <Button component={Link} href="/busca" size="small" data-testid="nav-search">
+              {t('search.nav')}
+            </Button>
             {status === 'signedIn' ? (
               <>
                 <Button component={Link} href="/sacola" size="small" variant={itemCount > 0 ? 'contained' : 'text'} data-testid="nav-cart">

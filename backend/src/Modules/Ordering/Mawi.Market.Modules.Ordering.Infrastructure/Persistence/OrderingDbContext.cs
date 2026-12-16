@@ -30,6 +30,8 @@ public sealed class OrderingDbContext(DbContextOptions<OrderingDbContext> option
     public DbSet<StoreOrderSettings> Settings => Set<StoreOrderSettings>();
 
     public DbSet<OrderCounter> Counters => Set<OrderCounter>();
+
+    public DbSet<ReturnRequest> ReturnRequests => Set<ReturnRequest>();
 }
 
 /// <summary>Último número de pedido do dia por loja: incrementado num único comando atômico (pedidos simultâneos não repetem número).</summary>
@@ -143,6 +145,29 @@ internal sealed class StoreOrderSettingsConfiguration : IEntityTypeConfiguration
     }
 }
 
+internal sealed class ReturnRequestConfiguration : IEntityTypeConfiguration<ReturnRequest>
+{
+    public void Configure(EntityTypeBuilder<ReturnRequest> builder)
+    {
+        builder.ToTable("return_requests");
+        builder.HasKey(x => x.Id);
+        builder.Property(x => x.SellerName).HasMaxLength(120);
+        builder.Property(x => x.Reason).HasConversion<string>().HasMaxLength(20);
+        builder.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
+        builder.Property(x => x.LogisticsMode).HasConversion<string>().HasMaxLength(20);
+        builder.Property(x => x.Description).HasMaxLength(ReturnRequest.MaxDescriptionLength);
+        builder.Property(x => x.ReverseInstructions).HasMaxLength(ReturnRequest.MaxInstructionsLength);
+        builder.Property(x => x.SellerDecisionReason).HasMaxLength(ReturnRequest.MaxDecisionReasonLength);
+        Json<List<ReturnItem>>.Map(builder.Property(x => x.Items));
+        Json<List<ReturnPhoto>>.Map(builder.Property(x => x.Photos));
+        builder.HasIndex(x => x.OrderId).IsUnique();
+        builder.HasIndex(x => new { x.SellerId, x.Status, x.RequestedAt });
+        builder.HasIndex(x => new { x.CustomerId, x.RequestedAt });
+        builder.HasIndex(x => new { x.Status, x.StoreReviewDeadline });
+        builder.HasIndex(x => new { x.Status, x.StoreConfirmDeadline });
+    }
+}
+
 internal sealed class OrderingStore(OrderingDbContext db) : IOrderingStore
 {
     private static readonly OrderStatus[] Active =
@@ -203,6 +228,39 @@ internal sealed class OrderingStore(OrderingDbContext db) : IOrderingStore
     public Task<StoreOrderSettings?> GetSettingsOfAnyAsync(Guid sellerId, CancellationToken cancellationToken) =>
         db.Settings.IgnoreQueryFilters().SingleOrDefaultAsync(s => s.Id == sellerId, cancellationToken);
 
+    public async Task<IReadOnlyList<Order>> ListSellerOrdersSinceAsync(DateTimeOffset since, CancellationToken cancellationToken) =>
+        await db.Orders.Where(o => o.PlacedAt >= since).ToListAsync(cancellationToken);
+
+    public Task<ReturnRequest?> GetReturnByOrderAsync(Guid orderId, CancellationToken cancellationToken) =>
+        db.ReturnRequests.IgnoreQueryFilters().SingleOrDefaultAsync(r => r.OrderId == orderId, cancellationToken);
+
+    public Task<ReturnRequest?> GetReturnOfAnyAsync(Guid returnId, CancellationToken cancellationToken) =>
+        db.ReturnRequests.IgnoreQueryFilters().SingleOrDefaultAsync(r => r.Id == returnId, cancellationToken);
+
+    public Task<ReturnRequest?> GetSellerReturnAsync(Guid returnId, CancellationToken cancellationToken) =>
+        db.ReturnRequests.SingleOrDefaultAsync(r => r.Id == returnId, cancellationToken);
+
+    public async Task<IReadOnlyList<ReturnRequest>> ListCustomerReturnsAsync(Guid customerId, int take, CancellationToken cancellationToken) =>
+        await db.ReturnRequests.IgnoreQueryFilters().Where(r => r.CustomerId == customerId).OrderByDescending(r => r.RequestedAt).Take(take).ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<ReturnRequest>> ListSellerReturnsAsync(ReturnStatus? status, int take, CancellationToken cancellationToken)
+    {
+        var query = status is { } s ? db.ReturnRequests.Where(r => r.Status == s) : db.ReturnRequests;
+        return await query.OrderByDescending(r => r.RequestedAt).Take(take).ToListAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<ReturnRequest>> ListReturnsPastReviewDeadlineAsync(DateTimeOffset now, CancellationToken cancellationToken) =>
+        await db.ReturnRequests.IgnoreQueryFilters()
+            .Where(r => r.Status == ReturnStatus.Requested && r.StoreReviewDeadline != null && r.StoreReviewDeadline <= now)
+            .Take(200)
+            .ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<ReturnRequest>> ListReturnsPastConfirmDeadlineAsync(DateTimeOffset now, CancellationToken cancellationToken) =>
+        await db.ReturnRequests.IgnoreQueryFilters()
+            .Where(r => (r.Status == ReturnStatus.Approved || r.Status == ReturnStatus.ItemReturned) && r.StoreConfirmDeadline != null && r.StoreConfirmDeadline <= now)
+            .Take(200)
+            .ToListAsync(cancellationToken);
+
     public void Add(Cart cart) => db.Carts.Add(cart);
 
     public void Add(MarketCart cart) => db.MarketCarts.Add(cart);
@@ -212,6 +270,8 @@ internal sealed class OrderingStore(OrderingDbContext db) : IOrderingStore
     public void Add(Order order) => db.Orders.Add(order);
 
     public void Add(StoreOrderSettings settings) => db.Settings.Add(settings);
+
+    public void Add(ReturnRequest request) => db.ReturnRequests.Add(request);
 
     public Task SaveChangesAsync(CancellationToken cancellationToken) => db.SaveChangesAsync(cancellationToken);
 }

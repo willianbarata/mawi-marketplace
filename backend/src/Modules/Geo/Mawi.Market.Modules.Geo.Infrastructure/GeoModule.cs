@@ -36,6 +36,7 @@ public sealed class GeoModule : IModule, IModuleMigrator
         services.AddScoped<IGeoStore, GeoStore>();
         services.AddScoped<ICityDirectory, CityDirectory>();
         services.AddScoped<IDeliveryQuotes, DeliveryQuotes>();
+        services.AddScoped<IGeoSearchSource, GeoSearchSource>();
         services.AddScoped<ICustomerAddresses, CustomerAddresses>();
 
         var provider = configuration.GetValue("Geo:Provider", "simulated");

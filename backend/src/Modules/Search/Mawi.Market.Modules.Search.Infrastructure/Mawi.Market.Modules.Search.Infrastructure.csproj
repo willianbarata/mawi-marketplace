@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\Mawi.Market.Web\Mawi.Market.Web.csproj" />
+    <ProjectReference Include="..\Mawi.Market.Modules.Search.Application\Mawi.Market.Modules.Search.Application.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Mawi.Market.Api.IntegrationTests" />
+    <InternalsVisibleTo Include="Mawi.Market.Modules.Search.UnitTests" />
+  </ItemGroup>
+</Project>

@@ -38,6 +38,7 @@ public sealed class SellersModule : IModule, IModuleMigrator
         services.AddScoped<ISellersUnitOfWork>(sp => sp.GetRequiredService<SellersDbContext>());
         services.AddScoped<ISellerRepository, SellerRepository>();
         services.AddScoped<ISellerDirectory, SellerDirectory>();
+        services.AddScoped<ISellerSearchSource, SellerSearchSource>();
         services.AddScoped<IStoreAvailability, StoreAvailability>();
 
         var options = configuration.GetSection(SellersOptions.Section).Get<SellersOptions>() ?? new SellersOptions();

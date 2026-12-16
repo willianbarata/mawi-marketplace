@@ -39,6 +39,7 @@ public sealed class CatalogModule : IModule, IModuleMigrator
         services.AddScoped<ItemRules>();
         services.AddScoped<ICategoryUsage, CatalogCategoryUsage>();
         services.AddScoped<IMenuPricing, MenuPricing>();
+        services.AddScoped<ICatalogSearchSource, CatalogSearchSource>();
         services.AddHandlersFromAssembly(typeof(ICatalogStore).Assembly);
         if (configuration.GetValue("Outbox:Enabled", true))
         {

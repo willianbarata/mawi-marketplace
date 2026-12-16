@@ -10,6 +10,7 @@ using Mawi.Market.Modules.Payments.Infrastructure;
 using Mawi.Market.Modules.Reviews.Infrastructure;
 using Mawi.Market.Modules.Taxonomy.Infrastructure;
 using Mawi.Market.Modules.Sellers.Infrastructure;
+using Mawi.Market.Modules.Search.Infrastructure;
 using Mawi.Market.Modules.Support.Infrastructure;
 using Mawi.Market.Modules.Template.Infrastructure;
 using Mawi.Market.Web.Modules;
@@ -34,6 +35,7 @@ public static class ModuleCatalog
         new ReviewsModule(),
         new FinanceModule(),
         new SupportModule(),
+        new SearchModule(),
         new TemplateModule(),
     ];
 }

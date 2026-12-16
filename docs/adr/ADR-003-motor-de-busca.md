@@ -1,7 +1,7 @@
 # ADR-003 — Motor de busca
 
-Status: Proposta
-Data: 2026-12-14
+Status: Aceita (dono do produto, 2026-12-15)
+Data: 2026-12-14 · Aprovada: 2026-12-15
 
 ## Contexto
 A busca é o coração do Desapega e de Lojas: texto com erro de digitação ("iphne"), facetas por atributo da categoria, filtro por distância, ordenação mista (relevância, distância, reputação, destaque pago), autocompletar e alertas de busca salva. No MAWI Gestão, a busca em PostgreSQL ficou no limite com 100 mil itens (ADR-009 de lá). O marketplace terá todos os anúncios e produtos da cidade num só índice.

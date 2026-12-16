@@ -201,6 +201,47 @@ internal sealed class InventoryService(CatalogDbContext db, IClock clock, ILogge
             throw;
         }
     }
+
+    public async Task RestockAsync(Guid sellerId, IReadOnlyList<StockReservationLine> lines, CancellationToken cancellationToken)
+    {
+        if (lines.Count == 0)
+        {
+            return;
+        }
+
+        var grouped = lines
+            .Where(l => l.Quantity > 0)
+            .GroupBy(l => l.VariantId)
+            .Select(g => (VariantId: g.Key, Quantity: g.Sum(x => x.Quantity)))
+            .OrderBy(x => x.VariantId)
+            .ToList();
+
+        if (grouped.Count == 0)
+        {
+            return;
+        }
+
+        await using var tx = await db.Database.BeginTransactionAsync(cancellationToken);
+        try
+        {
+            foreach (var (variantId, quantity) in grouped)
+            {
+                await db.Database.ExecuteSqlInterpolatedAsync($"""
+                    UPDATE catalog.product_variants
+                    SET stock_on_hand = stock_on_hand + {quantity}
+                    WHERE id = {variantId} AND seller_id = {sellerId}
+                    """, cancellationToken);
+            }
+
+            await tx.CommitAsync(cancellationToken);
+            logger.LogInformation("Estoque reposto por devolução: loja {SellerId}, {Count} variações", sellerId, grouped.Count);
+        }
+        catch
+        {
+            await tx.RollbackAsync(cancellationToken);
+            throw;
+        }
+    }
 }
 
 /// <summary>Job de segurança: libera reservas ainda em estado Reserved cujo prazo expirou (RN-CAT2-06).</summary>

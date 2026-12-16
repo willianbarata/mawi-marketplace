@@ -284,6 +284,7 @@ internal sealed class CreateProductHandler(
     ICurrentUser user,
     ISellerDirectory sellers,
     ItemRules rules,
+    IEventBus bus,
     IClock clock)
     : ICommandHandler<CreateProductCommand, ProductDto>
 {
@@ -320,6 +321,11 @@ internal sealed class CreateProductHandler(
         foreach (var variant in product.Variants)
         {
             store.Add(VariantPriceHistory.Record(sellerId, variant.Id, variant.PriceCents, now));
+        }
+
+        if (product.Status is ItemStatus.Active or ItemStatus.SoldOut)
+        {
+            bus.Publish(new ProductSearchChangedIntegrationEvent(product.Id, product.SellerId, Deleted: false));
         }
 
         await store.SaveChangesAsync(cancellationToken);
@@ -399,6 +405,11 @@ internal sealed class UpdateProductHandler(
             }
         }
 
+        if (product.Status is ItemStatus.Active or ItemStatus.SoldOut)
+        {
+            bus.Publish(new ProductSearchChangedIntegrationEvent(product.Id, product.SellerId, Deleted: false));
+        }
+
         await store.SaveChangesAsync(cancellationToken);
         return RetailMap.Product(product, now);
     }
@@ -429,7 +440,8 @@ internal sealed class DeleteProductHandler(
     ISellerContext context,
     ICurrentUser user,
     ISellerDirectory sellers,
-    IFileStorage files)
+    IFileStorage files,
+    IEventBus bus)
     : ICommandHandler<DeleteProductCommand>
 {
     public async Task<Result> Handle(DeleteProductCommand request, CancellationToken cancellationToken)
@@ -453,6 +465,7 @@ internal sealed class DeleteProductHandler(
 
         var photos = product.Photos.ToList();
         store.Remove(product);
+        bus.Publish(new ProductSearchChangedIntegrationEvent(product.Id, product.SellerId, Deleted: true));
         await store.SaveChangesAsync(cancellationToken);
 
         foreach (var photo in photos)
@@ -473,6 +486,7 @@ internal sealed class PublishProductHandler(
     ICurrentUser user,
     ISellerDirectory sellers,
     ItemRules rules,
+    IEventBus bus,
     IClock clock)
     : ICommandHandler<PublishProductCommand>
 {
@@ -508,6 +522,7 @@ internal sealed class PublishProductHandler(
             return published.Error;
         }
 
+        bus.Publish(new ProductSearchChangedIntegrationEvent(product.Id, product.SellerId, Deleted: false));
         await store.SaveChangesAsync(cancellationToken);
         return Result.Success();
     }
@@ -520,6 +535,7 @@ internal sealed class DeactivateProductHandler(
     ISellerContext context,
     ICurrentUser user,
     ISellerDirectory sellers,
+    IEventBus bus,
     IClock clock)
     : ICommandHandler<DeactivateProductCommand>
 {
@@ -542,6 +558,7 @@ internal sealed class DeactivateProductHandler(
             return result.Error;
         }
 
+        bus.Publish(new ProductSearchChangedIntegrationEvent(product.Id, product.SellerId, Deleted: true));
         await store.SaveChangesAsync(cancellationToken);
         return Result.Success();
     }
@@ -556,6 +573,7 @@ internal sealed class UploadProductPhotoHandler(
     ISellerDirectory sellers,
     IFileStorage files,
     IImageProcessor images,
+    IEventBus bus,
     IClock clock)
     : ICommandHandler<UploadProductPhotoCommand, ProductDto>
 {
@@ -597,6 +615,11 @@ internal sealed class UploadProductPhotoHandler(
             await files.DeleteAsync(photo.Key, cancellationToken);
             await files.DeleteAsync(photo.ThumbKey, cancellationToken);
             return added.Error;
+        }
+
+        if (product.Status is ItemStatus.Active or ItemStatus.SoldOut)
+        {
+            bus.Publish(new ProductSearchChangedIntegrationEvent(product.Id, product.SellerId, Deleted: false));
         }
 
         await store.SaveChangesAsync(cancellationToken);
@@ -685,6 +708,11 @@ internal sealed class AdjustVariantStockHandler(
         if (oldAvailable == 0 && variant.AvailableStock > 0)
         {
             await UpdateProductHandler.NotifyBackInStockAsync(store, bus, product, variant, now, cancellationToken);
+        }
+
+        if (product.Status is ItemStatus.Active or ItemStatus.SoldOut)
+        {
+            bus.Publish(new ProductSearchChangedIntegrationEvent(product.Id, product.SellerId, Deleted: false));
         }
 
         await store.SaveChangesAsync(cancellationToken);

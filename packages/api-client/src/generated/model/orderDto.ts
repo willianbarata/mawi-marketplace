@@ -39,4 +39,5 @@ export interface OrderDto {
   /** @nullable */
   checkoutId?: string | null;
   fulfillmentMode?: string;
+  isRetail?: boolean;
 }

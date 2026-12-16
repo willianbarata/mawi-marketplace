@@ -46,3 +46,13 @@ public sealed record ReviewSubmittedIntegrationEvent(
     string Target,
     Guid TargetId,
     int Rating) : IntegrationEvent(StoreId);
+
+/// <summary>Nota média consolidada da loja para ordenação na busca (SPEC-SRC-001).</summary>
+public sealed record StoreRatingSnapshot(double Average, int Count);
+
+public interface IReviewsSearchSource
+{
+    Task<StoreRatingSnapshot?> GetStoreRatingAsync(Guid sellerId, CancellationToken cancellationToken);
+
+    Task<IReadOnlyDictionary<Guid, StoreRatingSnapshot>> ListStoreRatingsAsync(CancellationToken cancellationToken);
+}

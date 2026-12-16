@@ -1,4 +1,5 @@
 using Mawi.Market.Api;
+using Mawi.Market.Modules.Search.Contracts;
 using Mawi.Market.Web;
 using Scalar.AspNetCore;
 using Serilog;
@@ -6,6 +7,7 @@ using Serilog;
 var modules = ModuleCatalog.All;
 var migrateOnly = args.Contains("migrate", StringComparer.OrdinalIgnoreCase);
 var seedDemo = args.Contains("seed-demo", StringComparer.OrdinalIgnoreCase);
+var reindexSearch = args.Contains("reindex-search", StringComparer.OrdinalIgnoreCase);
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -43,6 +45,14 @@ if (seedDemo)
     }
 
     await DemoData.SeedAsync(app.Services, app.Logger);
+    return;
+}
+
+if (reindexSearch)
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    var summary = await scope.ServiceProvider.GetRequiredService<ISearchReindexer>().ReindexAllAsync(CancellationToken.None);
+    app.Logger.LogInformation("Busca reindexada: {Products} produtos e {Stores} lojas em {Ms} ms", summary.ProductsIndexed, summary.StoresIndexed, summary.DurationMs);
     return;
 }
 

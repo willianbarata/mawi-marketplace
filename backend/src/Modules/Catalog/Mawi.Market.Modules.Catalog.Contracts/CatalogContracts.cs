@@ -58,6 +58,9 @@ public interface IInventoryService
 
     /// <summary>Libera ou repõe o estoque do pedido cancelado, recusado ou expirado. Idempotente por pedido.</summary>
     Task ReleaseAsync(Guid orderId, CancellationToken cancellationToken);
+
+    /// <summary>Repõe unidades ao estoque físico após recebimento de devolução (SPEC-MKT-002).</summary>
+    Task RestockAsync(Guid sellerId, IReadOnlyList<StockReservationLine> lines, CancellationToken cancellationToken);
 }
 
 /// <summary>Variação esgotada voltou a ter estoque: notifica quem pediu "avise-me" (RN-MKT-01 / RN-CAT2-03).</summary>
@@ -68,3 +71,28 @@ public sealed record ProductBackInStockIntegrationEvent(
     string ProductName,
     string VariantName,
     IReadOnlyList<Guid> AccountIds) : IntegrationEvent(StoreId);
+
+/// <summary>Produto de varejo publicado, alterado, sem estoque ou despublicado (SPEC-SRC-001).</summary>
+public sealed record ProductSearchChangedIntegrationEvent(Guid ProductId, Guid StoreId, bool Deleted) : IntegrationEvent(StoreId);
+
+/// <summary>Snapshot somente-leitura de produto publicado para indexação no módulo search.</summary>
+public sealed record ProductSearchSnapshot(
+    Guid ProductId,
+    Guid SellerId,
+    Guid CategoryId,
+    string Name,
+    string? Description,
+    string? Brand,
+    long PriceCents,
+    long OriginalPriceCents,
+    bool HasPromo,
+    bool InStock,
+    string? ThumbUrl,
+    DateTimeOffset UpdatedAt);
+
+public interface ICatalogSearchSource
+{
+    Task<ProductSearchSnapshot?> GetPublishedProductAsync(Guid productId, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<ProductSearchSnapshot>> ListPublishedProductsAsync(CancellationToken cancellationToken);
+}

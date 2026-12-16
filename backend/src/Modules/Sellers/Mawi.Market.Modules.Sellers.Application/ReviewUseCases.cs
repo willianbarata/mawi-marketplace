@@ -73,7 +73,7 @@ public enum ReviewAction
 /// <summary>Decisão do operador, sempre registrada com quem, quando e motivo (§6.7).</summary>
 public sealed record DecideSellerCommand(Guid SellerId, ReviewAction Action, string? Reason) : ICommand;
 
-internal sealed class DecideSellerHandler(ISellerRepository sellers, ISellersUnitOfWork unitOfWork, ICurrentUser user, IClock clock, IAuditTrail audit)
+internal sealed class DecideSellerHandler(ISellerRepository sellers, ISellersUnitOfWork unitOfWork, ICurrentUser user, IClock clock, IAuditTrail audit, IEventBus bus)
     : ICommandHandler<DecideSellerCommand>
 {
     public async Task<Result> Handle(DecideSellerCommand request, CancellationToken cancellationToken)
@@ -107,6 +107,11 @@ internal sealed class DecideSellerHandler(ISellerRepository sellers, ISellersUni
         }
 
         audit.Record(new AuditChange(request.SellerId, "seller", request.SellerId, $"seller.{Map.Status(seller.Status)}", Changes.One("status", statusBefore), after));
+        if (request.Action is ReviewAction.Approve or ReviewAction.Suspend)
+        {
+            bus.Publish(new SellerSearchChangedIntegrationEvent(request.SellerId));
+        }
+
         await unitOfWork.SaveChangesAsync(cancellationToken);
         return Result.Success();
     }

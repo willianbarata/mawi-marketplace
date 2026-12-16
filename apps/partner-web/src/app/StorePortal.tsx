@@ -52,6 +52,7 @@ import { FinanceTab } from './FinanceTab';
 import { MenuEditor } from './MenuEditor';
 import { HoursTab, OrdersTab } from './OrdersTab';
 import { ProductsTab } from './ProductsTab';
+import { ReturnsTab } from './ReturnsTab';
 import { ReviewsTab } from './ReviewsTab';
 import { StoreBranding } from './StoreBranding';
 import { SupportTab } from './SupportTab';
@@ -213,6 +214,7 @@ function StoreView() {
   const canEdit = store.myRole === 'owner' || store.myRole === 'manager';
   const tabs = [
     ...(store.status === 'approved' && store.myRole !== 'finance' && store.myRole !== 'courier' ? ['orders'] : []),
+    ...(store.status === 'approved' && store.myRole !== 'courier' ? ['returns'] : []),
     ...(store.status === 'approved' ? ['hours'] : []),
     ...(store.status === 'approved' && store.myRole !== 'courier' ? ['reviews'] : []),
     ...(store.status === 'approved' && (store.myRole === 'owner' || store.myRole === 'manager' || store.myRole === 'attendant') ? ['support'] : []),
@@ -253,6 +255,7 @@ function StoreView() {
           ))}
         </Tabs>
         {tab === 'orders' && <OrdersTab sellerId={store.id} myRole={store.myRole} />}
+        {tab === 'returns' && <ReturnsTab canEdit={canEdit} />}
         {tab === 'hours' && <HoursTab canEdit={canEdit} myRole={store.myRole} />}
         {tab === 'reviews' && <ReviewsTab />}
         {tab === 'support' && <SupportTab />}
