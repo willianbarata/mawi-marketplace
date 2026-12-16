@@ -32,7 +32,7 @@ import type {
   QuoteDeliveryParams,
   SaveAddressCommand,
   SavedAddressDto,
-  SessionDto2,
+  SessionDto,
   UpdateMeRequest
 } from '../../model';
 
@@ -723,7 +723,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       return useMutation(mutationOptions, queryClient);
     }
     export type listMySessionsResponse200 = {
-  data: SessionDto2[]
+  data: SessionDto[]
   status: 200
 }
     

@@ -42,5 +42,6 @@ Ordem de implementação proposta: IDN → SEL → AUD → TAX → GEO → CAT (
 | Spec | Módulo | Checklist | Status |
 |---|---|---|---|
 | [SPEC-CLS-001](SPEC-CLS-001-ciclo-do-anuncio.md) — Módulo `listings`: ciclo do anúncio no Desapega | `listings`, `taxonomy`, `web` | Etapa 18 (`F4-BE-01`) | **Aprovada** · implementada (v1.0) |
+| [SPEC-TNS-001](SPEC-TNS-001-confianca-moderacao-e-denuncias.md) — Módulo `trust`: moderação, denúncias, proibidos e bloqueios | `trust`, `listings`, `identity`, `backoffice`, `web` | Etapa 19 (`F4-BE-03`, `F4-WEB-02`) | **Aprovada** · implementada (v1.0) |
 
-Bloco A (F2) e Bloco B (F3 — Lojas) concluídos em todas as etapas deste repositório (Etapas 1–6 e 11–17). Bloco C (F4 — Desapega) em andamento: Etapa 18 (`SPEC-CLS-001` — Anúncios) concluída; próxima etapa: Etapa 19 (`SPEC-TNS-001` — `trust`).
+Bloco A (F2) e Bloco B (F3 — Lojas) concluídos em todas as etapas deste repositório (Etapas 1–6 e 11–17). Bloco C (F4 — Desapega) em andamento: Etapas 18 (`SPEC-CLS-001`) e 19 (`SPEC-TNS-001`) concluídas; próxima etapa: Etapa 20 (`SPEC-CHT-001` — `chat`).

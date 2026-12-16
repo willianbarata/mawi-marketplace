@@ -70,7 +70,7 @@ internal sealed class UpdateMeHandler(IAccountRepository accounts, IIdentityUnit
 /// <summary>Informa o CPF. CPF de outra conta é recusado e vai para verificação manual (RN-IDN-01, CA-IDN-07).</summary>
 public sealed record SetCpfCommand(string Cpf) : ICommand;
 
-internal sealed class SetCpfHandler(IAccountRepository accounts, IIdentityUnitOfWork unitOfWork, ICurrentUser user, IEventBus bus)
+internal sealed class SetCpfHandler(IAccountRepository accounts, IIdentityUnitOfWork unitOfWork, ICurrentUser user, IEventBus bus, IBanRegistry bans)
     : ICommandHandler<SetCpfCommand>
 {
     public async Task<Result> Handle(SetCpfCommand request, CancellationToken cancellationToken)
@@ -85,6 +85,11 @@ internal sealed class SetCpfHandler(IAccountRepository accounts, IIdentityUnitOf
         if (cpf.IsFailure)
         {
             return IdentityErrors.InvalidCpf;
+        }
+
+        if (await bans.IsCpfBannedAsync(cpf.Value.Value, cancellationToken))
+        {
+            return IdentityErrors.AccountBanned;
         }
 
         var account = loaded.Value;

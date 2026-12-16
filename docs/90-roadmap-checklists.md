@@ -105,12 +105,12 @@ IDs: `F<fase>-<área>-<nº>`. Áreas: **PR** produto e negócio · **OP** infrae
 ## F4 — Desapega → **M2**
 - [x] F4-BE-01 `listings`: ciclo do anúncio, validade, limites, duplicatas (RN-CLS-01..07). *(16/12: SPEC-CLS-001 v1.0 implementada — módulo `listings` no schema `listings` + `InitialListings`, árvore inicial `ClassifiedsTree` em `taxonomy`, `HasValidCpfAsync` em `identity`, remoção real de EXIF/GPS via re-codificação no `SkiaImageProcessor`, validade de 60 dias com aviso 3 dias antes e 1 renovação gratuita (`ListingExpirationJob`), limites V0/V1 por categoria raiz, detecção de duplicatas por SHA-256 de foto e Jaccard >= 0,85, coordenadas arredondadas (~1,1 km), telas web `/desapega`, `/desapega/novo`, `/desapega/[slug]` e `/meus-anuncios`, 6/6 `Listings.UnitTests`, 7/7 `ListingsTests` (`CA_CLS_01..07`), 52/52 `ArchitectureTests`, 39/39 `turbo` e E2E `desapega-anuncio.spec.ts`.)*
 - [ ] F4-BE-02 `chat`: conversas, propostas, alertas de segurança (RN-TNS-04).
-- [ ] F4-BE-03 `trust`: moderação automática + fila humana, denúncias, lista de proibidos, bloqueios (CA-TNS-01..02).
+- [x] F4-BE-03 `trust`: moderação automática + fila humana, denúncias, lista de proibidos, bloqueios (CA-TNS-01..02). *(16/12: SPEC-TNS-001 v1.0 implementada — módulo `trust` no schema `trust` + `InitialTrust` + seed de termos proibidos de `docs/03 §5.6`, substituição real de `IListingModerationGate` e `IBanRegistry`, lista versionada com histórico (`RN-TNS-01/02`), anomalia de preço para fila humana com SLA (`CA-TNS-01`), 3 denúncias distintas despublicando automaticamente + recurso (`RN-TNS-03/05`), `ITextSafetyAnalyzer` sem bloqueio gravando `RiskSignal` (`RN-TNS-04`, `CA-TNS-02`), sanções graduais e anti-evasão por hash SHA-256 de telefone/CPF/deviceId (`RN-TNS-06`), habitualidade PF `N`/`2N` (`RN-TNS-07`), 6/6 `Trust.UnitTests`, 7/7 `TrustTests`, 55/55 `ArchitectureTests` e E2E Fluxo 10.)*
 - [ ] F4-BE-04 Busca de anúncios com atributos, distância, alertas e favoritos.
 - [ ] F4-BE-05 `ads`: subir, destaque, vitrine, plano profissional (R6, R7).
 - [ ] F4-APP-01 App: anunciar com câmera, sugestão de categoria e preço, meus anúncios, chat.
 - [ ] F4-WEB-01 Site: anúncio e categoria + cidade com SEO, sitemap, dados estruturados.
-- [ ] F4-WEB-02 Backoffice: filas de moderação e denúncias com SLA.
+- [x] F4-WEB-02 Backoffice: filas de moderação e denúncias com SLA. *(16/12: aba **Moderação** (`TrustAdmin.tsx`) em `apps/backoffice` com fila humana + SLA, análise de recursos, lista versionada de termos proibidos e sanções graduais, além de denúncia em `/desapega/[slug]` e recurso em `/meus-anuncios` no `apps/web`; validado pelo E2E Fluxo 10 `moderacao-trust.spec.ts`.)*
 - [ ] F4-QA-01 E2E fluxos 1 e 10; carga da busca.
 
 **Critério de saída (M2):** 5 mil anúncios ativos na cidade piloto, ≥ 40% com contato em 7 dias.

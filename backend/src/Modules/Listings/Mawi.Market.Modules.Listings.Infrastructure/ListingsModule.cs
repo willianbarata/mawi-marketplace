@@ -40,6 +40,7 @@ public sealed class ListingsModule : IModule, IModuleMigrator
         services.AddScoped<IListingsStore, ListingsStore>();
         services.AddScoped<ListingRules>();
         services.AddScoped<IListingModerationGate, DefaultListingModerationGate>();
+        services.AddScoped<IListingModerationCallback, ListingsModerationCallback>();
         services.AddScoped<ICategoryUsage, ListingsCategoryUsage>();
         services.AddScoped<IListingsSearchSource, ListingsSearchSource>();
         services.AddHandlersFromAssembly(typeof(ListingsOptions).Assembly);

@@ -15,8 +15,11 @@ import Typography from '@mui/material/Typography';
 import { useQueryClient } from '@tanstack/react-query';
 import { ApiError } from '@mawi-market/api-client';
 import {
+  getListMyAppealsQueryKey,
   getListMyListingsQueryKey,
+  useCreateModerationAppeal,
   useDeleteListing,
+  useListMyAppeals,
   useListMyListings,
   useMarkListingSold,
   usePauseListing,
@@ -24,6 +27,7 @@ import {
   useRenewListing,
   useResumeListing,
   useUpdateListing,
+  type AppealDto,
   type MyListingDto,
 } from '@mawi-market/api-client/generated';
 import { formatCents } from '@mawi-market/domain-ts';
@@ -59,6 +63,8 @@ export default function MyListingsPage() {
   const queryClient = useQueryClient();
   const query = useListMyListings({ query: { enabled: status === 'signedIn' } });
   const listings = query.data?.status === 200 ? (query.data.data as MyListingDto[]) : [];
+  const appealsQuery = useListMyAppeals({ query: { enabled: status === 'signedIn' } });
+  const appeals = appealsQuery.data?.status === 200 ? (appealsQuery.data.data as AppealDto[]) : [];
 
   const publishMut = usePublishListing();
   const pauseMut = usePauseListing();
@@ -67,8 +73,11 @@ export default function MyListingsPage() {
   const soldMut = useMarkListingSold();
   const deleteMut = useDeleteListing();
   const updateMut = useUpdateListing();
+  const appealMut = useCreateModerationAppeal();
 
   const [priceDrafts, setPriceDrafts] = useState<Record<string, string>>({});
+  const [appealOpenId, setAppealOpenId] = useState<string | null>(null);
+  const [appealText, setAppealText] = useState('');
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -96,6 +105,7 @@ export default function MyListingsPage() {
 
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: getListMyListingsQueryKey() });
+    void queryClient.invalidateQueries({ queryKey: getListMyAppealsQueryKey() });
   };
 
   const runAction = async (fn: () => Promise<unknown>) => {
@@ -208,6 +218,100 @@ export default function MyListingsPage() {
                             {`${item.district} · ${item.city}/${item.state}`}
                           </Typography>
                         </Stack>
+
+                        {item.status === 'rejected' && item.rejectionReason && (
+                          <Alert severity="error" variant="outlined" data-testid="my-listing-rejection-reason">
+                            {t('trust.appeal.rejectedReasonLabel', { reason: item.rejectionReason })}
+                          </Alert>
+                        )}
+                        {item.status === 'under_review' && (
+                          <Alert severity="warning" variant="outlined" data-testid="my-listing-under-review">
+                            {t('trust.appeal.underReviewNotice')}
+                          </Alert>
+                        )}
+
+                        {(() => {
+                          const existingAppeal = appeals.find((a) => a.targetId === item.id);
+                          const canAppeal =
+                            (item.status === 'rejected' || item.status === 'under_review') &&
+                            (!existingAppeal || existingAppeal.status !== 'open');
+                          return (
+                            <Stack spacing={1}>
+                              {existingAppeal && (
+                                <Chip
+                                  size="small"
+                                  color={
+                                    existingAppeal.status === 'approved'
+                                      ? 'success'
+                                      : existingAppeal.status === 'rejected'
+                                        ? 'error'
+                                        : 'warning'
+                                  }
+                                  label={
+                                    existingAppeal.status === 'approved'
+                                      ? t('trust.appeal.statusApproved')
+                                      : existingAppeal.status === 'rejected'
+                                        ? t('trust.appeal.statusRejected')
+                                        : t('trust.appeal.statusOpen')
+                                  }
+                                  sx={{ alignSelf: 'flex-start' }}
+                                  data-testid="my-listing-appeal-badge"
+                                />
+                              )}
+                              {canAppeal && appealOpenId !== item.id && (
+                                <Box>
+                                  <Button
+                                    size="small"
+                                    variant="outlined"
+                                    color="warning"
+                                    onClick={() => {
+                                      setAppealOpenId(item.id);
+                                      setAppealText('');
+                                    }}
+                                    data-testid="my-listing-appeal-open"
+                                  >
+                                    {t('trust.appeal.btn')}
+                                  </Button>
+                                </Box>
+                              )}
+                              {appealOpenId === item.id && (
+                                <Stack spacing={1}>
+                                  <TextField
+                                    size="small"
+                                    multiline
+                                    minRows={2}
+                                    label={t('trust.appeal.justification')}
+                                    value={appealText}
+                                    onChange={(e) => setAppealText(e.target.value)}
+                                    inputProps={{ 'data-testid': 'my-listing-appeal-input' }}
+                                  />
+                                  <Stack direction="row" spacing={1}>
+                                    <Button
+                                      size="small"
+                                      variant="contained"
+                                      onClick={() =>
+                                        void runAction(async () => {
+                                          await appealMut.mutateAsync({
+                                            data: { listingId: item.id, justification: appealText.trim() },
+                                          });
+                                          setAppealOpenId(null);
+                                          setAppealText('');
+                                        })
+                                      }
+                                      disabled={appealText.trim().length < 10}
+                                      data-testid="my-listing-appeal-submit"
+                                    >
+                                      {t('trust.appeal.submit')}
+                                    </Button>
+                                    <Button size="small" onClick={() => setAppealOpenId(null)}>
+                                      {t('trust.cancel')}
+                                    </Button>
+                                  </Stack>
+                                </Stack>
+                              )}
+                            </Stack>
+                          );
+                        })()}
 
                         {item.status === 'published' && (
                           <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>

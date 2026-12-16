@@ -59,3 +59,33 @@ public interface IAccountDirectory
     /// <summary>Conta ativa possui CPF válido cadastrado (nível V1 transitório do Desapega, SPEC-CLS-001).</summary>
     Task<bool> HasValidCpfAsync(Guid accountId, CancellationToken cancellationToken);
 }
+
+/// <summary>
+/// Consulta de bloqueio de re-cadastro para contas banidas (RN-TNS-06, SPEC-TNS-001).
+/// Implementação padrão em <c>identity</c> é permissiva; o módulo <c>trust</c> substitui com hashes SHA-256 de banidos.
+/// </summary>
+public interface IBanRegistry
+{
+    Task<bool> IsPhoneBannedAsync(string normalizedPhone, CancellationToken cancellationToken);
+
+    Task<bool> IsCpfBannedAsync(string normalizedCpf, CancellationToken cancellationToken);
+
+    Task<bool> IsDeviceBannedAsync(string deviceId, CancellationToken cancellationToken);
+}
+
+/// <summary>Snapshot restrito para execução de banimento/sanção pelo módulo <c>trust</c> (nunca exposto a clientes).</summary>
+public sealed record AccountEnforcementSnapshot(
+    Guid AccountId,
+    string? Phone,
+    string? Cpf,
+    IReadOnlyList<string> RecentDeviceIds);
+
+/// <summary>Execução de bloqueio/desbloqueio de conta acionada pelo módulo <c>trust</c> (RN-TNS-06).</summary>
+public interface IAccountEnforcement
+{
+    Task<AccountEnforcementSnapshot?> GetSnapshotAsync(Guid accountId, CancellationToken cancellationToken);
+
+    Task<bool> BlockByTrustAsync(Guid accountId, string reason, CancellationToken cancellationToken);
+
+    Task<bool> UnblockByTrustAsync(Guid accountId, CancellationToken cancellationToken);
+}

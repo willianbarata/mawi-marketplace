@@ -145,3 +145,48 @@ internal sealed class AccountDirectory(IdentityDbContext db) : IAccountDirectory
         return db.Accounts.AnyAsync(a => a.Id == id && a.Status == AccountStatus.Active && a.Cpf != null && a.Cpf != "", cancellationToken);
     }
 }
+
+/// <summary>Implementação padrão permissiva de <see cref="IBanRegistry"/> (substituída pelo módulo <c>trust</c>).</summary>
+internal sealed class DefaultBanRegistry : IBanRegistry
+{
+    public Task<bool> IsPhoneBannedAsync(string normalizedPhone, CancellationToken cancellationToken) => Task.FromResult(false);
+
+    public Task<bool> IsCpfBannedAsync(string normalizedCpf, CancellationToken cancellationToken) => Task.FromResult(false);
+
+    public Task<bool> IsDeviceBannedAsync(string deviceId, CancellationToken cancellationToken) => Task.FromResult(false);
+}
+
+internal sealed class AccountEnforcementService(IdentityDbContext db, Mawi.Market.Application.Messaging.IDispatcher dispatcher) : IAccountEnforcement
+{
+    public async Task<AccountEnforcementSnapshot?> GetSnapshotAsync(Guid accountId, CancellationToken cancellationToken)
+    {
+        var id = new AccountId(accountId);
+        var account = await db.Accounts.AsNoTracking().SingleOrDefaultAsync(a => a.Id == id, cancellationToken);
+        if (account is null)
+        {
+            return null;
+        }
+
+        var devices = await db.Sessions.AsNoTracking()
+            .Where(s => s.AccountId == id)
+            .OrderByDescending(s => s.LastSeenAt)
+            .Select(s => s.DeviceId)
+            .Distinct()
+            .Take(20)
+            .ToListAsync(cancellationToken);
+
+        return new AccountEnforcementSnapshot(account.Id.Value, account.Phone, account.Cpf, devices);
+    }
+
+    public async Task<bool> BlockByTrustAsync(Guid accountId, string reason, CancellationToken cancellationToken)
+    {
+        var res = await dispatcher.Send(new BlockAccountCommand(accountId, reason), cancellationToken);
+        return res.IsSuccess;
+    }
+
+    public async Task<bool> UnblockByTrustAsync(Guid accountId, CancellationToken cancellationToken)
+    {
+        var res = await dispatcher.Send(new UnblockAccountCommand(accountId), cancellationToken);
+        return res.IsSuccess;
+    }
+}

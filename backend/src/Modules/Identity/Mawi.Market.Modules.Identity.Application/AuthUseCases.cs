@@ -30,6 +30,7 @@ internal sealed class RequestOtpHandler(
     IIdentityUnitOfWork unitOfWork,
     IAuthSecrets secrets,
     IOtpSender sender,
+    IBanRegistry bans,
     IdentityOptions options,
     IClock clock) : ICommandHandler<RequestOtpCommand, OtpRequested>
 {
@@ -43,6 +44,11 @@ internal sealed class RequestOtpHandler(
 
         var phone = parsed.Value.Value;
         var now = clock.UtcNow;
+        if (await bans.IsPhoneBannedAsync(phone, cancellationToken))
+        {
+            return IdentityErrors.AccountBanned;
+        }
+
         if (await challenges.LockedUntilAsync(phone, now, cancellationToken) is not null)
         {
             return IdentityErrors.OtpLocked;
@@ -96,6 +102,7 @@ internal sealed class VerifyOtpHandler(
     IIdentityUnitOfWork unitOfWork,
     IAuthSecrets secrets,
     IAccessTokenIssuer tokens,
+    IBanRegistry bans,
     IClock clock) : ICommandHandler<VerifyOtpCommand, AuthTokens>
 {
     public async Task<Result<AuthTokens>> Handle(VerifyOtpCommand request, CancellationToken cancellationToken)
@@ -108,6 +115,12 @@ internal sealed class VerifyOtpHandler(
 
         var phone = parsed.Value;
         var now = clock.UtcNow;
+        if (await bans.IsPhoneBannedAsync(phone.Value, cancellationToken)
+            || await bans.IsDeviceBannedAsync(request.DeviceId, cancellationToken))
+        {
+            return IdentityErrors.AccountBanned;
+        }
+
         if (await challenges.LockedUntilAsync(phone.Value, now, cancellationToken) is not null)
         {
             return IdentityErrors.OtpLocked;

@@ -99,6 +99,78 @@ internal sealed class DefaultListingModerationGate : IListingModerationGate
         Task.FromResult(new ListingModerationDecision(ListingModerationOutcome.Approved));
 }
 
+/// <summary>Permite ao módulo <c>trust</c> consultar mediana de preços, vendas PF e aplicar decisões da fila humana (SPEC-TNS-001).</summary>
+internal sealed class ListingsModerationCallback(
+    ListingsDbContext db,
+    ListingsOptions options,
+    Mawi.Market.Application.Events.IEventBus bus,
+    Mawi.Market.SharedKernel.Time.IClock clock) : IListingModerationCallback
+{
+    public async Task<ListingModerationSnapshot?> GetListingAsync(Guid listingId, CancellationToken cancellationToken)
+    {
+        var l = await db.Listings.AsNoTracking().SingleOrDefaultAsync(x => x.Id == listingId, cancellationToken);
+        return l is null
+            ? null
+            : new ListingModerationSnapshot(l.Id, l.OwnerAccountId, l.CategoryId, l.Title, l.Slug, l.PriceCents, l.City, ListingMap.StatusName(l.Status), l.RejectionReason);
+    }
+
+    public async Task<IReadOnlyList<long>> GetPublishedPricesInCategoryAsync(Guid categoryId, Guid? excludeListingId, CancellationToken cancellationToken) =>
+        await db.Listings.AsNoTracking()
+            .Where(l => l.Status == ListingStatus.Published
+                && l.CategoryId == categoryId
+                && l.PriceCents != null
+                && l.PriceCents > 0
+                && (!excludeListingId.HasValue || l.Id != excludeListingId.Value))
+            .Select(l => l.PriceCents!.Value)
+            .ToListAsync(cancellationToken);
+
+    public Task<int> CountOwnerSalesSinceAsync(Guid ownerAccountId, DateTimeOffset since, CancellationToken cancellationToken) =>
+        db.Listings.AsNoTracking()
+            .CountAsync(l => l.OwnerAccountId == ownerAccountId && l.Status == ListingStatus.Sold && l.UpdatedAt >= since, cancellationToken);
+
+    public async Task<bool> ApplyActionAsync(Guid listingId, ListingModerationAction action, string? reason, CancellationToken cancellationToken)
+    {
+        var listing = await db.Listings.SingleOrDefaultAsync(l => l.Id == listingId, cancellationToken);
+        if (listing is null)
+        {
+            return false;
+        }
+
+        var now = clock.UtcNow;
+        switch (action)
+        {
+            case ListingModerationAction.Approve:
+                var pub = listing.ApproveAndPublish(now, options.ValidityDays);
+                if (pub.IsFailure)
+                {
+                    return false;
+                }
+
+                bus.Publish(new ListingPublishedIntegrationEvent(listing.Id, listing.OwnerAccountId, listing.CategoryId, listing.Title, listing.City, listing.State));
+                break;
+            case ListingModerationAction.Reject:
+                listing.Reject(reason ?? "Anúncio recusado pela moderação.", now);
+                bus.Publish(new ListingRemovedIntegrationEvent(listing.Id, listing.OwnerAccountId, "rejected"));
+                break;
+            case ListingModerationAction.UnpublishForReview:
+                if (listing.Status == ListingStatus.Published)
+                {
+                    listing.MarkUnderReview(now);
+                    bus.Publish(new ListingRemovedIntegrationEvent(listing.Id, listing.OwnerAccountId, "moderation_review"));
+                }
+
+                break;
+            case ListingModerationAction.Remove:
+                listing.Remove(now);
+                bus.Publish(new ListingRemovedIntegrationEvent(listing.Id, listing.OwnerAccountId, "moderation_removed"));
+                break;
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+        return true;
+    }
+}
+
 /// <summary>Impede exclusão física de categorias com anúncios (RN-TAX-05).</summary>
 internal sealed class ListingsCategoryUsage(IListingsStore store) : ICategoryUsage
 {

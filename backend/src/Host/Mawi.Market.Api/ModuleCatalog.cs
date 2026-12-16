@@ -15,6 +15,7 @@ using Mawi.Market.Modules.Sellers.Infrastructure;
 using Mawi.Market.Modules.Search.Infrastructure;
 using Mawi.Market.Modules.Support.Infrastructure;
 using Mawi.Market.Modules.Template.Infrastructure;
+using Mawi.Market.Modules.Trust.Infrastructure;
 using Mawi.Market.Web.Modules;
 
 namespace Mawi.Market.Api;
@@ -40,6 +41,7 @@ public static class ModuleCatalog
         new SearchModule(),
         new PartnersModule(),
         new ListingsModule(),
+        new TrustModule(),
         new TemplateModule(),
     ];
 }

@@ -378,16 +378,11 @@ internal sealed class ListingRules(
             return ListingsErrors.AttributesMissing;
         }
 
+        var others = await store.ListActiveByOwnerAsync(listing.OwnerAccountId, listing.Id, ct);
         var check = await CheckLimitsAndDuplicatesAsync(listing, ct);
         if (check.IsFailure)
         {
             return check.Error;
-        }
-
-        var moved = listing.MarkUnderReview(now);
-        if (moved.IsFailure)
-        {
-            return moved.Error;
         }
 
         var decision = await moderation.EvaluateAsync(
@@ -398,8 +393,23 @@ internal sealed class ListingRules(
                 listing.Title,
                 listing.Description,
                 listing.PriceCents,
-                listing.Photos.Select(p => p.ContentHash).ToList()),
+                listing.Photos.Select(p => p.ContentHash).ToList(),
+                listing.City,
+                others.Count),
             ct);
+
+        if (decision.Outcome == ListingModerationOutcome.Blocked)
+        {
+            return Error.Conflict(
+                decision.ErrorCode ?? "trust.publication_blocked",
+                decision.Reason ?? "Publicação bloqueada pelas regras de confiança e segurança.");
+        }
+
+        var moved = listing.MarkUnderReview(now);
+        if (moved.IsFailure)
+        {
+            return moved.Error;
+        }
 
         switch (decision.Outcome)
         {

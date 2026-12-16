@@ -11,6 +11,7 @@ public static class IdentityErrors
     public static readonly Error OtpExpired = Error.Validation("identity.otp_expired", "O código expirou. Peça um novo.");
     public static readonly Error OtpLocked = Error.TooManyRequests("identity.otp_locked", "Muitas tentativas erradas. Tente de novo em 15 minutos.");
     public static readonly Error LoginUnavailable = Error.Forbidden("identity.login_unavailable", "Não foi possível entrar. Fale com o suporte.");
+    public static readonly Error AccountBanned = Error.Forbidden("identity.account_banned", "Esta conta, documento ou aparelho está bloqueado pelas regras de segurança do MAWI (RN-TNS-06).");
     public static readonly Error SessionInvalid = Error.Unauthorized("identity.session_invalid", "Sua sessão terminou. Entre de novo.");
     public static readonly Error SessionNotFound = Error.NotFound("identity.session_not_found", "Sessão não encontrada.");
     public static readonly Error AccountNotFound = Error.NotFound("identity.account_not_found", "Conta não encontrada.");

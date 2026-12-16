@@ -27,6 +27,7 @@
     <ProjectReference Include="..\..\Modules\Search\Mawi.Market.Modules.Search.Infrastructure\Mawi.Market.Modules.Search.Infrastructure.csproj" />
     <ProjectReference Include="..\..\Modules\Partners\Mawi.Market.Modules.Partners.Infrastructure\Mawi.Market.Modules.Partners.Infrastructure.csproj" />
     <ProjectReference Include="..\..\Modules\Listings\Mawi.Market.Modules.Listings.Infrastructure\Mawi.Market.Modules.Listings.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Trust\Mawi.Market.Modules.Trust.Infrastructure\Mawi.Market.Modules.Trust.Infrastructure.csproj" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Mawi.Market.Api.IntegrationTests" />

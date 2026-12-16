@@ -42,6 +42,8 @@ public sealed class IdentityModule : IModule, IModuleMigrator
         services.AddScoped<IOtpChallengeRepository, OtpChallengeRepository>();
         services.AddScoped<ISessionRepository, SessionRepository>();
         services.AddScoped<IAccountDirectory, AccountDirectory>();
+        services.AddScoped<IBanRegistry, DefaultBanRegistry>();
+        services.AddScoped<IAccountEnforcement, AccountEnforcementService>();
 
         var options = configuration.GetSection(IdentityOptions.Section).Get<IdentityOptions>() ?? new IdentityOptions();
         services.AddSingleton(options);

@@ -265,11 +265,15 @@ function NewListingInner() {
       const res = await publishMutation.mutateAsync({ id: listing.id });
       if (res.status === 200) {
         setListing(res.data);
-        setNotice(
-          res.data.status === 'published'
-            ? t('classifieds.form.publishedSuccess')
-            : t('classifieds.form.underReviewNotice'),
-        );
+        if (res.data.status === 'rejected') {
+          setError(res.data.rejectionReason ?? t('classifieds.status.rejected'));
+        } else {
+          setNotice(
+            res.data.status === 'published'
+              ? t('classifieds.form.publishedSuccess')
+              : t('classifieds.form.underReviewNotice'),
+          );
+        }
         void queryClient.invalidateQueries({ queryKey: getListMyListingsQueryKey() });
       }
     } catch (err) {

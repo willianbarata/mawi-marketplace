@@ -16,6 +16,7 @@ import { t, type MessageKey } from '@mawi-market/i18n';
 import { colors } from '@mawi-market/tokens';
 import { fetchPublicListing, PUBLIC_API_URL } from '../../../lib/server-api';
 import { resolvePublicUrl } from '../../../lib/seo';
+import { ReportListingBox } from './ReportListingBox';
 
 export const dynamic = 'force-dynamic';
 
@@ -183,6 +184,9 @@ export default async function PublicListingDetailPage({
                   </Box>
                 </>
               )}
+
+              <Divider />
+              <ReportListingBox listingId={listing.id} slug={listing.slug} />
             </Stack>
           </CardContent>
         </Card>
