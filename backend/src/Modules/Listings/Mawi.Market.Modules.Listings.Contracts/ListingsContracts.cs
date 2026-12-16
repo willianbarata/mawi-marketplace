@@ -67,6 +67,40 @@ public interface IListingModerationCallback
     Task<int> CountOwnerSalesSinceAsync(Guid ownerAccountId, DateTimeOffset since, CancellationToken cancellationToken);
 
     Task<bool> ApplyActionAsync(Guid listingId, ListingModerationAction action, string? reason, CancellationToken cancellationToken);
+
+    Task<bool> MarkSoldToBuyerAsync(Guid listingId, Guid ownerAccountId, Guid buyerAccountId, CancellationToken cancellationToken);
+
+    Task<bool> ApplyBumpAsync(Guid listingId, Guid ownerAccountId, int renewValidityDays, CancellationToken cancellationToken);
+
+    Task<bool> NotifyBoostChangedAsync(Guid listingId, CancellationToken cancellationToken);
+}
+
+/// <summary>Estado de destaque pago ativo de um anúncio (SPEC-ADS-001, RN-CLS-12).</summary>
+public sealed record ListingBoostInfo(
+    int BoostRank,
+    bool IsHighlighted,
+    bool IsHomeShowcase,
+    DateTimeOffset? EndsAt);
+
+/// <summary>Porta para consultar destaques ativos sem acoplamento circular; implementada pelo módulo <c>ads</c>.</summary>
+public interface IListingBoostDirectory
+{
+    Task<ListingBoostInfo?> GetActiveBoostAsync(Guid listingId, CancellationToken cancellationToken);
+
+    Task<IReadOnlyDictionary<Guid, ListingBoostInfo>> ListActiveBoostsAsync(IReadOnlyCollection<Guid> listingIds, CancellationToken cancellationToken);
+}
+
+/// <summary>Limites ampliados do Plano Profissional no Desapega (SPEC-ADS-001, R7, RN-TNS-07).</summary>
+public sealed record ProfessionalPlanLimits(
+    bool IsActive,
+    int MaxPerCategory,
+    int MaxTotal,
+    DateTimeOffset? EndsAt);
+
+/// <summary>Porta para consultar assinatura do Plano Profissional; implementada pelo módulo <c>ads</c>.</summary>
+public interface IProfessionalPlanDirectory
+{
+    Task<ProfessionalPlanLimits?> GetActivePlanAsync(Guid accountId, CancellationToken cancellationToken);
 }
 
 /// <summary>
@@ -95,7 +129,11 @@ public sealed record ListingSearchSnapshot(
     double? ApproxLongitude,
     string? CoverThumbUrl,
     IReadOnlyDictionary<string, string> Attributes,
-    DateTimeOffset PublishedAt);
+    DateTimeOffset PublishedAt,
+    long? PreviousPriceCents = null,
+    bool AcceptsTrade = false,
+    int BoostRank = 0,
+    bool IsHighlighted = false);
 
 public interface IListingsSearchSource
 {

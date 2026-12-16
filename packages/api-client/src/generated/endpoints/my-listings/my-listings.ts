@@ -24,12 +24,15 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  CreateSavedSearchAlertInput,
   HttpValidationProblemDetails,
   ListingInput,
   MarkSoldBody,
   MyListingDto,
   ProblemDetails,
+  PublicListingCardDto,
   ReorderPhotosBody,
+  SavedSearchAlertDto,
   UploadListingPhotoBody
 } from '../../model';
 
@@ -1256,6 +1259,549 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
 
       const mutationOptions = getMarkListingSoldMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type listMyFavoriteListingsResponse200 = {
+  data: PublicListingCardDto[]
+  status: 200
+}
+    
+export type listMyFavoriteListingsResponseSuccess = (listMyFavoriteListingsResponse200) & {
+  headers: Headers;
+};
+;
+
+export type listMyFavoriteListingsResponse = (listMyFavoriteListingsResponseSuccess)
+
+export const getListMyFavoriteListingsUrl = () => {
+
+
+  
+
+  return `/api/v1/me/listings/favorites`
+}
+
+export const listMyFavoriteListings = async ( options?: RequestInit): Promise<listMyFavoriteListingsResponse> => {
+  
+  return marketFetch<listMyFavoriteListingsResponse>(getListMyFavoriteListingsUrl(),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+
+
+export const getListMyFavoriteListingsQueryKey = () => {
+    return [
+    `/api/v1/me/listings/favorites`
+    ] as const;
+    }
+
+    
+export const getListMyFavoriteListingsQueryOptions = <TData = Awaited<ReturnType<typeof listMyFavoriteListings>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyFavoriteListings>>, TError, TData>>, request?: SecondParameter<typeof marketFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListMyFavoriteListingsQueryKey();
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listMyFavoriteListings>>> = ({ signal }) => listMyFavoriteListings({ signal, ...requestOptions });
+
+      
+
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listMyFavoriteListings>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListMyFavoriteListingsQueryResult = NonNullable<Awaited<ReturnType<typeof listMyFavoriteListings>>>
+export type ListMyFavoriteListingsQueryError = unknown
+
+
+export function useListMyFavoriteListings<TData = Awaited<ReturnType<typeof listMyFavoriteListings>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyFavoriteListings>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listMyFavoriteListings>>,
+          TError,
+          Awaited<ReturnType<typeof listMyFavoriteListings>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListMyFavoriteListings<TData = Awaited<ReturnType<typeof listMyFavoriteListings>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyFavoriteListings>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listMyFavoriteListings>>,
+          TError,
+          Awaited<ReturnType<typeof listMyFavoriteListings>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListMyFavoriteListings<TData = Awaited<ReturnType<typeof listMyFavoriteListings>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyFavoriteListings>>, TError, TData>>, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useListMyFavoriteListings<TData = Awaited<ReturnType<typeof listMyFavoriteListings>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyFavoriteListings>>, TError, TData>>, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListMyFavoriteListingsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+export type addListingFavoriteResponse204 = {
+  data: void
+  status: 204
+}
+
+export type addListingFavoriteResponse404 = {
+  data: ProblemDetails
+  status: 404
+}
+    
+export type addListingFavoriteResponseSuccess = (addListingFavoriteResponse204) & {
+  headers: Headers;
+};
+export type addListingFavoriteResponseError = (addListingFavoriteResponse404) & {
+  headers: Headers;
+};
+
+export type addListingFavoriteResponse = (addListingFavoriteResponseSuccess | addListingFavoriteResponseError)
+
+export const getAddListingFavoriteUrl = (listingId: string,) => {
+
+
+  
+
+  return `/api/v1/me/listings/favorites/${listingId}`
+}
+
+export const addListingFavorite = async (listingId: string, options?: RequestInit): Promise<addListingFavoriteResponse> => {
+  
+  return marketFetch<addListingFavoriteResponse>(getAddListingFavoriteUrl(listingId),
+  {      
+    ...options,
+    method: 'PUT'
+    
+    
+  }
+);}
+
+
+
+
+export const getAddListingFavoriteMutationOptions = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addListingFavorite>>, TError,{listingId: string}, TContext>, request?: SecondParameter<typeof marketFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof addListingFavorite>>, TError,{listingId: string}, TContext> => {
+
+const mutationKey = ['addListingFavorite'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof addListingFavorite>>, {listingId: string}> = (props) => {
+          const {listingId} = props ?? {};
+
+          return  addListingFavorite(listingId,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AddListingFavoriteMutationResult = NonNullable<Awaited<ReturnType<typeof addListingFavorite>>>
+    
+    export type AddListingFavoriteMutationError = ProblemDetails
+
+    export const useAddListingFavorite = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addListingFavorite>>, TError,{listingId: string}, TContext>, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof addListingFavorite>>,
+        TError,
+        {listingId: string},
+        TContext
+      > => {
+
+      const mutationOptions = getAddListingFavoriteMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type removeListingFavoriteResponse204 = {
+  data: void
+  status: 204
+}
+    
+export type removeListingFavoriteResponseSuccess = (removeListingFavoriteResponse204) & {
+  headers: Headers;
+};
+;
+
+export type removeListingFavoriteResponse = (removeListingFavoriteResponseSuccess)
+
+export const getRemoveListingFavoriteUrl = (listingId: string,) => {
+
+
+  
+
+  return `/api/v1/me/listings/favorites/${listingId}`
+}
+
+export const removeListingFavorite = async (listingId: string, options?: RequestInit): Promise<removeListingFavoriteResponse> => {
+  
+  return marketFetch<removeListingFavoriteResponse>(getRemoveListingFavoriteUrl(listingId),
+  {      
+    ...options,
+    method: 'DELETE'
+    
+    
+  }
+);}
+
+
+
+
+export const getRemoveListingFavoriteMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeListingFavorite>>, TError,{listingId: string}, TContext>, request?: SecondParameter<typeof marketFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof removeListingFavorite>>, TError,{listingId: string}, TContext> => {
+
+const mutationKey = ['removeListingFavorite'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof removeListingFavorite>>, {listingId: string}> = (props) => {
+          const {listingId} = props ?? {};
+
+          return  removeListingFavorite(listingId,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RemoveListingFavoriteMutationResult = NonNullable<Awaited<ReturnType<typeof removeListingFavorite>>>
+    
+    export type RemoveListingFavoriteMutationError = unknown
+
+    export const useRemoveListingFavorite = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeListingFavorite>>, TError,{listingId: string}, TContext>, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof removeListingFavorite>>,
+        TError,
+        {listingId: string},
+        TContext
+      > => {
+
+      const mutationOptions = getRemoveListingFavoriteMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type listMySavedSearchAlertsResponse200 = {
+  data: SavedSearchAlertDto[]
+  status: 200
+}
+    
+export type listMySavedSearchAlertsResponseSuccess = (listMySavedSearchAlertsResponse200) & {
+  headers: Headers;
+};
+;
+
+export type listMySavedSearchAlertsResponse = (listMySavedSearchAlertsResponseSuccess)
+
+export const getListMySavedSearchAlertsUrl = () => {
+
+
+  
+
+  return `/api/v1/me/listings/alerts`
+}
+
+export const listMySavedSearchAlerts = async ( options?: RequestInit): Promise<listMySavedSearchAlertsResponse> => {
+  
+  return marketFetch<listMySavedSearchAlertsResponse>(getListMySavedSearchAlertsUrl(),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+
+
+export const getListMySavedSearchAlertsQueryKey = () => {
+    return [
+    `/api/v1/me/listings/alerts`
+    ] as const;
+    }
+
+    
+export const getListMySavedSearchAlertsQueryOptions = <TData = Awaited<ReturnType<typeof listMySavedSearchAlerts>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMySavedSearchAlerts>>, TError, TData>>, request?: SecondParameter<typeof marketFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListMySavedSearchAlertsQueryKey();
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listMySavedSearchAlerts>>> = ({ signal }) => listMySavedSearchAlerts({ signal, ...requestOptions });
+
+      
+
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listMySavedSearchAlerts>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListMySavedSearchAlertsQueryResult = NonNullable<Awaited<ReturnType<typeof listMySavedSearchAlerts>>>
+export type ListMySavedSearchAlertsQueryError = unknown
+
+
+export function useListMySavedSearchAlerts<TData = Awaited<ReturnType<typeof listMySavedSearchAlerts>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMySavedSearchAlerts>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listMySavedSearchAlerts>>,
+          TError,
+          Awaited<ReturnType<typeof listMySavedSearchAlerts>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListMySavedSearchAlerts<TData = Awaited<ReturnType<typeof listMySavedSearchAlerts>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMySavedSearchAlerts>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listMySavedSearchAlerts>>,
+          TError,
+          Awaited<ReturnType<typeof listMySavedSearchAlerts>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListMySavedSearchAlerts<TData = Awaited<ReturnType<typeof listMySavedSearchAlerts>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMySavedSearchAlerts>>, TError, TData>>, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useListMySavedSearchAlerts<TData = Awaited<ReturnType<typeof listMySavedSearchAlerts>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMySavedSearchAlerts>>, TError, TData>>, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListMySavedSearchAlertsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+export type createSavedSearchAlertResponse201 = {
+  data: SavedSearchAlertDto
+  status: 201
+}
+
+export type createSavedSearchAlertResponse400 = {
+  data: HttpValidationProblemDetails
+  status: 400
+}
+
+export type createSavedSearchAlertResponse409 = {
+  data: ProblemDetails
+  status: 409
+}
+    
+export type createSavedSearchAlertResponseSuccess = (createSavedSearchAlertResponse201) & {
+  headers: Headers;
+};
+export type createSavedSearchAlertResponseError = (createSavedSearchAlertResponse400 | createSavedSearchAlertResponse409) & {
+  headers: Headers;
+};
+
+export type createSavedSearchAlertResponse = (createSavedSearchAlertResponseSuccess | createSavedSearchAlertResponseError)
+
+export const getCreateSavedSearchAlertUrl = () => {
+
+
+  
+
+  return `/api/v1/me/listings/alerts`
+}
+
+export const createSavedSearchAlert = async (createSavedSearchAlertInput: CreateSavedSearchAlertInput, options?: RequestInit): Promise<createSavedSearchAlertResponse> => {
+  
+  return marketFetch<createSavedSearchAlertResponse>(getCreateSavedSearchAlertUrl(),
+  {      
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      createSavedSearchAlertInput,)
+  }
+);}
+
+
+
+
+export const getCreateSavedSearchAlertMutationOptions = <TError = HttpValidationProblemDetails | ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createSavedSearchAlert>>, TError,{data: CreateSavedSearchAlertInput}, TContext>, request?: SecondParameter<typeof marketFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createSavedSearchAlert>>, TError,{data: CreateSavedSearchAlertInput}, TContext> => {
+
+const mutationKey = ['createSavedSearchAlert'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createSavedSearchAlert>>, {data: CreateSavedSearchAlertInput}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createSavedSearchAlert(data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateSavedSearchAlertMutationResult = NonNullable<Awaited<ReturnType<typeof createSavedSearchAlert>>>
+    export type CreateSavedSearchAlertMutationBody = CreateSavedSearchAlertInput
+    export type CreateSavedSearchAlertMutationError = HttpValidationProblemDetails | ProblemDetails
+
+    export const useCreateSavedSearchAlert = <TError = HttpValidationProblemDetails | ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createSavedSearchAlert>>, TError,{data: CreateSavedSearchAlertInput}, TContext>, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createSavedSearchAlert>>,
+        TError,
+        {data: CreateSavedSearchAlertInput},
+        TContext
+      > => {
+
+      const mutationOptions = getCreateSavedSearchAlertMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type deleteSavedSearchAlertResponse204 = {
+  data: void
+  status: 204
+}
+
+export type deleteSavedSearchAlertResponse404 = {
+  data: ProblemDetails
+  status: 404
+}
+    
+export type deleteSavedSearchAlertResponseSuccess = (deleteSavedSearchAlertResponse204) & {
+  headers: Headers;
+};
+export type deleteSavedSearchAlertResponseError = (deleteSavedSearchAlertResponse404) & {
+  headers: Headers;
+};
+
+export type deleteSavedSearchAlertResponse = (deleteSavedSearchAlertResponseSuccess | deleteSavedSearchAlertResponseError)
+
+export const getDeleteSavedSearchAlertUrl = (alertId: string,) => {
+
+
+  
+
+  return `/api/v1/me/listings/alerts/${alertId}`
+}
+
+export const deleteSavedSearchAlert = async (alertId: string, options?: RequestInit): Promise<deleteSavedSearchAlertResponse> => {
+  
+  return marketFetch<deleteSavedSearchAlertResponse>(getDeleteSavedSearchAlertUrl(alertId),
+  {      
+    ...options,
+    method: 'DELETE'
+    
+    
+  }
+);}
+
+
+
+
+export const getDeleteSavedSearchAlertMutationOptions = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteSavedSearchAlert>>, TError,{alertId: string}, TContext>, request?: SecondParameter<typeof marketFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteSavedSearchAlert>>, TError,{alertId: string}, TContext> => {
+
+const mutationKey = ['deleteSavedSearchAlert'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteSavedSearchAlert>>, {alertId: string}> = (props) => {
+          const {alertId} = props ?? {};
+
+          return  deleteSavedSearchAlert(alertId,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteSavedSearchAlertMutationResult = NonNullable<Awaited<ReturnType<typeof deleteSavedSearchAlert>>>
+    
+    export type DeleteSavedSearchAlertMutationError = ProblemDetails
+
+    export const useDeleteSavedSearchAlert = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteSavedSearchAlert>>, TError,{alertId: string}, TContext>, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteSavedSearchAlert>>,
+        TError,
+        {alertId: string},
+        TContext
+      > => {
+
+      const mutationOptions = getDeleteSavedSearchAlertMutationOptions(options);
 
       return useMutation(mutationOptions, queryClient);
     }

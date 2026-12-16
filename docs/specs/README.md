@@ -43,5 +43,8 @@ Ordem de implementação proposta: IDN → SEL → AUD → TAX → GEO → CAT (
 |---|---|---|---|
 | [SPEC-CLS-001](SPEC-CLS-001-ciclo-do-anuncio.md) — Módulo `listings`: ciclo do anúncio no Desapega | `listings`, `taxonomy`, `web` | Etapa 18 (`F4-BE-01`) | **Aprovada** · implementada (v1.0) |
 | [SPEC-TNS-001](SPEC-TNS-001-confianca-moderacao-e-denuncias.md) — Módulo `trust`: moderação, denúncias, proibidos e bloqueios | `trust`, `listings`, `identity`, `backoffice`, `web` | Etapa 19 (`F4-BE-03`, `F4-WEB-02`) | **Aprovada** · implementada (v1.0) |
+| [SPEC-CHT-001](SPEC-CHT-001-chat-e-propostas.md) — Módulo `chat`: conversas por anúncio, propostas e alertas de segurança | `chat`, `listings`, `trust`, `notifications`, `web` | Etapa 20 (`F4-BE-02`) | **Aprovada** · implementada (v1.0) |
+| [SPEC-CLS-002](SPEC-CLS-002-busca-alertas-e-favoritos.md) — Busca do Desapega, favoritos e alertas de busca salva | `search`, `listings`, `notifications`, `web` | Etapa 21 (`F4-BE-04`) | **Aprovada** · implementada (v1.0) |
+| [SPEC-ADS-001](SPEC-ADS-001-destaques-e-plano-profissional.md) — Módulo `ads`: destaques de anúncio e plano profissional | `ads`, `listings`, `search`, `trust`, `web` | Etapa 22 (`F4-BE-05`) | **Aprovada** · implementada (v1.0) |
 
-Bloco A (F2) e Bloco B (F3 — Lojas) concluídos em todas as etapas deste repositório (Etapas 1–6 e 11–17). Bloco C (F4 — Desapega) em andamento: Etapas 18 (`SPEC-CLS-001`) e 19 (`SPEC-TNS-001`) concluídas; próxima etapa: Etapa 20 (`SPEC-CHT-001` — `chat`).
+Bloco A (F2) e Bloco B (F3 — Lojas) concluídos em todas as etapas deste repositório (Etapas 1–6 e 11–17). Bloco C (F4 — Desapega): Etapas 18 (`SPEC-CLS-001`), 19 (`SPEC-TNS-001`), 20 (`SPEC-CHT-001`), 21 (`SPEC-CLS-002`) e 22 (`SPEC-ADS-001`) concluídas (todo o backend de F4 completo); próxima etapa: Etapa 23 (`F4-APP-01` + `F4-WEB-01` + `F4-QA-01`).

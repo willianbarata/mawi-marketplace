@@ -85,6 +85,9 @@ function WebHeader() {
                 <Button component={Link} href="/meus-anuncios" size="small" data-testid="nav-my-listings">
                   {t('classifieds.myListingsNav')}
                 </Button>
+                <Button component={Link} href="/mensagens" size="small" data-testid="nav-chat">
+                  {t('chat.nav')}
+                </Button>
                 <Button component={Link} href="/sacola" size="small" variant={itemCount > 0 ? 'contained' : 'text'} data-testid="nav-cart">
                   {itemCount > 0 ? t('web.nav.cartCount', { count: itemCount }) : t('web.nav.cart')}
                 </Button>

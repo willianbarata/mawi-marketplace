@@ -18,6 +18,12 @@ public sealed class ListingsDbContext(DbContextOptions<ListingsDbContext> option
     public override string Schema => ListingsModuleInfo.Schema;
 
     public DbSet<Listing> Listings => Set<Listing>();
+
+    public DbSet<ListingFavorite> Favorites => Set<ListingFavorite>();
+
+    public DbSet<SavedSearchAlert> SavedSearchAlerts => Set<SavedSearchAlert>();
+
+    public DbSet<SavedSearchMatch> SavedSearchMatches => Set<SavedSearchMatch>();
 }
 
 internal static class ListingJson<T>
@@ -60,6 +66,42 @@ internal sealed class ListingConfiguration : IEntityTypeConfiguration<Listing>
         builder.HasIndex(x => new { x.Status, x.City, x.State, x.PublishedAt });
         builder.HasIndex(x => new { x.Status, x.ExpiresAt });
         builder.HasIndex(x => new { x.CategoryId, x.Status });
+    }
+}
+
+internal sealed class ListingFavoriteConfiguration : IEntityTypeConfiguration<ListingFavorite>
+{
+    public void Configure(EntityTypeBuilder<ListingFavorite> builder)
+    {
+        builder.ToTable("favorites");
+        builder.HasKey(x => x.Id);
+        builder.HasIndex(x => new { x.AccountId, x.ListingId }).IsUnique();
+        builder.HasIndex(x => x.ListingId);
+    }
+}
+
+internal sealed class SavedSearchAlertConfiguration : IEntityTypeConfiguration<SavedSearchAlert>
+{
+    public void Configure(EntityTypeBuilder<SavedSearchAlert> builder)
+    {
+        builder.ToTable("saved_search_alerts");
+        builder.HasKey(x => x.Id);
+        builder.Property(x => x.Name).HasMaxLength(80);
+        builder.Property(x => x.QueryText).HasMaxLength(120);
+        builder.Property(x => x.City).HasMaxLength(80);
+        builder.Property(x => x.State).HasMaxLength(2);
+        builder.Property(x => x.Condition).HasMaxLength(20);
+        builder.HasIndex(x => new { x.AccountId, x.Active });
+    }
+}
+
+internal sealed class SavedSearchMatchConfiguration : IEntityTypeConfiguration<SavedSearchMatch>
+{
+    public void Configure(EntityTypeBuilder<SavedSearchMatch> builder)
+    {
+        builder.ToTable("saved_search_matches");
+        builder.HasKey(x => x.Id);
+        builder.HasIndex(x => new { x.AlertId, x.ListingId }).IsUnique();
     }
 }
 

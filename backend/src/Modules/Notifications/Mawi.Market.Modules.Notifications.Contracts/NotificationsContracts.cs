@@ -16,6 +16,8 @@ public static class NotificationTypes
     public const string OrderDelivered = "order_delivered";
     public const string CourierAssigned = "courier_assigned";
     public const string SubstitutionProposed = "substitution_proposed";
+    public const string ListingPriceDropped = "listing_price_dropped";
+    public const string SavedSearchMatch = "saved_search_match";
 
     public static readonly IReadOnlyList<string> All =
     [
@@ -26,9 +28,23 @@ public static class NotificationTypes
         OrderDelivered,
         CourierAssigned,
         SubstitutionProposed,
+        ListingPriceDropped,
+        SavedSearchMatch,
     ];
 
     public static bool CanDisable(string type) => type != OrderPlaced;
+}
+
+/// <summary>Envio de notificação push para uma conta específica respeitando preferências (SPEC-CLS-002).</summary>
+public interface IAccountPushNotifier
+{
+    Task NotifyAccountAsync(
+        Guid accountId,
+        string type,
+        string title,
+        string body,
+        IReadOnlyDictionary<string, string> data,
+        CancellationToken cancellationToken);
 }
 
 public static class DevicePlatforms

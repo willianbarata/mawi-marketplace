@@ -109,7 +109,8 @@ public sealed record PublicListingCardDto(
     double? ApproxLatitude,
     double? ApproxLongitude,
     string? CoverThumbUrl,
-    DateTimeOffset PublishedAt);
+    DateTimeOffset PublishedAt,
+    bool IsHighlighted = false);
 
 public sealed record PublicListingDetailDto(
     Guid Id,
@@ -132,7 +133,9 @@ public sealed record PublicListingDetailDto(
     bool SellerVerifiedV1,
     IReadOnlyList<ListingPhotoDto> Photos,
     DateTimeOffset PublishedAt,
-    DateTimeOffset? ExpiresAt);
+    DateTimeOffset? ExpiresAt,
+    bool IsHighlighted = false,
+    bool SellerIsProfessional = false);
 
 public sealed record ListingExpirationsResultDto(int Warned, int Expired);
 
@@ -224,7 +227,7 @@ internal static class ListingMap
             l.UpdatedAt);
     }
 
-    public static PublicListingCardDto Card(Listing l, string categoryName) => new(
+    public static PublicListingCardDto Card(Listing l, string categoryName, bool isHighlighted = false) => new(
         l.Id,
         l.CategoryId,
         categoryName,
@@ -240,9 +243,10 @@ internal static class ListingMap
         l.ApproxLatitude,
         l.ApproxLongitude,
         l.Photos.OrderBy(p => p.Position).FirstOrDefault() is { } cover ? FileUrls.Public(cover.ThumbKey) : null,
-        l.PublishedAt ?? l.CreatedAt);
+        l.PublishedAt ?? l.CreatedAt,
+        isHighlighted);
 
-    public static PublicListingDetailDto Detail(Listing l, string categoryName, string? sellerName, bool verifiedV1)
+    public static PublicListingDetailDto Detail(Listing l, string categoryName, string? sellerName, bool verifiedV1, bool isHighlighted = false, bool sellerIsProfessional = false)
     {
         var firstName = string.IsNullOrWhiteSpace(sellerName)
             ? null
@@ -268,7 +272,9 @@ internal static class ListingMap
             verifiedV1,
             Photos(l),
             l.PublishedAt ?? l.CreatedAt,
-            l.ExpiresAt);
+            l.ExpiresAt,
+            isHighlighted,
+            sellerIsProfessional);
     }
 }
 
@@ -279,6 +285,7 @@ internal sealed class ListingRules(
     ICityDirectory cities,
     IAccountDirectory accounts,
     IListingModerationGate moderation,
+    IProfessionalPlanDirectory proPlans,
     ListingsOptions options)
 {
     public async Task<Result<CategoryRef>> ValidateCategoryAsync(Guid categoryId, CancellationToken ct)
@@ -336,10 +343,21 @@ internal sealed class ListingRules(
     {
         var others = await store.ListActiveByOwnerAsync(listing.OwnerAccountId, listing.Id, ct);
 
-        // RN-CLS-03: limites por nível V0/V1 e categoria raiz.
-        var isV1 = await accounts.HasValidCpfAsync(listing.OwnerAccountId, ct);
-        var maxCat = isV1 ? options.V1MaxPerCategory : options.V0MaxPerCategory;
-        var maxTotal = isV1 ? options.V1MaxTotal : options.V0MaxTotal;
+        // RN-CLS-03 / SPEC-ADS-001 (R7): limites por nível V0/V1 ou Plano Profissional.
+        var proPlan = await proPlans.GetActivePlanAsync(listing.OwnerAccountId, ct);
+        int maxCat;
+        int maxTotal;
+        if (proPlan is { IsActive: true })
+        {
+            maxCat = proPlan.MaxPerCategory;
+            maxTotal = proPlan.MaxTotal;
+        }
+        else
+        {
+            var isV1 = await accounts.HasValidCpfAsync(listing.OwnerAccountId, ct);
+            maxCat = isV1 ? options.V1MaxPerCategory : options.V0MaxPerCategory;
+            maxTotal = isV1 ? options.V1MaxTotal : options.V0MaxTotal;
+        }
 
         var activeInCategory = others.Count(o => o.RootCategoryId == listing.RootCategoryId);
         if (activeInCategory >= maxCat || others.Count >= maxTotal)
@@ -441,7 +459,7 @@ internal sealed class ListingRules(
 public sealed record ListPublicListingsQuery(string? City, string? State, Guid? CategoryId, int Page = 1, int PageSize = 20)
     : IQuery<PagedResult<PublicListingCardDto>>;
 
-internal sealed class ListPublicListingsHandler(IListingsStore store, ListingRules rules)
+internal sealed class ListPublicListingsHandler(IListingsStore store, ListingRules rules, IListingBoostDirectory boosts)
     : IQueryHandler<ListPublicListingsQuery, PagedResult<PublicListingCardDto>>
 {
     public async Task<Result<PagedResult<PublicListingCardDto>>> Handle(ListPublicListingsQuery request, CancellationToken cancellationToken)
@@ -450,14 +468,31 @@ internal sealed class ListPublicListingsHandler(IListingsStore store, ListingRul
         var size = Math.Clamp(request.PageSize <= 0 ? 20 : request.PageSize, 1, 50);
         var (items, total) = await store.ListPublicAsync(request.City, request.State, request.CategoryId, page, size, cancellationToken);
         var names = await rules.CategoryNamesAsync(cancellationToken);
-        var cards = items.Select(l => ListingMap.Card(l, names.GetValueOrDefault(l.CategoryId, string.Empty))).ToList();
+        var activeBoosts = items.Count > 0
+            ? await boosts.ListActiveBoostsAsync(items.Select(i => i.Id).ToList(), cancellationToken)
+            : new Dictionary<Guid, ListingBoostInfo>();
+        var cards = items
+            .Select(l =>
+            {
+                activeBoosts.TryGetValue(l.Id, out var boost);
+                return (Listing: l, BoostRank: boost?.BoostRank ?? 0, IsHighlighted: boost?.IsHighlighted ?? false);
+            })
+            .OrderByDescending(x => x.BoostRank)
+            .ThenByDescending(x => x.Listing.PublishedAt ?? x.Listing.CreatedAt)
+            .Select(x => ListingMap.Card(x.Listing, names.GetValueOrDefault(x.Listing.CategoryId, string.Empty), x.IsHighlighted))
+            .ToList();
         return new PagedResult<PublicListingCardDto>(cards, total, page, size);
     }
 }
 
 public sealed record GetPublicListingQuery(string Slug) : IQuery<PublicListingDetailDto>;
 
-internal sealed class GetPublicListingHandler(IListingsStore store, ListingRules rules, IAccountDirectory accounts)
+internal sealed class GetPublicListingHandler(
+    IListingsStore store,
+    ListingRules rules,
+    IAccountDirectory accounts,
+    IListingBoostDirectory boosts,
+    IProfessionalPlanDirectory proPlans)
     : IQueryHandler<GetPublicListingQuery, PublicListingDetailDto>
 {
     public async Task<Result<PublicListingDetailDto>> Handle(GetPublicListingQuery request, CancellationToken cancellationToken)
@@ -472,7 +507,15 @@ internal sealed class GetPublicListingHandler(IListingsStore store, ListingRules
         var summaries = await accounts.GetSummariesAsync([listing.OwnerAccountId], cancellationToken);
         var sellerName = summaries.FirstOrDefault()?.Name;
         var v1 = await accounts.HasValidCpfAsync(listing.OwnerAccountId, cancellationToken);
-        return ListingMap.Detail(listing, names.GetValueOrDefault(listing.CategoryId, string.Empty), sellerName, v1);
+        var boost = await boosts.GetActiveBoostAsync(listing.Id, cancellationToken);
+        var pro = await proPlans.GetActivePlanAsync(listing.OwnerAccountId, cancellationToken);
+        return ListingMap.Detail(
+            listing,
+            names.GetValueOrDefault(listing.CategoryId, string.Empty),
+            sellerName,
+            v1,
+            boost?.IsHighlighted ?? false,
+            pro?.IsActive ?? false);
     }
 }
 

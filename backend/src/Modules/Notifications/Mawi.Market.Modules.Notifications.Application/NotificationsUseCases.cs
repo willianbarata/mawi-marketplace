@@ -185,7 +185,7 @@ internal sealed class UpdateNotificationPreferencesHandler(INotificationsStore s
 
 // ---------- Despacho de eventos em tempo real e push ----------
 
-internal sealed class NotificationDispatcher(INotificationsStore store, ISellerDirectory sellers, IPushSender push)
+internal sealed class NotificationDispatcher(INotificationsStore store, ISellerDirectory sellers, IPushSender push) : IAccountPushNotifier
 {
     private static readonly string[] FrontRoles = [SellerRoleNames.Owner, SellerRoleNames.Manager, SellerRoleNames.Attendant];
 

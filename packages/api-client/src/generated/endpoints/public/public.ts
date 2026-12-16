@@ -31,6 +31,7 @@ import type {
   JoinWaitlistCommand,
   ListPublicSellersParams,
   ListPublicStoreReviewsParams,
+  ListingSearchResponseDto,
   ProblemDetails,
   ProductSearchResponseDto,
   PublicMenuDto,
@@ -40,6 +41,7 @@ import type {
   PublicStoreReviewsDto,
   ResolveCityParams,
   ResolvedCityDto,
+  SearchListingsParams,
   SearchProductsParams,
   SearchStoresParams,
   SearchSuggestDto,
@@ -1374,6 +1376,134 @@ export function useSearchStores<TData = Awaited<ReturnType<typeof searchStores>>
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getSearchStoresQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+export type searchListingsResponse200 = {
+  data: ListingSearchResponseDto
+  status: 200
+}
+
+export type searchListingsResponse400 = {
+  data: HttpValidationProblemDetails
+  status: 400
+}
+    
+export type searchListingsResponseSuccess = (searchListingsResponse200) & {
+  headers: Headers;
+};
+export type searchListingsResponseError = (searchListingsResponse400) & {
+  headers: Headers;
+};
+
+export type searchListingsResponse = (searchListingsResponseSuccess | searchListingsResponseError)
+
+export const getSearchListingsUrl = (params?: SearchListingsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    const explodeParameters = ["attr"];
+
+    if (Array.isArray(value) && explodeParameters.includes(key)) {
+      value.forEach((v) => {
+        normalizedParams.append(key, v === null ? 'null' : v.toString());
+      });
+      return;
+    }
+      
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/public/search/listings?${stringifiedParams}` : `/api/v1/public/search/listings`
+}
+
+export const searchListings = async (params?: SearchListingsParams, options?: RequestInit): Promise<searchListingsResponse> => {
+  
+  return marketFetch<searchListingsResponse>(getSearchListingsUrl(params),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+
+
+export const getSearchListingsQueryKey = (params?: SearchListingsParams,) => {
+    return [
+    `/api/v1/public/search/listings`, ...(params ? [params]: [])
+    ] as const;
+    }
+
+    
+export const getSearchListingsQueryOptions = <TData = Awaited<ReturnType<typeof searchListings>>, TError = HttpValidationProblemDetails>(params?: SearchListingsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof searchListings>>, TError, TData>>, request?: SecondParameter<typeof marketFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getSearchListingsQueryKey(params);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof searchListings>>> = ({ signal }) => searchListings(params, { signal, ...requestOptions });
+
+      
+
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof searchListings>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type SearchListingsQueryResult = NonNullable<Awaited<ReturnType<typeof searchListings>>>
+export type SearchListingsQueryError = HttpValidationProblemDetails
+
+
+export function useSearchListings<TData = Awaited<ReturnType<typeof searchListings>>, TError = HttpValidationProblemDetails>(
+ params: undefined |  SearchListingsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof searchListings>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof searchListings>>,
+          TError,
+          Awaited<ReturnType<typeof searchListings>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useSearchListings<TData = Awaited<ReturnType<typeof searchListings>>, TError = HttpValidationProblemDetails>(
+ params?: SearchListingsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof searchListings>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof searchListings>>,
+          TError,
+          Awaited<ReturnType<typeof searchListings>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useSearchListings<TData = Awaited<ReturnType<typeof searchListings>>, TError = HttpValidationProblemDetails>(
+ params?: SearchListingsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof searchListings>>, TError, TData>>, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useSearchListings<TData = Awaited<ReturnType<typeof searchListings>>, TError = HttpValidationProblemDetails>(
+ params?: SearchListingsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof searchListings>>, TError, TData>>, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getSearchListingsQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

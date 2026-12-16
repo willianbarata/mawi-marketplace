@@ -1,7 +1,9 @@
+using Mawi.Market.Modules.Ads.Infrastructure;
 using Mawi.Market.Modules.Audit.Infrastructure;
 using Mawi.Market.Modules.Finance.Infrastructure;
 using Mawi.Market.Modules.Geo.Infrastructure;
 using Mawi.Market.Modules.Catalog.Infrastructure;
+using Mawi.Market.Modules.Chat.Infrastructure;
 using Mawi.Market.Modules.Delivery.Infrastructure;
 using Mawi.Market.Modules.Identity.Infrastructure;
 using Mawi.Market.Modules.Listings.Infrastructure;
@@ -42,6 +44,8 @@ public static class ModuleCatalog
         new PartnersModule(),
         new ListingsModule(),
         new TrustModule(),
+        new ChatModule(),
+        new AdsModule(),
         new TemplateModule(),
     ];
 }

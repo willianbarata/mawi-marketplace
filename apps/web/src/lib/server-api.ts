@@ -214,6 +214,7 @@ export interface PublicListingCard {
   approxLongitude: number | null;
   coverThumbUrl: string | null;
   publishedAt: string;
+  isHighlighted?: boolean;
 }
 
 export interface PublicListingDetail {
@@ -238,6 +239,8 @@ export interface PublicListingDetail {
   photos: PublicListingPhoto[];
   publishedAt: string;
   expiresAt: string | null;
+  isHighlighted?: boolean;
+  sellerIsProfessional?: boolean;
 }
 
 export interface PublicListingsPage {

@@ -143,4 +143,52 @@ public sealed class ListingsModelTests
         listing.Pause(Now.AddHours(4)).IsFailure.ShouldBeTrue();
         listing.Update(SampleDraft(), Now.AddHours(4)).IsFailure.ShouldBeTrue();
     }
+
+    [Fact]
+    public void Alerta_de_busca_salva_faz_matching_de_texto_preco_cidade_e_exclui_dono_SPEC_CLS_002()
+    {
+        var buyerId = Guid.NewGuid();
+        var sellerId = Guid.NewGuid();
+        var catId = Guid.NewGuid();
+        var alert = SavedSearchAlert.Create(
+            buyerId,
+            "Bikes baratas",
+            "bicicleta",
+            catId,
+            "Cidade Exemplo",
+            "SP",
+            50_000,
+            130_000,
+            "like_new",
+            Now).Value;
+
+        var matching = Listing.CreateDraft(sellerId, new ListingDraft(
+            catId, catId, "Bicicleta aro 29 alumínio", "Revisada com freios a disco e pneus novos.",
+            110_000, ListingCondition.LikeNew, true, new Dictionary<string, string>(), "Cidade Exemplo", "SP", "Centro", null, null), Now).Value;
+        alert.Matches(matching, "like_new").ShouldBeTrue();
+
+        // Mesmo dono não dispara
+        var own = Listing.CreateDraft(buyerId, new ListingDraft(
+            catId, catId, "Bicicleta aro 29 alumínio", "Revisada com freios a disco e pneus novos.",
+            110_000, ListingCondition.LikeNew, true, new Dictionary<string, string>(), "Cidade Exemplo", "SP", "Centro", null, null), Now).Value;
+        alert.Matches(own, "like_new").ShouldBeFalse();
+
+        // Acima do teto não dispara
+        var expensive = Listing.CreateDraft(sellerId, new ListingDraft(
+            catId, catId, "Bicicleta aro 29 carbono", "Muito leve, revisada e pronta para trilhas.",
+            250_000, ListingCondition.LikeNew, true, new Dictionary<string, string>(), "Cidade Exemplo", "SP", "Centro", null, null), Now).Value;
+        alert.Matches(expensive, "like_new").ShouldBeFalse();
+    }
+
+    [Fact]
+    public void Favorito_deduplica_notificacao_de_queda_de_preco_RN_CLS_05()
+    {
+        var fav = ListingFavorite.Create(Guid.NewGuid(), Guid.NewGuid(), Now);
+
+        fav.ShouldNotifyPriceDrop(40_000).ShouldBeTrue();
+        fav.MarkPriceNotified(40_000);
+        fav.ShouldNotifyPriceDrop(40_000).ShouldBeFalse();
+        fav.ShouldNotifyPriceDrop(45_000).ShouldBeFalse();
+        fav.ShouldNotifyPriceDrop(35_000).ShouldBeTrue();
+    }
 }

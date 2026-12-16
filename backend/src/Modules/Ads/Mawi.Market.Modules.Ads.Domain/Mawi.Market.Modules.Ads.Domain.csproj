@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\Mawi.Market.SharedKernel\Mawi.Market.SharedKernel.csproj" />
+  </ItemGroup>
+</Project>

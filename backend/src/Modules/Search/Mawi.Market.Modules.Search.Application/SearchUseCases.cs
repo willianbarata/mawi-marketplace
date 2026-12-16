@@ -4,6 +4,7 @@ using Mawi.Market.Application.Events;
 using Mawi.Market.Application.Messaging;
 using Mawi.Market.Modules.Catalog.Contracts;
 using Mawi.Market.Modules.Geo.Contracts;
+using Mawi.Market.Modules.Listings.Contracts;
 using Mawi.Market.Modules.Reviews.Contracts;
 using Mawi.Market.Modules.Search.Contracts;
 using Mawi.Market.Modules.Search.Domain;
@@ -20,6 +21,7 @@ public interface ISearchIndex
     Task RebuildAllAsync(
         IReadOnlyList<ProductSearchDocument> products,
         IReadOnlyList<StoreSearchDocument> stores,
+        IReadOnlyList<ListingSearchDocument> listings,
         CancellationToken cancellationToken);
 
     Task UpsertProductAsync(ProductSearchDocument product, CancellationToken cancellationToken);
@@ -30,9 +32,15 @@ public interface ISearchIndex
 
     Task DeleteStoreAsync(Guid sellerId, CancellationToken cancellationToken);
 
+    Task UpsertListingAsync(ListingSearchDocument listing, CancellationToken cancellationToken);
+
+    Task DeleteListingAsync(Guid listingId, CancellationToken cancellationToken);
+
     Task<Result<ProductSearchPage>> SearchProductsAsync(ProductSearchCriteria criteria, CancellationToken cancellationToken);
 
     Task<Result<StoreSearchPage>> SearchStoresAsync(StoreSearchCriteria criteria, CancellationToken cancellationToken);
+
+    Task<Result<ListingSearchPage>> SearchListingsAsync(ListingSearchCriteria criteria, CancellationToken cancellationToken);
 }
 
 public sealed class SearchOptions
@@ -119,7 +127,41 @@ public sealed record SuggestItemDto(string Kind, Guid Id, string Label, string? 
 
 public sealed record SearchSuggestDto(IReadOnlyList<SuggestItemDto> Items);
 
-public sealed record ReindexResultDto(int ProductsIndexed, int StoresIndexed, long DurationMs);
+public sealed record ReindexResultDto(int ProductsIndexed, int StoresIndexed, long DurationMs, int ListingsIndexed = 0);
+
+public sealed record ListingSearchHitDto(
+    Guid Id,
+    string Slug,
+    string Title,
+    string Description,
+    Guid CategoryId,
+    string CategoryName,
+    long? PriceCents,
+    long? PreviousPriceCents,
+    string Condition,
+    bool AcceptsTrade,
+    string City,
+    string State,
+    string District,
+    IReadOnlyDictionary<string, string> Attributes,
+    string? CoverThumbUrl,
+    DateTimeOffset PublishedAt,
+    int BoostRank,
+    bool IsHighlighted,
+    double? DistanceKm);
+
+public sealed record ListingSearchFacetsDto(
+    IReadOnlyList<FacetBucketDto> Categories,
+    IReadOnlyList<FacetBucketDto> Conditions,
+    IReadOnlyList<FacetBucketDto> Attributes,
+    PriceRangeFacetDto? PriceRange);
+
+public sealed record ListingSearchResponseDto(
+    int Total,
+    int Page,
+    int PageSize,
+    IReadOnlyList<ListingSearchHitDto> Hits,
+    ListingSearchFacetsDto Facets);
 
 // ---------- Consultas públicas ----------
 
@@ -304,6 +346,102 @@ internal sealed class SearchSuggestHandler(ISearchIndex index) : IQueryHandler<S
     }
 }
 
+public sealed record SearchListingsQuery(
+    string? Q,
+    Guid? CategoryId,
+    string? City,
+    string? State,
+    string? Condition,
+    bool? AcceptsTrade,
+    long? MinPriceCents,
+    long? MaxPriceCents,
+    IReadOnlyList<string>? Attr,
+    double? Lat,
+    double? Lng,
+    double? RadiusKm,
+    string? Sort,
+    int Page = 1,
+    int PageSize = 20) : IQuery<ListingSearchResponseDto>;
+
+internal sealed class SearchListingsHandler(ISearchIndex index) : IQueryHandler<SearchListingsQuery, ListingSearchResponseDto>
+{
+    public async Task<Result<ListingSearchResponseDto>> Handle(SearchListingsQuery request, CancellationToken cancellationToken)
+    {
+        var criteria = ListingSearchCriteria.Create(
+            request.Q,
+            request.CategoryId,
+            request.City,
+            request.State,
+            request.Condition,
+            request.AcceptsTrade,
+            request.MinPriceCents,
+            request.MaxPriceCents,
+            request.Attr,
+            request.Lat,
+            request.Lng,
+            request.RadiusKm,
+            request.Sort,
+            request.Page,
+            request.PageSize);
+        if (criteria.IsFailure)
+        {
+            return criteria.Error;
+        }
+
+        var result = await index.SearchListingsAsync(criteria.Value, cancellationToken);
+        if (result.IsFailure)
+        {
+            return result.Error;
+        }
+
+        var page = result.Value;
+        return new ListingSearchResponseDto(
+            page.Total,
+            page.Page,
+            page.PageSize,
+            page.Hits.Select(h => new ListingSearchHitDto(
+                h.Document.Id,
+                h.Document.Slug,
+                h.Document.Title,
+                h.Document.Description,
+                h.Document.CategoryId,
+                h.Document.CategoryName,
+                h.Document.PriceCents,
+                h.Document.PreviousPriceCents,
+                h.Document.Condition,
+                h.Document.AcceptsTrade,
+                h.Document.City,
+                h.Document.State,
+                h.Document.District,
+                ParsePairs(h.Document.AttributePairs),
+                h.Document.CoverThumbUrl,
+                DateTimeOffset.FromUnixTimeSeconds(h.Document.PublishedAtUnix),
+                h.Document.BoostRank,
+                h.Document.IsHighlighted,
+                h.DistanceKm)).ToList(),
+            new ListingSearchFacetsDto(
+                page.Facets.Categories.Select(b => new FacetBucketDto(b.Value, b.Count)).ToList(),
+                page.Facets.Conditions.Select(b => new FacetBucketDto(b.Value, b.Count)).ToList(),
+                page.Facets.Attributes.Select(b => new FacetBucketDto(b.Value, b.Count)).ToList(),
+                page.Facets.PriceRange is { } pr ? new PriceRangeFacetDto(pr.MinCents, pr.MaxCents) : null));
+    }
+
+    private static Dictionary<string, string> ParsePairs(IReadOnlyList<string> pairs)
+    {
+        var dict = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var pair in pairs)
+        {
+            var idx = pair.IndexOf('=');
+            if (idx > 0 && idx < pair.Length - 1)
+            {
+                dict[pair[..idx]] = pair[(idx + 1)..];
+            }
+        }
+
+        return dict;
+    }
+}
+
 // ---------- Reindexação completa & sincronização incremental ----------
 
 public sealed record ReindexSearchCommand : ICommand<ReindexResultDto>;
@@ -318,7 +456,7 @@ internal sealed class ReindexSearchHandler(ISearchReindexer reindexer, ICurrentU
         }
 
         var summary = await reindexer.ReindexAllAsync(cancellationToken);
-        return new ReindexResultDto(summary.ProductsIndexed, summary.StoresIndexed, summary.DurationMs);
+        return new ReindexResultDto(summary.ProductsIndexed, summary.StoresIndexed, summary.DurationMs, summary.ListingsIndexed);
     }
 }
 
@@ -329,6 +467,7 @@ internal sealed class SearchIndexer(
     IGeoSearchSource geo,
     ICategoryDirectory categories,
     IReviewsSearchSource reviews,
+    IListingsSearchSource listings,
     ILogger<SearchIndexer> logger) : ISearchReindexer
 {
     public async Task<SearchReindexSummary> ReindexAllAsync(CancellationToken cancellationToken)
@@ -339,6 +478,8 @@ internal sealed class SearchIndexer(
         var origins = await geo.ListSellerOriginsAsync(cancellationToken);
         var ratings = await reviews.ListStoreRatingsAsync(cancellationToken);
         var storeCategories = (await categories.ListByVerticalAsync("stores", cancellationToken))
+            .ToDictionary(c => c.Id, c => c.Name);
+        var classifiedsCategories = (await categories.ListByVerticalAsync("classifieds", cancellationToken))
             .ToDictionary(c => c.Id, c => c.Name);
 
         var publishedProducts = await catalog.ListPublishedProductsAsync(cancellationToken);
@@ -403,10 +544,64 @@ internal sealed class SearchIndexer(
                 s.UpdatedAt.ToUnixTimeSeconds());
         }).ToList();
 
-        await index.RebuildAllAsync(productDocs, storeDocs, cancellationToken);
+        var publishedListings = await listings.ListPublishedListingsAsync(cancellationToken);
+        var listingDocs = publishedListings
+            .Select(l => ToListingDocument(l, classifiedsCategories.GetValueOrDefault(l.CategoryId, "Outros")))
+            .ToList();
+
+        await index.RebuildAllAsync(productDocs, storeDocs, listingDocs, cancellationToken);
         sw.Stop();
-        logger.LogInformation("Reindexação de busca concluída: {Products} produtos e {Stores} lojas em {Ms} ms", productDocs.Count, storeDocs.Count, sw.ElapsedMilliseconds);
-        return new SearchReindexSummary(productDocs.Count, storeDocs.Count, sw.ElapsedMilliseconds);
+        logger.LogInformation("Reindexação de busca concluída: {Products} produtos, {Stores} lojas e {Listings} anúncios em {Ms} ms", productDocs.Count, storeDocs.Count, listingDocs.Count, sw.ElapsedMilliseconds);
+        return new SearchReindexSummary(productDocs.Count, storeDocs.Count, sw.ElapsedMilliseconds, listingDocs.Count);
+    }
+
+    public async Task SyncListingAsync(Guid listingId, bool deleted, CancellationToken cancellationToken)
+    {
+        if (deleted)
+        {
+            await index.DeleteListingAsync(listingId, cancellationToken);
+            return;
+        }
+
+        var snapshot = await listings.GetPublishedListingAsync(listingId, cancellationToken);
+        if (snapshot is null)
+        {
+            await index.DeleteListingAsync(listingId, cancellationToken);
+            return;
+        }
+
+        var category = await categories.GetAsync(snapshot.CategoryId, cancellationToken);
+        await index.UpsertListingAsync(ToListingDocument(snapshot, category?.Name ?? "Outros"), cancellationToken);
+    }
+
+    private static ListingSearchDocument ToListingDocument(ListingSearchSnapshot s, string categoryName)
+    {
+        var pairs = s.Attributes
+            .Where(kv => !string.IsNullOrWhiteSpace(kv.Key) && !string.IsNullOrWhiteSpace(kv.Value))
+            .Select(kv => $"{kv.Key.Trim().ToLowerInvariant()}={kv.Value.Trim()}")
+            .ToList();
+
+        return new ListingSearchDocument(
+            s.ListingId,
+            s.Slug,
+            s.Title,
+            s.Description,
+            s.CategoryId,
+            categoryName,
+            s.PriceCents,
+            s.PreviousPriceCents,
+            s.Condition,
+            s.AcceptsTrade,
+            s.City,
+            s.State,
+            s.District,
+            s.ApproxLatitude,
+            s.ApproxLongitude,
+            pairs,
+            s.CoverThumbUrl,
+            s.PublishedAt.ToUnixTimeSeconds(),
+            s.BoostRank,
+            s.IsHighlighted);
     }
 
     public async Task SyncProductAsync(Guid productId, bool deleted, CancellationToken cancellationToken)
@@ -498,7 +693,11 @@ internal sealed class SearchIndexer(
 
 internal sealed class SearchEventHandlers(SearchIndexer indexer, ILogger<SearchEventHandlers> logger)
     : IIntegrationEventHandler<ProductSearchChangedIntegrationEvent>,
-      IIntegrationEventHandler<SellerSearchChangedIntegrationEvent>
+      IIntegrationEventHandler<SellerSearchChangedIntegrationEvent>,
+      IIntegrationEventHandler<ListingPublishedIntegrationEvent>,
+      IIntegrationEventHandler<ListingUpdatedIntegrationEvent>,
+      IIntegrationEventHandler<ListingRemovedIntegrationEvent>,
+      IIntegrationEventHandler<ListingPriceDroppedIntegrationEvent>
 {
     public async Task Handle(ProductSearchChangedIntegrationEvent e, CancellationToken cancellationToken)
     {
@@ -521,6 +720,30 @@ internal sealed class SearchEventHandlers(SearchIndexer indexer, ILogger<SearchE
         catch (Exception ex)
         {
             logger.LogWarning(ex, "Falha ao sincronizar loja {SellerId} no índice de busca", e.StoreId);
+        }
+    }
+
+    public Task Handle(ListingPublishedIntegrationEvent e, CancellationToken cancellationToken) =>
+        SyncListingSafeAsync(e.ListingId, false, cancellationToken);
+
+    public Task Handle(ListingUpdatedIntegrationEvent e, CancellationToken cancellationToken) =>
+        SyncListingSafeAsync(e.ListingId, false, cancellationToken);
+
+    public Task Handle(ListingRemovedIntegrationEvent e, CancellationToken cancellationToken) =>
+        SyncListingSafeAsync(e.ListingId, true, cancellationToken);
+
+    public Task Handle(ListingPriceDroppedIntegrationEvent e, CancellationToken cancellationToken) =>
+        SyncListingSafeAsync(e.ListingId, false, cancellationToken);
+
+    private async Task SyncListingSafeAsync(Guid listingId, bool deleted, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await indexer.SyncListingAsync(listingId, deleted, cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Falha ao sincronizar anúncio {ListingId} no índice de busca", listingId);
         }
     }
 }

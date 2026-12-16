@@ -17,8 +17,11 @@ import { ApiError } from '@mawi-market/api-client';
 import {
   getListMyAppealsQueryKey,
   getListMyListingsQueryKey,
+  useConfirmSimulatedAdPayment,
+  useCreateAdOrder,
   useCreateModerationAppeal,
   useDeleteListing,
+  useListAdPlans,
   useListMyAppeals,
   useListMyListings,
   useMarkListingSold,
@@ -74,6 +77,13 @@ export default function MyListingsPage() {
   const deleteMut = useDeleteListing();
   const updateMut = useUpdateListing();
   const appealMut = useCreateModerationAppeal();
+  const plansQuery = useListAdPlans();
+  const createAdOrderMut = useCreateAdOrder();
+  const confirmAdOrderMut = useConfirmSimulatedAdPayment();
+
+  const plans = plansQuery.data?.status === 200 ? plansQuery.data.data : [];
+  const priceFor = (code: string, fallback: number) =>
+    formatCents(plans.find((p) => p.code === code)?.priceCents ?? fallback);
 
   const [priceDrafts, setPriceDrafts] = useState<Record<string, string>>({});
   const [appealOpenId, setAppealOpenId] = useState<string | null>(null);
@@ -153,9 +163,14 @@ export default function MyListingsPage() {
             </Typography>
             <Typography color="text.secondary">{t('classifieds.mine.subtitle')}</Typography>
           </Box>
-          <Button component={Link} href="/desapega/novo" variant="contained" data-testid="my-listings-new-btn">
-            {t('classifieds.newBtn')}
-          </Button>
+          <Stack direction="row" spacing={1}>
+            <Button component={Link} href="/desapega/profissional" variant="outlined" data-testid="my-listings-pro-link">
+              {t('ads.proNav')}
+            </Button>
+            <Button component={Link} href="/desapega/novo" variant="contained" data-testid="my-listings-new-btn">
+              {t('classifieds.newBtn')}
+            </Button>
+          </Stack>
         </Stack>
 
         {error && <Alert severity="error">{error}</Alert>}
@@ -330,6 +345,74 @@ export default function MyListingsPage() {
                               data-testid={`listing-update-price-${item.id}`}
                             >
                               {t('classifieds.mine.updatePriceBtn')}
+                            </Button>
+                          </Stack>
+                        )}
+
+                        {item.status === 'published' && (
+                          <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
+                            <Typography variant="caption" fontWeight={700} color="text.secondary">
+                              {t('ads.boostTitle')}:
+                            </Typography>
+                            <Button
+                              size="small"
+                              variant="outlined"
+                              color="warning"
+                              disabled={createAdOrderMut.isPending || confirmAdOrderMut.isPending}
+                              onClick={() =>
+                                void runAction(async () => {
+                                  const res = await createAdOrderMut.mutateAsync({
+                                    data: { packageCode: 'bump', listingId: item.id },
+                                  });
+                                  if (res.status === 201) {
+                                    await confirmAdOrderMut.mutateAsync({ orderId: res.data.id });
+                                    setNotice(t('ads.boostActivated'));
+                                  }
+                                })
+                              }
+                              data-testid={`boost-bump-${item.id}`}
+                            >
+                              {t('ads.boostBumpBtn', { price: priceFor('bump', 990) })}
+                            </Button>
+                            <Button
+                              size="small"
+                              variant="outlined"
+                              color="warning"
+                              disabled={createAdOrderMut.isPending || confirmAdOrderMut.isPending}
+                              onClick={() =>
+                                void runAction(async () => {
+                                  const res = await createAdOrderMut.mutateAsync({
+                                    data: { packageCode: 'category_highlight', listingId: item.id },
+                                  });
+                                  if (res.status === 201) {
+                                    await confirmAdOrderMut.mutateAsync({ orderId: res.data.id });
+                                    setNotice(t('ads.boostActivated'));
+                                  }
+                                })
+                              }
+                              data-testid={`boost-category-${item.id}`}
+                            >
+                              {t('ads.boostCategoryBtn', { price: priceFor('category_highlight', 2990) })}
+                            </Button>
+                            <Button
+                              size="small"
+                              variant="contained"
+                              color="warning"
+                              disabled={createAdOrderMut.isPending || confirmAdOrderMut.isPending}
+                              onClick={() =>
+                                void runAction(async () => {
+                                  const res = await createAdOrderMut.mutateAsync({
+                                    data: { packageCode: 'home_showcase', listingId: item.id },
+                                  });
+                                  if (res.status === 201) {
+                                    await confirmAdOrderMut.mutateAsync({ orderId: res.data.id });
+                                    setNotice(t('ads.boostActivated'));
+                                  }
+                                })
+                              }
+                              data-testid="boost-showcase-btn"
+                            >
+                              {t('ads.boostShowcaseBtn', { price: priceFor('home_showcase', 4990) })}
                             </Button>
                           </Stack>
                         )}

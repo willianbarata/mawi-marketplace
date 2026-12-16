@@ -38,8 +38,11 @@ public sealed class ListingsModule : IModule, IModuleMigrator
         var options = configuration.GetSection(ListingsOptions.Section).Get<ListingsOptions>() ?? new ListingsOptions();
         services.AddSingleton(options);
         services.AddScoped<IListingsStore, ListingsStore>();
+        services.AddScoped<IListingsEngagementStore, ListingsEngagementStore>();
         services.AddScoped<ListingRules>();
         services.AddScoped<IListingModerationGate, DefaultListingModerationGate>();
+        services.AddScoped<IListingBoostDirectory, DefaultListingBoostDirectory>();
+        services.AddScoped<IProfessionalPlanDirectory, DefaultProfessionalPlanDirectory>();
         services.AddScoped<IListingModerationCallback, ListingsModerationCallback>();
         services.AddScoped<ICategoryUsage, ListingsCategoryUsage>();
         services.AddScoped<IListingsSearchSource, ListingsSearchSource>();
@@ -172,6 +175,40 @@ public sealed class ListingsModule : IModule, IModuleMigrator
             .Produces(StatusCodes.Status204NoContent)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .WithName("DeleteListing");
+
+        mine.MapGet("/favorites", async (IDispatcher d, CancellationToken ct) =>
+                (await d.Send(new ListMyFavoritesQuery(), ct)).ToHttp())
+            .Produces<IReadOnlyList<PublicListingCardDto>>()
+            .WithName("ListMyFavoriteListings");
+
+        mine.MapPut("/favorites/{listingId:guid}", async (Guid listingId, IDispatcher d, CancellationToken ct) =>
+                (await d.Send(new AddListingFavoriteCommand(listingId), ct)).ToHttp())
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .WithName("AddListingFavorite");
+
+        mine.MapDelete("/favorites/{listingId:guid}", async (Guid listingId, IDispatcher d, CancellationToken ct) =>
+                (await d.Send(new RemoveListingFavoriteCommand(listingId), ct)).ToHttp())
+            .Produces(StatusCodes.Status204NoContent)
+            .WithName("RemoveListingFavorite");
+
+        mine.MapGet("/alerts", async (IDispatcher d, CancellationToken ct) =>
+                (await d.Send(new ListMySavedSearchAlertsQuery(), ct)).ToHttp())
+            .Produces<IReadOnlyList<SavedSearchAlertDto>>()
+            .WithName("ListMySavedSearchAlerts");
+
+        mine.MapPost("/alerts", async (CreateSavedSearchAlertInput body, IDispatcher d, CancellationToken ct) =>
+                (await d.Send(new CreateSavedSearchAlertCommand(body), ct)).ToCreated(a => $"/api/v1/me/listings/alerts/{a.Id}"))
+            .Produces<SavedSearchAlertDto>(StatusCodes.Status201Created)
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .WithName("CreateSavedSearchAlert");
+
+        mine.MapDelete("/alerts/{alertId:guid}", async (Guid alertId, IDispatcher d, CancellationToken ct) =>
+                (await d.Send(new DeleteSavedSearchAlertCommand(alertId), ct)).ToHttp())
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .WithName("DeleteSavedSearchAlert");
 
         api.MapPost("/admin/listings/process-expirations", async (IDispatcher d, CancellationToken ct) =>
                 (await d.Send(new ProcessListingExpirationsCommand(), ct)).ToHttp())

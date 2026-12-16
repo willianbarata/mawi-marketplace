@@ -5,6 +5,7 @@ import { useQueryClient, type QueryKey } from '@tanstack/react-query';
 export type RealtimeGroup =
   | { kind: 'seller'; id: string }
   | { kind: 'order'; id: string }
+  | { kind: 'chat'; id: string }
   | { kind: 'courier' };
 
 export type RealtimeState = 'connecting' | 'connected' | 'disconnected';
@@ -15,7 +16,9 @@ export type RealtimeEventName =
   | 'order.substitution_proposed'
   | 'delivery.position'
   | 'delivery.courier_assigned'
-  | 'delivery.status_changed';
+  | 'delivery.status_changed'
+  | 'chat.message_received'
+  | 'chat.offer_updated';
 
 export const REALTIME_EVENTS: readonly RealtimeEventName[] = [
   'order.placed',
@@ -24,6 +27,8 @@ export const REALTIME_EVENTS: readonly RealtimeEventName[] = [
   'delivery.position',
   'delivery.courier_assigned',
   'delivery.status_changed',
+  'chat.message_received',
+  'chat.offer_updated',
 ];
 
 /** Intervalo de polling de reserva quando a conexão em tempo real está ativa (SPEC-RT-001 RN-RT-03). */
@@ -70,6 +75,8 @@ async function joinGroup(connection: HubConnection, group: RealtimeGroup): Promi
     await connection.invoke('JoinSeller', group.id);
   } else if (group.kind === 'order') {
     await connection.invoke('JoinOrder', group.id);
+  } else if (group.kind === 'chat') {
+    await connection.invoke('JoinChat', group.id);
   }
   // group.kind === 'courier' já entra automaticamente em OnConnectedAsync pelo token.
 }

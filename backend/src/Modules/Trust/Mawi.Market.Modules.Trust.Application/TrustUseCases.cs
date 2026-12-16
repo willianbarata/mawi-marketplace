@@ -288,6 +288,7 @@ internal static class TrustMap
 public sealed class TrustModerationEngine(
     ITrustStore store,
     IListingModerationCallback listings,
+    IProfessionalPlanDirectory proPlans,
     TrustOptions options,
     IEventBus bus,
     IAuditTrail audit,
@@ -317,9 +318,12 @@ public sealed class TrustModerationEngine(
                 "trust.listing_limit_sanction");
         }
 
-        // 2) Habitualidade PF -> profissional (RN-TNS-07)
+        // 2) Habitualidade PF -> profissional (RN-TNS-07): isento com Plano Profissional ativo (SPEC-ADS-001)
+        var proPlan = await proPlans.GetActivePlanAsync(input.OwnerAccountId, cancellationToken);
         var (softLimit, hardLimit) = options.GetPfLimits(input.City);
-        var sales30d = await listings.CountOwnerSalesSinceAsync(input.OwnerAccountId, now.AddDays(-30), cancellationToken);
+        var sales30d = proPlan is { IsActive: true }
+            ? 0
+            : await listings.CountOwnerSalesSinceAsync(input.OwnerAccountId, now.AddDays(-30), cancellationToken);
         if (sales30d >= hardLimit)
         {
             var evidence = JsonSerializer.Serialize(new { sales30d, softLimit, hardLimit, input.City });

@@ -27,4 +27,5 @@ export interface PublicListingCardDto {
   /** @nullable */
   coverThumbUrl: string | null;
   publishedAt: string;
+  isHighlighted?: boolean;
 }

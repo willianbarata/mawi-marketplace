@@ -280,6 +280,134 @@ namespace Mawi.Market.Modules.Listings.Infrastructure.Persistence.Migrations
                                 .HasColumnName("updated_at1");
                         });
                 });
+
+            modelBuilder.Entity("Mawi.Market.Modules.Listings.Domain.ListingFavorite", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("account_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<long?>("LastNotifiedPriceCents")
+                        .HasColumnType("bigint")
+                        .HasColumnName("last_notified_price_cents");
+
+                    b.Property<Guid>("ListingId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("listing_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_favorites");
+
+                    b.HasIndex("ListingId")
+                        .HasDatabaseName("ix_favorites_listing_id");
+
+                    b.HasIndex("AccountId", "ListingId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_favorites_account_id_listing_id");
+
+                    b.ToTable("favorites", "listings");
+                });
+
+            modelBuilder.Entity("Mawi.Market.Modules.Listings.Domain.SavedSearchAlert", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("account_id");
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("boolean")
+                        .HasColumnName("active");
+
+                    b.Property<Guid?>("CategoryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("category_id");
+
+                    b.Property<string>("City")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("city");
+
+                    b.Property<string>("Condition")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("condition");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<long?>("MaxPriceCents")
+                        .HasColumnType("bigint")
+                        .HasColumnName("max_price_cents");
+
+                    b.Property<long?>("MinPriceCents")
+                        .HasColumnType("bigint")
+                        .HasColumnName("min_price_cents");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("QueryText")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("query_text");
+
+                    b.Property<string>("State")
+                        .HasMaxLength(2)
+                        .HasColumnType("character varying(2)")
+                        .HasColumnName("state");
+
+                    b.HasKey("Id")
+                        .HasName("pk_saved_search_alerts");
+
+                    b.HasIndex("AccountId", "Active")
+                        .HasDatabaseName("ix_saved_search_alerts_account_id_active");
+
+                    b.ToTable("saved_search_alerts", "listings");
+                });
+
+            modelBuilder.Entity("Mawi.Market.Modules.Listings.Domain.SavedSearchMatch", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AlertId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("alert_id");
+
+                    b.Property<Guid>("ListingId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("listing_id");
+
+                    b.Property<DateTimeOffset>("NotifiedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("notified_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_saved_search_matches");
+
+                    b.HasIndex("AlertId", "ListingId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_saved_search_matches_alert_id_listing_id");
+
+                    b.ToTable("saved_search_matches", "listings");
+                });
 #pragma warning restore 612, 618
         }
     }

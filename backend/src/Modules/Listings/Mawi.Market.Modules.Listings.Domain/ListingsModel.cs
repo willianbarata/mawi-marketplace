@@ -27,6 +27,9 @@ public static class ListingsErrors
     public static readonly Error DuplicateDetected = Error.Conflict("listings.duplicate_detected", "Encontramos um anúncio seu muito parecido ou com a mesma foto (RN-CLS-04).");
     public static readonly Error FreeRenewalExhausted = Error.Conflict("listings.free_renewal_exhausted", "Você já usou a renovação gratuita deste anúncio (RN-CLS-02).");
     public static readonly Error RenewTooEarly = Error.Conflict("listings.renew_too_early", "A renovação gratuita abre nos últimos 7 dias antes do vencimento ou após expirar.");
+    public static readonly Error AlertInvalid = Error.Validation("listings.alert_invalid", "Informe um nome e pelo menos um critério (termo, categoria ou cidade) para o alerta.");
+    public static readonly Error AlertsLimitReached = Error.Conflict("listings.alerts_limit_reached", "Você atingiu o limite máximo de 10 alertas de busca salvos.");
+    public static readonly Error AlertNotFound = Error.NotFound("listings.alert_not_found", "Alerta de busca não encontrado.");
 }
 
 public enum ListingStatus
@@ -478,6 +481,26 @@ public sealed class Listing : AggregateRoot<Guid>
         UpdatedAt = now;
     }
 
+    /// <summary>SPEC-ADS-001 (CA-ADS-02): subir ao topo por data e estender validade quando renovação grátis já foi usada ou expirou.</summary>
+    public Result ApplyBump(DateTimeOffset now, int renewValidityDays = DefaultValidityDays)
+    {
+        if (Status is not (ListingStatus.Published or ListingStatus.Expired))
+        {
+            return ListingsErrors.InvalidTransition;
+        }
+
+        if (Status == ListingStatus.Expired || RenewCount >= 1)
+        {
+            Status = ListingStatus.Published;
+            ExpiresAt = now.AddDays(renewValidityDays);
+            ExpiringNotifiedAt = null;
+        }
+
+        PublishedAt = now;
+        UpdatedAt = now;
+        return Result.Success();
+    }
+
     public void MarkExpired(DateTimeOffset now)
     {
         if (Status is ListingStatus.Published or ListingStatus.Paused)
@@ -533,4 +556,182 @@ public sealed class Listing : AggregateRoot<Guid>
 
         return Result.Success();
     }
+}
+
+/// <summary>Favorito de anúncio com controle de aviso de queda de preço (SPEC-CLS-002, RN-CLS-05).</summary>
+public sealed class ListingFavorite : Entity<Guid>
+{
+    private ListingFavorite()
+    {
+    }
+
+    public Guid AccountId { get; private set; }
+
+    public Guid ListingId { get; private set; }
+
+    public long? LastNotifiedPriceCents { get; private set; }
+
+    public DateTimeOffset CreatedAt { get; private set; }
+
+    public static ListingFavorite Create(Guid accountId, Guid listingId, DateTimeOffset now) => new()
+    {
+        Id = Ids.New(),
+        AccountId = accountId,
+        ListingId = listingId,
+        CreatedAt = now,
+    };
+
+    public bool ShouldNotifyPriceDrop(long newPriceCents) =>
+        LastNotifiedPriceCents is null || newPriceCents < LastNotifiedPriceCents.Value;
+
+    public void MarkPriceNotified(long priceCents) => LastNotifiedPriceCents = priceCents;
+}
+
+/// <summary>Alerta de busca salva no Desapega (SPEC-CLS-002 RN-CLS2-04).</summary>
+public sealed class SavedSearchAlert : Entity<Guid>
+{
+    public const int MaxActivePerAccount = 10;
+
+    private SavedSearchAlert()
+    {
+    }
+
+    public Guid AccountId { get; private set; }
+
+    public string Name { get; private set; } = string.Empty;
+
+    public string? QueryText { get; private set; }
+
+    public Guid? CategoryId { get; private set; }
+
+    public string? City { get; private set; }
+
+    public string? State { get; private set; }
+
+    public long? MinPriceCents { get; private set; }
+
+    public long? MaxPriceCents { get; private set; }
+
+    public string? Condition { get; private set; }
+
+    public bool Active { get; private set; }
+
+    public DateTimeOffset CreatedAt { get; private set; }
+
+    public static Result<SavedSearchAlert> Create(
+        Guid accountId,
+        string name,
+        string? queryText,
+        Guid? categoryId,
+        string? city,
+        string? state,
+        long? minPriceCents,
+        long? maxPriceCents,
+        string? condition,
+        DateTimeOffset now)
+    {
+        var trimmedName = name?.Trim() ?? string.Empty;
+        var q = string.IsNullOrWhiteSpace(queryText) ? null : queryText.Trim();
+        var c = string.IsNullOrWhiteSpace(city) ? null : city.Trim();
+        var uf = string.IsNullOrWhiteSpace(state) ? null : state.Trim().ToUpperInvariant();
+        var cond = string.IsNullOrWhiteSpace(condition) ? null : condition.Trim().ToLowerInvariant();
+
+        if (trimmedName.Length is < 2 or > 80 || (q is null && categoryId is null && c is null))
+        {
+            return ListingsErrors.AlertInvalid;
+        }
+
+        if (minPriceCents < 0 || maxPriceCents < 0 || (minPriceCents.HasValue && maxPriceCents.HasValue && minPriceCents > maxPriceCents))
+        {
+            return ListingsErrors.PriceInvalid;
+        }
+
+        return new SavedSearchAlert
+        {
+            Id = Ids.New(),
+            AccountId = accountId,
+            Name = trimmedName,
+            QueryText = q,
+            CategoryId = categoryId,
+            City = c,
+            State = uf,
+            MinPriceCents = minPriceCents,
+            MaxPriceCents = maxPriceCents,
+            Condition = cond,
+            Active = true,
+            CreatedAt = now,
+        };
+    }
+
+    public bool Matches(Listing listing, string conditionName)
+    {
+        if (!Active || listing.OwnerAccountId == AccountId)
+        {
+            return false;
+        }
+
+        if (CategoryId is { } catId && listing.CategoryId != catId && listing.RootCategoryId != catId)
+        {
+            return false;
+        }
+
+        if (City is not null && !string.Equals(listing.City, City, StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        if (State is not null && !string.Equals(listing.State, State, StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        if (Condition is not null && !string.Equals(conditionName, Condition, StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        if (MinPriceCents is { } min && (listing.PriceCents is null || listing.PriceCents < min))
+        {
+            return false;
+        }
+
+        if (MaxPriceCents is { } max && (listing.PriceCents is null || listing.PriceCents > max))
+        {
+            return false;
+        }
+
+        if (QueryText is not null)
+        {
+            var hay = ListingTextSimilarity.Normalize($"{listing.Title} {listing.Description}");
+            var tokens = ListingTextSimilarity.Normalize(QueryText).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            if (tokens.Any(tok => !hay.Contains(tok, StringComparison.Ordinal)))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+}
+
+/// <summary>Deduplicação de disparo de alerta salvo por anúncio (SPEC-CLS-002).</summary>
+public sealed class SavedSearchMatch : Entity<Guid>
+{
+    private SavedSearchMatch()
+    {
+    }
+
+    public Guid AlertId { get; private set; }
+
+    public Guid ListingId { get; private set; }
+
+    public DateTimeOffset NotifiedAt { get; private set; }
+
+    public static SavedSearchMatch Record(Guid alertId, Guid listingId, DateTimeOffset now) => new()
+    {
+        Id = Ids.New(),
+        AlertId = alertId,
+        ListingId = listingId,
+        NotifiedAt = now,
+    };
 }

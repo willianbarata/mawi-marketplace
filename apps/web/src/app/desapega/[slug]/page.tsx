@@ -16,7 +16,9 @@ import { t, type MessageKey } from '@mawi-market/i18n';
 import { colors } from '@mawi-market/tokens';
 import { fetchPublicListing, PUBLIC_API_URL } from '../../../lib/server-api';
 import { resolvePublicUrl } from '../../../lib/seo';
+import { FavoriteListingButton } from './FavoriteListingButton';
 import { ReportListingBox } from './ReportListingBox';
+import { StartChatButton } from './StartChatButton';
 
 export const dynamic = 'force-dynamic';
 
@@ -109,6 +111,9 @@ export default async function PublicListingDetailPage({
           <CardContent>
             <Stack spacing={2}>
               <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+                {listing.isHighlighted && (
+                  <Chip size="small" color="warning" label={t('ads.highlightBadge')} data-testid="listing-detail-highlight-badge" />
+                )}
                 <Chip size="small" label={listing.categoryName} variant="outlined" />
                 <Chip
                   size="small"
@@ -152,11 +157,19 @@ export default async function PublicListingDetailPage({
                 {listing.sellerVerifiedV1 && (
                   <Chip size="small" color="success" label={t('classifieds.verifiedBadge')} />
                 )}
+                {listing.sellerIsProfessional && (
+                  <Chip size="small" color="primary" label={t('ads.proBadge')} data-testid="listing-detail-pro-badge" />
+                )}
               </Stack>
 
               <Alert severity="info" variant="outlined" data-testid="listing-privacy-note">
                 {t('classifieds.locationPrivacyNote')}
               </Alert>
+
+              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} alignItems={{ sm: 'flex-start' }}>
+                <StartChatButton listingId={listing.id} slug={listing.slug} />
+                <FavoriteListingButton listingId={listing.id} slug={listing.slug} />
+              </Stack>
 
               <Divider />
 

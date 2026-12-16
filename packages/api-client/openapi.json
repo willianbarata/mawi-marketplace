@@ -6,7 +6,7 @@
   },
   "servers": [
     {
-      "url": "http://localhost:5180/"
+      "url": "http://127.0.0.1:5180/"
     }
   ],
   "paths": {
@@ -9012,6 +9012,154 @@
         }
       }
     },
+    "/api/v1/public/search/listings": {
+      "get": {
+        "tags": [
+          "Public"
+        ],
+        "operationId": "SearchListings",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "categoryId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "city",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "condition",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "acceptsTrade",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "minPriceCents",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "maxPriceCents",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "attr",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "lat",
+            "in": "query",
+            "schema": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          {
+            "name": "lng",
+            "in": "query",
+            "schema": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          {
+            "name": "radiusKm",
+            "in": "query",
+            "schema": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListingSearchResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/public/search/suggest": {
       "get": {
         "tags": [
@@ -11183,6 +11331,190 @@
         }
       }
     },
+    "/api/v1/me/listings/favorites": {
+      "get": {
+        "tags": [
+          "MyListings"
+        ],
+        "operationId": "ListMyFavoriteListings",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PublicListingCardDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/listings/favorites/{listingId}": {
+      "put": {
+        "tags": [
+          "MyListings"
+        ],
+        "operationId": "AddListingFavorite",
+        "parameters": [
+          {
+            "name": "listingId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "MyListings"
+        ],
+        "operationId": "RemoveListingFavorite",
+        "parameters": [
+          {
+            "name": "listingId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/me/listings/alerts": {
+      "get": {
+        "tags": [
+          "MyListings"
+        ],
+        "operationId": "ListMySavedSearchAlerts",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SavedSearchAlertDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "MyListings"
+        ],
+        "operationId": "CreateSavedSearchAlert",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSavedSearchAlertInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedSearchAlertDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/listings/alerts/{alertId}": {
+      "delete": {
+        "tags": [
+          "MyListings"
+        ],
+        "operationId": "DeleteSavedSearchAlert",
+        "parameters": [
+          {
+            "name": "alertId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/trust/reports": {
       "post": {
         "tags": [
@@ -11997,6 +12329,956 @@
         }
       }
     },
+    "/api/v1/me/chat/conversations": {
+      "get": {
+        "tags": [
+          "Chat"
+        ],
+        "operationId": "ListMyConversations",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ConversationSummaryDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Chat"
+        ],
+        "operationId": "OpenConversation",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpenConversationBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationDetailDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/chat/conversations/{id}": {
+      "get": {
+        "tags": [
+          "Chat"
+        ],
+        "operationId": "GetConversation",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationDetailDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Chat"
+        ],
+        "operationId": "DeleteConversation",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/chat/conversations/{id}/messages": {
+      "post": {
+        "tags": [
+          "Chat"
+        ],
+        "operationId": "SendChatMessage",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendChatMessageBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatMessageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/chat/conversations/{id}/photos": {
+      "post": {
+        "tags": [
+          "Chat"
+        ],
+        "operationId": "UploadChatPhoto",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "caption",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "required": [
+                  "file"
+                ],
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "$ref": "#/components/schemas/IFormFile"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatMessageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/chat/conversations/{id}/photos/{messageId}": {
+      "get": {
+        "tags": [
+          "Chat"
+        ],
+        "operationId": "DownloadChatPhoto",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "messageId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/chat/conversations/{id}/offers/{messageId}/respond": {
+      "post": {
+        "tags": [
+          "Chat"
+        ],
+        "operationId": "RespondChatOffer",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "messageId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RespondOfferBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatMessageDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/chat/conversations/{id}/read": {
+      "post": {
+        "tags": [
+          "Chat"
+        ],
+        "operationId": "MarkConversationRead",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/chat/conversations/{id}/block": {
+      "post": {
+        "tags": [
+          "Chat"
+        ],
+        "operationId": "BlockConversation",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/chat/conversations/{id}/unblock": {
+      "post": {
+        "tags": [
+          "Chat"
+        ],
+        "operationId": "UnblockConversation",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/chat/conversations/{id}/mark-sold": {
+      "post": {
+        "tags": [
+          "Chat"
+        ],
+        "operationId": "MarkSoldInChat",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/public/ads/plans": {
+      "get": {
+        "tags": [
+          "PublicAds"
+        ],
+        "operationId": "ListAdPlans",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AdPlanDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/public/ads/showcase": {
+      "get": {
+        "tags": [
+          "PublicAds"
+        ],
+        "operationId": "ListHomeShowcase",
+        "parameters": [
+          {
+            "name": "city",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ShowcaseListingDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/public/ads/listings/{listingId}/view": {
+      "post": {
+        "tags": [
+          "PublicAds"
+        ],
+        "operationId": "RecordListingView",
+        "parameters": [
+          {
+            "name": "listingId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/me/ads/orders": {
+      "post": {
+        "tags": [
+          "Ads"
+        ],
+        "operationId": "CreateAdOrder",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAdOrderBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdOrderDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Ads"
+        ],
+        "operationId": "ListMyAdOrders",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AdOrderDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/ads/orders/{orderId}/confirm-simulated": {
+      "post": {
+        "tags": [
+          "Ads"
+        ],
+        "operationId": "ConfirmSimulatedAdPayment",
+        "parameters": [
+          {
+            "name": "orderId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdOrderDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/ads/subscription": {
+      "get": {
+        "tags": [
+          "Ads"
+        ],
+        "operationId": "GetMyProSubscription",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProSubscriptionDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/ads/stats": {
+      "get": {
+        "tags": [
+          "Ads"
+        ],
+        "operationId": "GetMyAdStats",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdStatsDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/ads/orders/{orderId}/refund-system-error": {
+      "post": {
+        "tags": [
+          "BackofficeAds"
+        ],
+        "operationId": "RefundAdOrderSystemError",
+        "parameters": [
+          {
+            "name": "orderId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdRefundBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdOrderDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/seller/template/items": {
       "get": {
         "tags": [
@@ -12579,6 +13861,150 @@
           "internal": {
             "type": "boolean",
             "default": false
+          }
+        }
+      },
+      "AdOrderDto": {
+        "required": [
+          "id",
+          "listingId",
+          "packageCode",
+          "priceCents",
+          "durationDays",
+          "status",
+          "paymentRef",
+          "pixCode",
+          "startsAt",
+          "endsAt",
+          "cancelledReason",
+          "refundedAt",
+          "createdAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "listingId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "packageCode": {
+            "type": "string"
+          },
+          "priceCents": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "durationDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "status": {
+            "type": "string"
+          },
+          "paymentRef": {
+            "type": "string"
+          },
+          "pixCode": {
+            "type": "string"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "cancelledReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "refundedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "AdPlanDto": {
+        "required": [
+          "code",
+          "priceCents",
+          "durationDays",
+          "requiresListing",
+          "maxPerCategory",
+          "maxTotal"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "priceCents": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "durationDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "requiresListing": {
+            "type": "boolean"
+          },
+          "maxPerCategory": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "maxTotal": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          }
+        }
+      },
+      "AdRefundBody": {
+        "required": [
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          }
+        }
+      },
+      "AdStatsDto": {
+        "required": [
+          "totalViews",
+          "totalLeads",
+          "listings"
+        ],
+        "type": "object",
+        "properties": {
+          "totalViews": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalLeads": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "listings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ListingMetricDto"
+            }
           }
         }
       },
@@ -13235,6 +14661,82 @@
           }
         }
       },
+      "ChatMessageDto": {
+        "required": [
+          "id",
+          "conversationId",
+          "senderAccountId",
+          "kind",
+          "body",
+          "photoUrl",
+          "locationLabel",
+          "approxLatitude",
+          "approxLongitude",
+          "offerPriceCents",
+          "offerStatus",
+          "safetyAlerts",
+          "createdAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "conversationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "senderAccountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string",
+            "nullable": true
+          },
+          "photoUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "locationLabel": {
+            "type": "string",
+            "nullable": true
+          },
+          "approxLatitude": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "approxLongitude": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "offerPriceCents": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "offerStatus": {
+            "type": "string",
+            "nullable": true
+          },
+          "safetyAlerts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TextSafetyAlert"
+            }
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "CheckoutDetailDto": {
         "required": [
           "checkoutId",
@@ -13621,6 +15123,133 @@
         },
         "nullable": true
       },
+      "ConversationDetailDto": {
+        "required": [
+          "id",
+          "listingId",
+          "listingTitle",
+          "listingSlug",
+          "buyerAccountId",
+          "sellerAccountId",
+          "otherPartyName",
+          "amSeller",
+          "isBlocked",
+          "blockedByMe",
+          "quickReplies",
+          "messages"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "listingId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "listingTitle": {
+            "type": "string"
+          },
+          "listingSlug": {
+            "type": "string"
+          },
+          "buyerAccountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sellerAccountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "otherPartyName": {
+            "type": "string"
+          },
+          "amSeller": {
+            "type": "boolean"
+          },
+          "isBlocked": {
+            "type": "boolean"
+          },
+          "blockedByMe": {
+            "type": "boolean"
+          },
+          "quickReplies": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "messages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChatMessageDto"
+            }
+          }
+        }
+      },
+      "ConversationSummaryDto": {
+        "required": [
+          "id",
+          "listingId",
+          "listingTitle",
+          "listingSlug",
+          "buyerAccountId",
+          "sellerAccountId",
+          "otherPartyName",
+          "isBlocked",
+          "blockedByMe",
+          "lastMessagePreview",
+          "lastMessageAt",
+          "unreadCount"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "listingId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "listingTitle": {
+            "type": "string"
+          },
+          "listingSlug": {
+            "type": "string"
+          },
+          "buyerAccountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sellerAccountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "otherPartyName": {
+            "type": "string"
+          },
+          "isBlocked": {
+            "type": "boolean"
+          },
+          "blockedByMe": {
+            "type": "boolean"
+          },
+          "lastMessagePreview": {
+            "type": "string",
+            "nullable": true
+          },
+          "lastMessageAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "unreadCount": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "CourierBody": {
         "required": [
           "latitude",
@@ -13885,6 +15514,23 @@
           }
         }
       },
+      "CreateAdOrderBody": {
+        "required": [
+          "packageCode",
+          "listingId"
+        ],
+        "type": "object",
+        "properties": {
+          "packageCode": {
+            "type": "string"
+          },
+          "listingId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        }
+      },
       "CreateAppealBody": {
         "required": [
           "listingId",
@@ -14038,6 +15684,55 @@
             "type": "string"
           },
           "details": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "CreateSavedSearchAlertInput": {
+        "required": [
+          "name",
+          "queryText",
+          "categoryId",
+          "city",
+          "state",
+          "minPriceCents",
+          "maxPriceCents",
+          "condition"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "queryText": {
+            "type": "string",
+            "nullable": true
+          },
+          "categoryId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "city": {
+            "type": "string",
+            "nullable": true
+          },
+          "state": {
+            "type": "string",
+            "nullable": true
+          },
+          "minPriceCents": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "maxPriceCents": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "condition": {
             "type": "string",
             "nullable": true
           }
@@ -14915,6 +16610,33 @@
           }
         }
       },
+      "ListingMetricDto": {
+        "required": [
+          "listingId",
+          "viewsCount",
+          "leadsCount",
+          "updatedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "listingId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "viewsCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "leadsCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "ListingPhotoDto": {
         "required": [
           "id",
@@ -14937,6 +16659,164 @@
           "position": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "ListingSearchFacetsDto": {
+        "required": [
+          "categories",
+          "conditions",
+          "attributes",
+          "priceRange"
+        ],
+        "type": "object",
+        "properties": {
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FacetBucketDto"
+            }
+          },
+          "conditions": {
+            "type": "array",
+            "items": { }
+          },
+          "attributes": {
+            "type": "array",
+            "items": { }
+          },
+          "priceRange": {
+            "$ref": "#/components/schemas/PriceRangeFacetDto"
+          }
+        }
+      },
+      "ListingSearchHitDto": {
+        "required": [
+          "id",
+          "slug",
+          "title",
+          "description",
+          "categoryId",
+          "categoryName",
+          "priceCents",
+          "previousPriceCents",
+          "condition",
+          "acceptsTrade",
+          "city",
+          "state",
+          "district",
+          "attributes",
+          "coverThumbUrl",
+          "publishedAt",
+          "boostRank",
+          "isHighlighted",
+          "distanceKm"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "categoryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "categoryName": {
+            "type": "string"
+          },
+          "priceCents": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "previousPriceCents": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "condition": {
+            "type": "string"
+          },
+          "acceptsTrade": {
+            "type": "boolean"
+          },
+          "city": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "district": {
+            "type": "string"
+          },
+          "attributes": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "coverThumbUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "publishedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "boostRank": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "isHighlighted": {
+            "type": "boolean"
+          },
+          "distanceKm": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          }
+        }
+      },
+      "ListingSearchResponseDto": {
+        "required": [
+          "total",
+          "page",
+          "pageSize",
+          "hits",
+          "facets"
+        ],
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "hits": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ListingSearchHitDto"
+            }
+          },
+          "facets": {
+            "$ref": "#/components/schemas/ListingSearchFacetsDto"
           }
         }
       },
@@ -16054,6 +17934,23 @@
           "sellerId": {
             "type": "string",
             "format": "uuid"
+          }
+        }
+      },
+      "OpenConversationBody": {
+        "required": [
+          "listingId",
+          "initialMessage"
+        ],
+        "type": "object",
+        "properties": {
+          "listingId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "initialMessage": {
+            "type": "string",
+            "nullable": true
           }
         }
       },
@@ -18324,6 +20221,39 @@
           }
         }
       },
+      "ProSubscriptionDto": {
+        "required": [
+          "isActive",
+          "maxPerCategory",
+          "maxTotal",
+          "startsAt",
+          "endsAt"
+        ],
+        "type": "object",
+        "properties": {
+          "isActive": {
+            "type": "boolean"
+          },
+          "maxPerCategory": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maxTotal": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        }
+      },
       "PublicItemDto": {
         "required": [
           "id",
@@ -18480,6 +20410,10 @@
           "publishedAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "isHighlighted": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -18591,6 +20525,14 @@
             "type": "string",
             "format": "date-time",
             "nullable": true
+          },
+          "isHighlighted": {
+            "type": "boolean",
+            "default": false
+          },
+          "sellerIsProfessional": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -19354,6 +21296,11 @@
           "durationMs": {
             "type": "integer",
             "format": "int64"
+          },
+          "listingsIndexed": {
+            "type": "integer",
+            "format": "int32",
+            "default": 0
           }
         }
       },
@@ -19520,6 +21467,17 @@
           "note": {
             "type": "string",
             "nullable": true
+          }
+        }
+      },
+      "RespondOfferBody": {
+        "required": [
+          "accept"
+        ],
+        "type": "object",
+        "properties": {
+          "accept": {
+            "type": "boolean"
           }
         }
       },
@@ -20064,6 +22022,65 @@
             "type": "string",
             "format": "uuid",
             "nullable": true
+          }
+        }
+      },
+      "SavedSearchAlertDto": {
+        "required": [
+          "id",
+          "name",
+          "queryText",
+          "categoryId",
+          "city",
+          "state",
+          "minPriceCents",
+          "maxPriceCents",
+          "condition",
+          "createdAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "queryText": {
+            "type": "string",
+            "nullable": true
+          },
+          "categoryId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "city": {
+            "type": "string",
+            "nullable": true
+          },
+          "state": {
+            "type": "string",
+            "nullable": true
+          },
+          "minPriceCents": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "maxPriceCents": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "condition": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -20693,6 +22710,46 @@
           }
         }
       },
+      "SendChatMessageBody": {
+        "required": [
+          "kind",
+          "body",
+          "locationLabel",
+          "latitude",
+          "longitude",
+          "offerPriceCents"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "nullable": true
+          },
+          "body": {
+            "type": "string",
+            "nullable": true
+          },
+          "locationLabel": {
+            "type": "string",
+            "nullable": true
+          },
+          "latitude": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "longitude": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "offerPriceCents": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          }
+        }
+      },
       "SessionDto": {
         "required": [
           "id",
@@ -20793,6 +22850,58 @@
           },
           "closes": {
             "type": "string"
+          }
+        }
+      },
+      "ShowcaseListingDto": {
+        "required": [
+          "listingId",
+          "slug",
+          "title",
+          "priceCents",
+          "condition",
+          "city",
+          "state",
+          "district",
+          "coverThumbUrl",
+          "highlightEndsAt"
+        ],
+        "type": "object",
+        "properties": {
+          "listingId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "priceCents": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "condition": {
+            "type": "string"
+          },
+          "city": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "district": {
+            "type": "string"
+          },
+          "coverThumbUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "highlightEndsAt": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -22161,6 +24270,18 @@
     },
     {
       "name": "BackofficeTrust"
+    },
+    {
+      "name": "Chat"
+    },
+    {
+      "name": "PublicAds"
+    },
+    {
+      "name": "Ads"
+    },
+    {
+      "name": "BackofficeAds"
     },
     {
       "name": "Template"

@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -91,6 +92,33 @@ public sealed class SearchModule : IModule
             .Produces<StoreSearchResponseDto>()
             .ProducesValidationProblem()
             .WithName("SearchStores");
+
+        pub.MapGet("/listings", async (
+                string? q,
+                Guid? categoryId,
+                string? city,
+                string? state,
+                string? condition,
+                bool? acceptsTrade,
+                long? minPriceCents,
+                long? maxPriceCents,
+                [FromQuery(Name = "attr")] string[]? attr,
+                double? lat,
+                double? lng,
+                double? radiusKm,
+                string? sort,
+                int? page,
+                int? pageSize,
+                IDispatcher d,
+                CancellationToken ct) =>
+                (await d.Send(new SearchListingsQuery(
+                    q, categoryId, city, state, condition, acceptsTrade,
+                    minPriceCents, maxPriceCents, attr, lat, lng, radiusKm,
+                    sort, page ?? 1, pageSize ?? 20), ct)).ToHttp())
+            .CacheOutput(PublicCache.Short)
+            .Produces<ListingSearchResponseDto>()
+            .ProducesValidationProblem()
+            .WithName("SearchListings");
 
         pub.MapGet("/suggest", async (string? q, int? limit, IDispatcher d, CancellationToken ct) =>
                 (await d.Send(new SearchSuggestQuery(q, limit ?? 8), ct)).ToHttp())

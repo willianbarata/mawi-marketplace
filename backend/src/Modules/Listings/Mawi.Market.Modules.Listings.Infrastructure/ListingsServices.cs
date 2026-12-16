@@ -169,6 +169,72 @@ internal sealed class ListingsModerationCallback(
         await db.SaveChangesAsync(cancellationToken);
         return true;
     }
+
+    public async Task<bool> MarkSoldToBuyerAsync(Guid listingId, Guid ownerAccountId, Guid buyerAccountId, CancellationToken cancellationToken)
+    {
+        var listing = await db.Listings.SingleOrDefaultAsync(l => l.Id == listingId && l.OwnerAccountId == ownerAccountId, cancellationToken);
+        if (listing is null)
+        {
+            return false;
+        }
+
+        var res = listing.MarkSold(buyerAccountId, clock.UtcNow);
+        if (res.IsFailure)
+        {
+            return false;
+        }
+
+        bus.Publish(new ListingRemovedIntegrationEvent(listing.Id, listing.OwnerAccountId, "sold"));
+        await db.SaveChangesAsync(cancellationToken);
+        return true;
+    }
+
+    public async Task<bool> ApplyBumpAsync(Guid listingId, Guid ownerAccountId, int renewValidityDays, CancellationToken cancellationToken)
+    {
+        var listing = await db.Listings.SingleOrDefaultAsync(l => l.Id == listingId && l.OwnerAccountId == ownerAccountId, cancellationToken);
+        if (listing is null)
+        {
+            return false;
+        }
+
+        var res = listing.ApplyBump(clock.UtcNow, renewValidityDays > 0 ? renewValidityDays : options.ValidityDays);
+        if (res.IsFailure)
+        {
+            return false;
+        }
+
+        bus.Publish(new ListingUpdatedIntegrationEvent(listing.Id, listing.OwnerAccountId));
+        await db.SaveChangesAsync(cancellationToken);
+        return true;
+    }
+
+    public async Task<bool> NotifyBoostChangedAsync(Guid listingId, CancellationToken cancellationToken)
+    {
+        var listing = await db.Listings.AsNoTracking().SingleOrDefaultAsync(l => l.Id == listingId, cancellationToken);
+        if (listing is null)
+        {
+            return false;
+        }
+
+        bus.Publish(new ListingUpdatedIntegrationEvent(listing.Id, listing.OwnerAccountId));
+        await db.SaveChangesAsync(cancellationToken);
+        return true;
+    }
+}
+
+internal sealed class DefaultListingBoostDirectory : IListingBoostDirectory
+{
+    public Task<ListingBoostInfo?> GetActiveBoostAsync(Guid listingId, CancellationToken cancellationToken) =>
+        Task.FromResult<ListingBoostInfo?>(null);
+
+    public Task<IReadOnlyDictionary<Guid, ListingBoostInfo>> ListActiveBoostsAsync(IReadOnlyCollection<Guid> listingIds, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyDictionary<Guid, ListingBoostInfo>>(new Dictionary<Guid, ListingBoostInfo>());
+}
+
+internal sealed class DefaultProfessionalPlanDirectory : IProfessionalPlanDirectory
+{
+    public Task<ProfessionalPlanLimits?> GetActivePlanAsync(Guid accountId, CancellationToken cancellationToken) =>
+        Task.FromResult<ProfessionalPlanLimits?>(null);
 }
 
 /// <summary>Impede exclusão física de categorias com anúncios (RN-TAX-05).</summary>
@@ -178,18 +244,30 @@ internal sealed class ListingsCategoryUsage(IListingsStore store) : ICategoryUsa
         store.AnyInCategoriesAsync(categoryIds, cancellationToken);
 }
 
-internal sealed class ListingsSearchSource(IListingsStore store) : IListingsSearchSource
+internal sealed class ListingsSearchSource(IListingsStore store, IListingBoostDirectory boosts) : IListingsSearchSource
 {
     public async Task<ListingSearchSnapshot?> GetPublishedListingAsync(Guid listingId, CancellationToken cancellationToken)
     {
         var l = await store.GetByIdAsync(listingId, cancellationToken);
-        return l is { Status: ListingStatus.Published } ? ToSnapshot(l) : null;
+        if (l is not { Status: ListingStatus.Published })
+        {
+            return null;
+        }
+
+        var boost = await boosts.GetActiveBoostAsync(l.Id, cancellationToken);
+        return ToSnapshot(l, boost);
     }
 
-    public async Task<IReadOnlyList<ListingSearchSnapshot>> ListPublishedListingsAsync(CancellationToken cancellationToken) =>
-        (await store.ListAllPublishedAsync(cancellationToken)).Select(ToSnapshot).ToList();
+    public async Task<IReadOnlyList<ListingSearchSnapshot>> ListPublishedListingsAsync(CancellationToken cancellationToken)
+    {
+        var list = await store.ListAllPublishedAsync(cancellationToken);
+        var activeBoosts = list.Count > 0
+            ? await boosts.ListActiveBoostsAsync(list.Select(l => l.Id).ToList(), cancellationToken)
+            : new Dictionary<Guid, ListingBoostInfo>();
+        return list.Select(l => ToSnapshot(l, activeBoosts.GetValueOrDefault(l.Id))).ToList();
+    }
 
-    private static ListingSearchSnapshot ToSnapshot(Listing l) => new(
+    private static ListingSearchSnapshot ToSnapshot(Listing l, ListingBoostInfo? boost) => new(
         l.Id,
         l.OwnerAccountId,
         l.CategoryId,
@@ -205,7 +283,56 @@ internal sealed class ListingsSearchSource(IListingsStore store) : IListingsSear
         l.ApproxLongitude,
         l.Photos.OrderBy(p => p.Position).FirstOrDefault() is { } cover ? FileUrls.Public(cover.ThumbKey) : null,
         l.Attributes,
-        l.PublishedAt ?? l.CreatedAt);
+        l.PublishedAt ?? l.CreatedAt,
+        l.PreviousPriceCents,
+        l.AcceptsTrade,
+        boost?.BoostRank ?? 0,
+        boost?.IsHighlighted ?? false);
+}
+
+internal sealed class ListingsEngagementStore(ListingsDbContext db) : IListingsEngagementStore
+{
+    public Task<ListingFavorite?> GetFavoriteAsync(Guid accountId, Guid listingId, CancellationToken cancellationToken) =>
+        db.Favorites.SingleOrDefaultAsync(f => f.AccountId == accountId && f.ListingId == listingId, cancellationToken);
+
+    public async Task<IReadOnlyList<ListingFavorite>> ListFavoritesByAccountAsync(Guid accountId, CancellationToken cancellationToken) =>
+        await db.Favorites.AsNoTracking()
+            .Where(f => f.AccountId == accountId)
+            .OrderByDescending(f => f.CreatedAt)
+            .ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<ListingFavorite>> ListFavoritesForListingAsync(Guid listingId, CancellationToken cancellationToken) =>
+        await db.Favorites.Where(f => f.ListingId == listingId).ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<Listing>> ListListingsByIdsAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken) =>
+        await db.Listings.AsNoTracking().Where(l => ids.Contains(l.Id)).ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<SavedSearchAlert>> ListAlertsByAccountAsync(Guid accountId, CancellationToken cancellationToken) =>
+        await db.SavedSearchAlerts.AsNoTracking()
+            .Where(a => a.AccountId == accountId && a.Active)
+            .OrderByDescending(a => a.CreatedAt)
+            .ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<SavedSearchAlert>> ListAllActiveAlertsAsync(CancellationToken cancellationToken) =>
+        await db.SavedSearchAlerts.AsNoTracking().Where(a => a.Active).ToListAsync(cancellationToken);
+
+    public Task<SavedSearchAlert?> GetAlertAsync(Guid id, CancellationToken cancellationToken) =>
+        db.SavedSearchAlerts.SingleOrDefaultAsync(a => a.Id == id, cancellationToken);
+
+    public Task<bool> HasAlertMatchAsync(Guid alertId, Guid listingId, CancellationToken cancellationToken) =>
+        db.SavedSearchMatches.AnyAsync(m => m.AlertId == alertId && m.ListingId == listingId, cancellationToken);
+
+    public void AddFavorite(ListingFavorite favorite) => db.Favorites.Add(favorite);
+
+    public void RemoveFavorite(ListingFavorite favorite) => db.Favorites.Remove(favorite);
+
+    public void AddAlert(SavedSearchAlert alert) => db.SavedSearchAlerts.Add(alert);
+
+    public void RemoveAlert(SavedSearchAlert alert) => db.SavedSearchAlerts.Remove(alert);
+
+    public void AddMatch(SavedSearchMatch match) => db.SavedSearchMatches.Add(match);
+
+    public Task SaveChangesAsync(CancellationToken cancellationToken) => db.SaveChangesAsync(cancellationToken);
 }
 
 /// <summary>Rotina periódica de aviso (3 dias antes) e expiração de anúncios após 60 dias (RN-CLS-02).</summary>

@@ -67,4 +67,45 @@ public sealed class SearchModelTests
         ProductSearchCriteria.NormalizeQuery("   ").ShouldBe("*");
         ProductSearchCriteria.NormalizeQuery("  panela  ").ShouldBe("panela");
     }
+
+    [Fact]
+    public void ListingSearchCriteria_e_TypesenseQueryBuilder_montam_atributos_e_distancia_SPEC_CLS_002()
+    {
+        var catId = Guid.NewGuid();
+        var criteria = ListingSearchCriteria.Create(
+            "notebuk",
+            catId,
+            "Cidade Exemplo",
+            "sp",
+            "like_new",
+            acceptsTrade: true,
+            minPriceCents: 50_000,
+            maxPriceCents: 300_000,
+            rawAttributes: ["Marca:Lenovo", "armazenamento=512 GB"],
+            latitude: -22.32,
+            longitude: -49.07,
+            radiusKm: 5,
+            sort: ListingSortModes.Nearest,
+            page: 1,
+            pageSize: 20).Value;
+
+        var filter = TypesenseQueryBuilder.ListingFilter(criteria);
+        filter.ShouldNotBeNull();
+        filter.ShouldContain($"category_id:=`{catId:D}`");
+        filter.ShouldContain("city:=`Cidade Exemplo`");
+        filter.ShouldContain("state:=`SP`");
+        filter.ShouldContain("condition:=`like_new`");
+        filter.ShouldContain("accepts_trade:=true");
+        filter.ShouldContain("price_cents:>=50000");
+        filter.ShouldContain("price_cents:<=300000");
+        filter.ShouldContain("attribute_pairs:=`marca=Lenovo`");
+        filter.ShouldContain("attribute_pairs:=`armazenamento=512 GB`");
+        filter.ShouldContain("location:(-22.32, -49.07, 5 km)");
+
+        TypesenseQueryBuilder.ListingSort(criteria).ShouldBe("location(-22.32, -49.07):asc");
+
+        // Sort nearest sem lat/lng deve falhar
+        ListingSearchCriteria.Create("bike", null, null, null, null, null, null, null, null, null, null, null, ListingSortModes.Nearest, 1, 20)
+            .IsFailure.ShouldBeTrue();
+    }
 }

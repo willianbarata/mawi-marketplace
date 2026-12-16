@@ -35,4 +35,6 @@ export interface PublicListingDetailDto {
   publishedAt: string;
   /** @nullable */
   expiresAt: string | null;
+  isHighlighted?: boolean;
+  sellerIsProfessional?: boolean;
 }

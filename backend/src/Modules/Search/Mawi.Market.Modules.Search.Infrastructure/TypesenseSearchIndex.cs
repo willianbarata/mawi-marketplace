@@ -102,6 +102,66 @@ internal static class TypesenseQueryBuilder
             string.Create(CultureInfo.InvariantCulture, $"location({lat}, {lng}):asc"),
         _ => c.Query == "*" ? "rating_average:desc,updated_at:desc" : "_text_match:desc,rating_average:desc",
     };
+
+    public static string? ListingFilter(ListingSearchCriteria c)
+    {
+        var parts = new List<string>();
+        if (c.CategoryId is { } catId)
+        {
+            parts.Add($"category_id:={Escape(catId.ToString("D"))}");
+        }
+
+        if (c.City is not null)
+        {
+            parts.Add($"city:={Escape(c.City)}");
+        }
+
+        if (c.State is not null)
+        {
+            parts.Add($"state:={Escape(c.State)}");
+        }
+
+        if (c.Condition is not null)
+        {
+            parts.Add($"condition:={Escape(c.Condition)}");
+        }
+
+        if (c.AcceptsTrade is { } at)
+        {
+            parts.Add($"accepts_trade:={(at ? "true" : "false")}");
+        }
+
+        if (c.MinPriceCents is { } min)
+        {
+            parts.Add($"price_cents:>={min.ToString(CultureInfo.InvariantCulture)}");
+        }
+
+        if (c.MaxPriceCents is { } max)
+        {
+            parts.Add($"price_cents:<={max.ToString(CultureInfo.InvariantCulture)}");
+        }
+
+        foreach (var pair in c.AttributePairs)
+        {
+            parts.Add($"attribute_pairs:={Escape(pair)}");
+        }
+
+        if (c.Latitude is { } lat && c.Longitude is { } lng && c.RadiusKm is { } radius)
+        {
+            parts.Add(string.Create(CultureInfo.InvariantCulture, $"location:({lat}, {lng}, {radius} km)"));
+        }
+
+        return parts.Count == 0 ? null : string.Join(" && ", parts);
+    }
+
+    public static string ListingSort(ListingSearchCriteria c) => c.Sort switch
+    {
+        ListingSortModes.PriceAsc => "price_cents:asc,published_at:desc",
+        ListingSortModes.Recent => "boost_rank:desc,published_at:desc",
+        ListingSortModes.Nearest when c.Latitude is { } lat && c.Longitude is { } lng =>
+            string.Create(CultureInfo.InvariantCulture, $"location({lat}, {lng}):asc"),
+        _ => c.Query == "*" ? "boost_rank:desc,published_at:desc" : "boost_rank:desc,_text_match:desc,published_at:desc",
+    };
 }
 
 /// <summary>Adaptador Typesense v27 sobre API REST com HttpClient nativo (ADR-003, zero dependências extras).</summary>
@@ -124,9 +184,12 @@ internal sealed class TypesenseSearchIndex(IHttpClientFactory httpFactory, Searc
 
     private string StoresCollection => $"{options.CollectionPrefix}stores";
 
+    private string ListingsCollection => $"{options.CollectionPrefix}listings";
+
     public async Task RebuildAllAsync(
         IReadOnlyList<ProductSearchDocument> products,
         IReadOnlyList<StoreSearchDocument> stores,
+        IReadOnlyList<ListingSearchDocument> listings,
         CancellationToken cancellationToken)
     {
         await _initLock.WaitAsync(cancellationToken);
@@ -134,8 +197,10 @@ internal sealed class TypesenseSearchIndex(IHttpClientFactory httpFactory, Searc
         {
             await DropCollectionIfExistsAsync(ProductsCollection, cancellationToken);
             await DropCollectionIfExistsAsync(StoresCollection, cancellationToken);
+            await DropCollectionIfExistsAsync(ListingsCollection, cancellationToken);
             await CreateProductsCollectionAsync(cancellationToken);
             await CreateStoresCollectionAsync(cancellationToken);
+            await CreateListingsCollectionAsync(cancellationToken);
             _initialized = true;
         }
         finally
@@ -151,6 +216,11 @@ internal sealed class TypesenseSearchIndex(IHttpClientFactory httpFactory, Searc
         if (stores.Count > 0)
         {
             await ImportJsonlAsync(StoresCollection, stores.Select(ToWire), cancellationToken);
+        }
+
+        if (listings.Count > 0)
+        {
+            await ImportJsonlAsync(ListingsCollection, listings.Select(ToWire), cancellationToken);
         }
     }
 
@@ -182,6 +252,23 @@ internal sealed class TypesenseSearchIndex(IHttpClientFactory httpFactory, Searc
     {
         await EnsureCollectionsAsync(cancellationToken);
         using var resp = await Client().DeleteAsync($"collections/{StoresCollection}/documents/{sellerId:D}", cancellationToken);
+        if (resp.StatusCode != HttpStatusCode.NotFound)
+        {
+            resp.EnsureSuccessStatusCode();
+        }
+    }
+
+    public async Task UpsertListingAsync(ListingSearchDocument listing, CancellationToken cancellationToken)
+    {
+        await EnsureCollectionsAsync(cancellationToken);
+        using var resp = await Client().PostAsJsonAsync($"collections/{ListingsCollection}/documents?action=upsert", ToWire(listing), JsonOptions, cancellationToken);
+        resp.EnsureSuccessStatusCode();
+    }
+
+    public async Task DeleteListingAsync(Guid listingId, CancellationToken cancellationToken)
+    {
+        await EnsureCollectionsAsync(cancellationToken);
+        using var resp = await Client().DeleteAsync($"collections/{ListingsCollection}/documents/{listingId:D}", cancellationToken);
         if (resp.StatusCode != HttpStatusCode.NotFound)
         {
             resp.EnsureSuccessStatusCode();
@@ -302,6 +389,63 @@ internal sealed class TypesenseSearchIndex(IHttpClientFactory httpFactory, Searc
         }
     }
 
+    public async Task<Result<ListingSearchPage>> SearchListingsAsync(ListingSearchCriteria criteria, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await EnsureCollectionsAsync(cancellationToken);
+            var qs = new Dictionary<string, string>
+            {
+                ["q"] = criteria.Query,
+                ["query_by"] = "title,description,category_name,district,city,attribute_pairs",
+                ["facet_by"] = "category_name,condition,attribute_pairs,price_cents",
+                ["max_facet_values"] = "30",
+                ["sort_by"] = TypesenseQueryBuilder.ListingSort(criteria),
+                ["page"] = criteria.Page.ToString(CultureInfo.InvariantCulture),
+                ["per_page"] = criteria.PageSize.ToString(CultureInfo.InvariantCulture),
+                ["num_typos"] = "2",
+                ["prefix"] = "true",
+            };
+            if (TypesenseQueryBuilder.ListingFilter(criteria) is { } filter)
+            {
+                qs["filter_by"] = filter;
+            }
+
+            var url = $"collections/{ListingsCollection}/documents/search?{ToQueryString(qs)}";
+            using var resp = await Client().GetAsync(url, cancellationToken);
+            if (!resp.IsSuccessStatusCode)
+            {
+                var body = await resp.Content.ReadAsStringAsync(cancellationToken);
+                logger.LogWarning("Typesense retornou {Status} em SearchListings: {Body}", resp.StatusCode, body);
+                return SearchErrors.EngineUnavailable;
+            }
+
+            var parsed = await resp.Content.ReadFromJsonAsync<TsSearchResponse<TsListingDoc>>(JsonOptions, cancellationToken);
+            if (parsed is null)
+            {
+                return SearchErrors.EngineUnavailable;
+            }
+
+            var hits = (parsed.Hits ?? [])
+                .Where(h => h.Document is not null)
+                .Select(h =>
+                {
+                    var doc = FromWire(h.Document!);
+                    var dist = GeoDistance.BetweenKm(criteria.Latitude, criteria.Longitude, doc.Latitude, doc.Longitude);
+                    return new SearchHit<ListingSearchDocument>(doc, dist);
+                })
+                .ToList();
+
+            var facets = ParseListingFacets(parsed.FacetCounts);
+            return new ListingSearchPage(parsed.Found, criteria.Page, criteria.PageSize, hits, facets);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            logger.LogWarning(ex, "Typesense indisponível em SearchListings");
+            return SearchErrors.EngineUnavailable;
+        }
+    }
+
     private async Task EnsureCollectionsAsync(CancellationToken cancellationToken)
     {
         if (_initialized)
@@ -325,6 +469,11 @@ internal sealed class TypesenseSearchIndex(IHttpClientFactory httpFactory, Searc
             if (!await CollectionExistsAsync(StoresCollection, cancellationToken))
             {
                 await CreateStoresCollectionAsync(cancellationToken);
+            }
+
+            if (!await CollectionExistsAsync(ListingsCollection, cancellationToken))
+            {
+                await CreateListingsCollectionAsync(cancellationToken);
             }
 
             _initialized = true;
@@ -405,6 +554,40 @@ internal sealed class TypesenseSearchIndex(IHttpClientFactory httpFactory, Searc
                 new { name = "review_count", type = "int32", sort = true },
                 new { name = "logo_thumb_url", type = "string", optional = true, index = false },
                 new { name = "updated_at", type = "int64", sort = true },
+            },
+        };
+        using var resp = await Client().PostAsJsonAsync("collections", schema, cancellationToken);
+        if (resp.StatusCode != HttpStatusCode.Conflict)
+        {
+            resp.EnsureSuccessStatusCode();
+        }
+    }
+
+    private async Task CreateListingsCollectionAsync(CancellationToken cancellationToken)
+    {
+        var schema = new
+        {
+            name = ListingsCollection,
+            fields = new object[]
+            {
+                new { name = "slug", type = "string", index = false },
+                new { name = "title", type = "string" },
+                new { name = "description", type = "string" },
+                new { name = "category_id", type = "string", facet = true },
+                new { name = "category_name", type = "string", facet = true },
+                new { name = "price_cents", type = "int64", optional = true, facet = true, sort = true },
+                new { name = "previous_price_cents", type = "int64", optional = true, index = false },
+                new { name = "condition", type = "string", facet = true },
+                new { name = "accepts_trade", type = "bool", facet = true },
+                new { name = "city", type = "string", facet = true },
+                new { name = "state", type = "string", facet = true },
+                new { name = "district", type = "string", facet = true },
+                new { name = "location", type = "geopoint", optional = true },
+                new { name = "attribute_pairs", type = "string[]", facet = true, optional = true },
+                new { name = "cover_thumb_url", type = "string", optional = true, index = false },
+                new { name = "published_at", type = "int64", sort = true },
+                new { name = "boost_rank", type = "int32", sort = true },
+                new { name = "is_highlighted", type = "bool", facet = true },
             },
         };
         using var resp = await Client().PostAsJsonAsync("collections", schema, cancellationToken);
@@ -535,6 +718,65 @@ internal sealed class TypesenseSearchIndex(IHttpClientFactory httpFactory, Searc
             BoolTrueCount(list, "has_retail_products"));
     }
 
+    private static ListingSearchFacets ParseListingFacets(List<TsFacetCount>? facets)
+    {
+        var list = facets ?? [];
+        var priceFacet = list.FirstOrDefault(f => f.FieldName == "price_cents");
+        PriceRangeFacet? range = priceFacet?.Stats is { Min: { } min, Max: { } max }
+            ? new PriceRangeFacet((long)Math.Round(min), (long)Math.Round(max))
+            : null;
+        return new ListingSearchFacets(
+            Buckets(list, "category_name"),
+            Buckets(list, "condition"),
+            Buckets(list, "attribute_pairs"),
+            range);
+    }
+
+    private static TsListingDoc ToWire(ListingSearchDocument d) => new()
+    {
+        Id = d.Id.ToString("D"),
+        Slug = d.Slug,
+        Title = d.Title,
+        Description = d.Description,
+        CategoryId = d.CategoryId.ToString("D"),
+        CategoryName = d.CategoryName,
+        PriceCents = d.PriceCents,
+        PreviousPriceCents = d.PreviousPriceCents,
+        Condition = d.Condition,
+        AcceptsTrade = d.AcceptsTrade,
+        City = d.City,
+        State = d.State,
+        District = d.District,
+        Location = d.Latitude is { } lat && d.Longitude is { } lng ? [lat, lng] : null,
+        AttributePairs = d.AttributePairs.Count > 0 ? d.AttributePairs.ToArray() : [],
+        CoverThumbUrl = d.CoverThumbUrl,
+        PublishedAt = d.PublishedAtUnix,
+        BoostRank = d.BoostRank,
+        IsHighlighted = d.IsHighlighted,
+    };
+
+    private static ListingSearchDocument FromWire(TsListingDoc d) => new(
+        Guid.Parse(d.Id),
+        d.Slug,
+        d.Title,
+        d.Description,
+        Guid.Parse(d.CategoryId),
+        d.CategoryName,
+        d.PriceCents,
+        d.PreviousPriceCents,
+        d.Condition,
+        d.AcceptsTrade,
+        d.City,
+        d.State,
+        d.District,
+        d.Location is { Length: 2 } ? d.Location[0] : null,
+        d.Location is { Length: 2 } ? d.Location[1] : null,
+        d.AttributePairs ?? [],
+        d.CoverThumbUrl,
+        d.PublishedAt,
+        d.BoostRank,
+        d.IsHighlighted);
+
     private static List<FacetBucket> Buckets(List<TsFacetCount> facets, string field) =>
         facets.FirstOrDefault(f => f.FieldName == field)?.Counts?
             .Where(c => !string.IsNullOrWhiteSpace(c.Value))
@@ -585,6 +827,29 @@ internal sealed class TypesenseSearchIndex(IHttpClientFactory httpFactory, Searc
         public int ReviewCount { get; set; }
         public string? LogoThumbUrl { get; set; }
         public long UpdatedAt { get; set; }
+    }
+
+    private sealed class TsListingDoc
+    {
+        public string Id { get; set; } = string.Empty;
+        public string Slug { get; set; } = string.Empty;
+        public string Title { get; set; } = string.Empty;
+        public string Description { get; set; } = string.Empty;
+        public string CategoryId { get; set; } = string.Empty;
+        public string CategoryName { get; set; } = string.Empty;
+        public long? PriceCents { get; set; }
+        public long? PreviousPriceCents { get; set; }
+        public string Condition { get; set; } = string.Empty;
+        public bool AcceptsTrade { get; set; }
+        public string City { get; set; } = string.Empty;
+        public string State { get; set; } = string.Empty;
+        public string District { get; set; } = string.Empty;
+        public double[]? Location { get; set; }
+        public string[]? AttributePairs { get; set; }
+        public string? CoverThumbUrl { get; set; }
+        public long PublishedAt { get; set; }
+        public int BoostRank { get; set; }
+        public bool IsHighlighted { get; set; }
     }
 
     private sealed class TsSearchResponse<T>

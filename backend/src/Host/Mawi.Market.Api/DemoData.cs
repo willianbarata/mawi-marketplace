@@ -108,7 +108,7 @@ public static class DemoData
         {
             await using var searchScope = root.CreateAsyncScope();
             var summary = await searchScope.ServiceProvider.GetRequiredService<ISearchReindexer>().ReindexAllAsync(cancellationToken);
-            logger.LogInformation("Demo: busca reindexada ({Products} produtos, {Stores} lojas em {Ms} ms)", summary.ProductsIndexed, summary.StoresIndexed, summary.DurationMs);
+            logger.LogInformation("Demo: busca reindexada ({Products} produtos, {Stores} lojas, {Listings} anúncios em {Ms} ms)", summary.ProductsIndexed, summary.StoresIndexed, summary.ListingsIndexed, summary.DurationMs);
         }
         catch (Exception ex)
         {
@@ -118,7 +118,7 @@ public static class DemoData
 
     private static async Task SeedOperatorAsync(IServiceProvider root, ILogger logger, CancellationToken cancellationToken)
     {
-        await SeedStaffAsync(root, logger, OperatorPhone, "Olívia (operadora MAWI)", [SellersPermissions.Review, IdentityPermissions.Block, AuditPermissions.Read, GeoPermissions.Manage, TaxonomyPermissions.Manage, Mawi.Market.Modules.Payments.Contracts.PaymentsPermissions.Refund, Mawi.Market.Modules.Reviews.Contracts.ReviewsPermissions.Moderate, Mawi.Market.Modules.Finance.Contracts.FinancePermissions.Read, Mawi.Market.Modules.Finance.Contracts.FinancePermissions.Adjust, Mawi.Market.Modules.Finance.Contracts.FinancePermissions.Approve, Mawi.Market.Modules.Support.Contracts.SupportPermissions.Read, Mawi.Market.Modules.Support.Contracts.SupportPermissions.Manage, SearchPermissions.Reindex, PartnersPermissions.Manage, Mawi.Market.Modules.Listings.Contracts.ListingsPermissions.Manage, Mawi.Market.Modules.Trust.Contracts.TrustPermissions.Moderate, Mawi.Market.Modules.Trust.Contracts.TrustPermissions.Manage], cancellationToken);
+        await SeedStaffAsync(root, logger, OperatorPhone, "Olívia (operadora MAWI)", [SellersPermissions.Review, IdentityPermissions.Block, AuditPermissions.Read, GeoPermissions.Manage, TaxonomyPermissions.Manage, Mawi.Market.Modules.Payments.Contracts.PaymentsPermissions.Refund, Mawi.Market.Modules.Reviews.Contracts.ReviewsPermissions.Moderate, Mawi.Market.Modules.Finance.Contracts.FinancePermissions.Read, Mawi.Market.Modules.Finance.Contracts.FinancePermissions.Adjust, Mawi.Market.Modules.Finance.Contracts.FinancePermissions.Approve, Mawi.Market.Modules.Support.Contracts.SupportPermissions.Read, Mawi.Market.Modules.Support.Contracts.SupportPermissions.Manage, SearchPermissions.Reindex, PartnersPermissions.Manage, Mawi.Market.Modules.Listings.Contracts.ListingsPermissions.Manage, Mawi.Market.Modules.Trust.Contracts.TrustPermissions.Moderate, Mawi.Market.Modules.Trust.Contracts.TrustPermissions.Manage, Mawi.Market.Modules.Ads.Contracts.AdsPermissions.Manage], cancellationToken);
         await SeedStaffAsync(root, logger, LegalPhone, "Lauro (jurídico MAWI)", [AuditPermissions.Legal, AuditPermissions.Read], cancellationToken);
         await SeedStaffAsync(root, logger, FinanceApproverPhone, "Helena (financeiro MAWI)", [Mawi.Market.Modules.Finance.Contracts.FinancePermissions.Read, Mawi.Market.Modules.Finance.Contracts.FinancePermissions.Adjust, Mawi.Market.Modules.Finance.Contracts.FinancePermissions.Approve], cancellationToken);
         // Lojistas e cliente demo também entram pelo celular (código simulado), com o mesmo id que é dono das lojas.

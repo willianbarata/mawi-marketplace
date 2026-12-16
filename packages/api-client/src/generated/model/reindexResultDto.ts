@@ -9,4 +9,5 @@ export interface ReindexResultDto {
   productsIndexed: number;
   storesIndexed: number;
   durationMs: number;
+  listingsIndexed?: number;
 }

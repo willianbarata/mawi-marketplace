@@ -21,7 +21,7 @@ internal static class RealtimeMetrics
 /// Os grupos são sempre validados no servidor a partir do token e das permissões REST equivalentes.
 /// </summary>
 [Authorize]
-public sealed class MarketHub(IRealtimeGroupAuthorizer authorizer) : Hub
+public sealed class MarketHub(IRealtimeGroupAuthorizer authorizer, IChatGroupAuthorizer? chatAuthorizer = null) : Hub
 {
     public const string Path = "/hubs/market";
 
@@ -75,6 +75,20 @@ public sealed class MarketHub(IRealtimeGroupAuthorizer authorizer) : Hub
 
     public Task LeaveOrder(Guid orderId) =>
         Groups.RemoveFromGroupAsync(Context.ConnectionId, RealtimeGroups.Order(orderId), Context.ConnectionAborted);
+
+    public async Task JoinChat(Guid conversationId)
+    {
+        var accountId = RequireAccountId();
+        if (chatAuthorizer is null || !await chatAuthorizer.CanJoinChatAsync(accountId, conversationId, Context.ConnectionAborted))
+        {
+            throw new HubException("realtime.forbidden");
+        }
+
+        await Groups.AddToGroupAsync(Context.ConnectionId, RealtimeGroups.Chat(conversationId), Context.ConnectionAborted);
+    }
+
+    public Task LeaveChat(Guid conversationId) =>
+        Groups.RemoveFromGroupAsync(Context.ConnectionId, RealtimeGroups.Chat(conversationId), Context.ConnectionAborted);
 
     private Guid? CurrentAccountId() =>
         Guid.TryParse(Context.User?.FindFirst(MawiClaims.UserId)?.Value, out var id) ? id : null;

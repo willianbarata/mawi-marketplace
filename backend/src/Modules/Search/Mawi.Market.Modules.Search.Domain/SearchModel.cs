@@ -36,6 +36,19 @@ public static class StoreSortModes
     };
 }
 
+public static class ListingSortModes
+{
+    public const string Relevance = "relevance";
+    public const string Recent = "recent";
+    public const string PriceAsc = "price_asc";
+    public const string Nearest = "nearest";
+
+    public static readonly IReadOnlySet<string> All = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+    {
+        Relevance, Recent, PriceAsc, Nearest,
+    };
+}
+
 /// <summary>Documento indexado de produto de varejo (SPEC-SRC-001).</summary>
 public sealed record ProductSearchDocument(
     Guid Id,
@@ -239,6 +252,164 @@ public sealed record SearchHit<T>(T Document, double? DistanceKm);
 public sealed record ProductSearchPage(int Total, int Page, int PageSize, IReadOnlyList<SearchHit<ProductSearchDocument>> Hits, ProductSearchFacets Facets);
 
 public sealed record StoreSearchPage(int Total, int Page, int PageSize, IReadOnlyList<SearchHit<StoreSearchDocument>> Hits, StoreSearchFacets Facets);
+
+/// <summary>Documento indexado de anúncio do Desapega (SPEC-CLS-002).</summary>
+public sealed record ListingSearchDocument(
+    Guid Id,
+    string Slug,
+    string Title,
+    string Description,
+    Guid CategoryId,
+    string CategoryName,
+    long? PriceCents,
+    long? PreviousPriceCents,
+    string Condition,
+    bool AcceptsTrade,
+    string City,
+    string State,
+    string District,
+    double? Latitude,
+    double? Longitude,
+    IReadOnlyList<string> AttributePairs,
+    string? CoverThumbUrl,
+    long PublishedAtUnix,
+    int BoostRank,
+    bool IsHighlighted);
+
+public sealed record ListingSearchCriteria(
+    string Query,
+    Guid? CategoryId,
+    string? City,
+    string? State,
+    string? Condition,
+    bool? AcceptsTrade,
+    long? MinPriceCents,
+    long? MaxPriceCents,
+    IReadOnlyList<string> AttributePairs,
+    double? Latitude,
+    double? Longitude,
+    double? RadiusKm,
+    string Sort,
+    int Page,
+    int PageSize)
+{
+    public const int MaxPageSize = 50;
+
+    public static Result<ListingSearchCriteria> Create(
+        string? query,
+        Guid? categoryId,
+        string? city,
+        string? state,
+        string? condition,
+        bool? acceptsTrade,
+        long? minPriceCents,
+        long? maxPriceCents,
+        IReadOnlyList<string>? rawAttributes,
+        double? latitude,
+        double? longitude,
+        double? radiusKm,
+        string? sort,
+        int page,
+        int pageSize)
+    {
+        if ((latitude.HasValue != longitude.HasValue)
+            || (latitude is < -90 or > 90)
+            || (longitude is < -180 or > 180)
+            || (radiusKm is <= 0 or > 200)
+            || (radiusKm.HasValue && !latitude.HasValue))
+        {
+            return SearchErrors.InvalidCoordinates;
+        }
+
+        if (minPriceCents < 0 || maxPriceCents < 0 || (minPriceCents.HasValue && maxPriceCents.HasValue && minPriceCents > maxPriceCents))
+        {
+            return SearchErrors.InvalidPriceRange;
+        }
+
+        var normalizedSort = string.IsNullOrWhiteSpace(sort) ? ListingSortModes.Relevance : sort.Trim().ToLowerInvariant();
+        if (!ListingSortModes.All.Contains(normalizedSort))
+        {
+            return SearchErrors.InvalidSort;
+        }
+
+        if (normalizedSort == ListingSortModes.Nearest && !latitude.HasValue)
+        {
+            return SearchErrors.InvalidCoordinates;
+        }
+
+        var pairs = NormalizeAttributePairs(rawAttributes);
+
+        return new ListingSearchCriteria(
+            ProductSearchCriteria.NormalizeQuery(query),
+            categoryId,
+            Clean(city),
+            string.IsNullOrWhiteSpace(state) ? null : state.Trim().ToUpperInvariant(),
+            string.IsNullOrWhiteSpace(condition) ? null : condition.Trim().ToLowerInvariant(),
+            acceptsTrade,
+            minPriceCents,
+            maxPriceCents,
+            pairs,
+            latitude,
+            longitude,
+            radiusKm,
+            normalizedSort,
+            Math.Max(1, page),
+            Math.Clamp(pageSize <= 0 ? 20 : pageSize, 1, MaxPageSize));
+    }
+
+    public static IReadOnlyList<string> NormalizeAttributePairs(IReadOnlyList<string>? raw)
+    {
+        if (raw is null || raw.Count == 0)
+        {
+            return [];
+        }
+
+        var result = new List<string>(raw.Count);
+        foreach (var entry in raw)
+        {
+            if (string.IsNullOrWhiteSpace(entry))
+            {
+                continue;
+            }
+
+            var sepIndex = entry.IndexOf(':');
+            if (sepIndex < 0)
+            {
+                sepIndex = entry.IndexOf('=');
+            }
+
+            if (sepIndex <= 0 || sepIndex >= entry.Length - 1)
+            {
+                continue;
+            }
+
+            var key = entry[..sepIndex].Trim().ToLowerInvariant();
+            var value = entry[(sepIndex + 1)..].Trim();
+            if (key.Length > 0 && value.Length > 0)
+            {
+                result.Add($"{key}={value}");
+            }
+        }
+
+        return result;
+    }
+
+    private static string? Clean(string? value) =>
+        string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+}
+
+public sealed record ListingSearchFacets(
+    IReadOnlyList<FacetBucket> Categories,
+    IReadOnlyList<FacetBucket> Conditions,
+    IReadOnlyList<FacetBucket> Attributes,
+    PriceRangeFacet? PriceRange);
+
+public sealed record ListingSearchPage(
+    int Total,
+    int Page,
+    int PageSize,
+    IReadOnlyList<SearchHit<ListingSearchDocument>> Hits,
+    ListingSearchFacets Facets);
 
 /// <summary>Cálculo de distância em km via fórmula de Haversine (RN-GEO-02, arredondada para 0,1 km).</summary>
 public static class GeoDistance

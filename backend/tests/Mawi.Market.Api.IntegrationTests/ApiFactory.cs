@@ -44,6 +44,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             http.DefaultRequestHeaders.Add("X-TYPESENSE-API-KEY", "mawi_market_dev");
             await http.DeleteAsync($"collections/{_searchPrefix}products");
             await http.DeleteAsync($"collections/{_searchPrefix}stores");
+            await http.DeleteAsync($"collections/{_searchPrefix}listings");
         }
         catch
         {

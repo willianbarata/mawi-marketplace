@@ -8,6 +8,7 @@
     <ProjectReference Include="..\..\Geo\Mawi.Market.Modules.Geo.Contracts\Mawi.Market.Modules.Geo.Contracts.csproj" />
     <ProjectReference Include="..\..\Taxonomy\Mawi.Market.Modules.Taxonomy.Contracts\Mawi.Market.Modules.Taxonomy.Contracts.csproj" />
     <ProjectReference Include="..\..\Reviews\Mawi.Market.Modules.Reviews.Contracts\Mawi.Market.Modules.Reviews.Contracts.csproj" />
+    <ProjectReference Include="..\..\Listings\Mawi.Market.Modules.Listings.Contracts\Mawi.Market.Modules.Listings.Contracts.csproj" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Mawi.Market.Modules.Search.Infrastructure" />

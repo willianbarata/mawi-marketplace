@@ -44,6 +44,7 @@ public sealed class NotificationsModule : IModule, IModuleMigrator
             sp => sp.GetRequiredService<IOptions<DatabaseOptions>>().Value.ConnectionString);
         services.AddScoped<INotificationsStore, NotificationsStore>();
         services.AddScoped<NotificationDispatcher>();
+        services.AddScoped<IAccountPushNotifier>(sp => sp.GetRequiredService<NotificationDispatcher>());
         services.AddScoped<IRealtimeGroupAuthorizer, RealtimeGroupAuthorizer>();
         services.AddHandlersFromAssembly(typeof(INotificationsStore).Assembly);
 
