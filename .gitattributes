@@ -1,0 +1,3 @@
+# Scripts que rodam dentro dos contêineres precisam de LF.
+*.sh text eol=lf
+Dockerfile text eol=lf

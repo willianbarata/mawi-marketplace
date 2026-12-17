@@ -14,3 +14,8 @@ obj/
 .env*.local
 test-results/
 playwright-report/
+
+# Segredos (o modelo versionado é infra/prod.env.example)
+.env
+.env.*
+!.env.example

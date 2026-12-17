@@ -1,0 +1,16 @@
+# Contexto do Dockerfile.web (raiz). O backend tem o próprio contexto e .dockerignore.
+**/node_modules/
+**/.next/
+**/.turbo/
+**/.expo/
+**/coverage/
+**/*.tsbuildinfo
+**/.env
+**/.env.*
+!**/.env.example
+.git/
+backend/
+docs/
+infra/
+e2e/test-results/
+e2e/playwright-report/
