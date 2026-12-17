@@ -1,16 +1,22 @@
-# Contexto do Dockerfile.web (raiz). O backend tem o próprio contexto e .dockerignore.
+# Contexto de build de todos os Dockerfiles: a raiz do repositório.
+.git/
+.github/
+.claude/
+docs/
 **/node_modules/
 **/.next/
 **/.turbo/
 **/.expo/
 **/coverage/
 **/*.tsbuildinfo
+**/bin/
+**/obj/
+**/TestResults/
+**/*.user
+.vs/
+backend/tests/
+e2e/test-results/
+e2e/playwright-report/
 **/.env
 **/.env.*
 !**/.env.example
-.git/
-backend/
-docs/
-infra/
-e2e/test-results/
-e2e/playwright-report/

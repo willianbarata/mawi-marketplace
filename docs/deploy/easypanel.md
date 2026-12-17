@@ -6,16 +6,18 @@ Cada sistema roda em um contêiner próprio. No EasyPanel, cada linha da tabela 
 
 ## Serviços
 
-| Serviço | Origem | Dockerfile | Porta | Domínio | Volume |
+**Em todos os serviços que vêm do GitHub:** caminho de build `/` (a raiz) e, no campo do arquivo, o caminho completo do Dockerfile, como na coluna abaixo.
+
+| Serviço | Origem | Arquivo do Dockerfile | Porta | Domínio | Volume |
 |---|---|---|---|---|---|
 | `postgres` | imagem `postgis/postgis:17-3.5` | — | 5432 | — (interno) | `/var/lib/postgresql/data` |
 | `redis` | imagem `redis:7-alpine` (ou serviço Redis do EasyPanel) | — | 6379 | — (interno) | `/data` |
 | `typesense` | imagem `typesense/typesense:27.1` | — | 8108 | — (interno) | `/data` |
-| `storage` | GitHub, Build Path `/infra/storage` | `Dockerfile` | 9000 | opcional (`arquivos.seudominio`) | `/data` |
-| `api` | GitHub, Build Path `/backend` | `Dockerfile` | 8080 | `api.seudominio` | — |
-| `web` | GitHub, Build Path `/` | `Dockerfile.web` | 3000 | `seudominio` | — |
-| `partner-web` | GitHub, Build Path `/` | `Dockerfile.web` | 3000 | `parceiro.seudominio` | — |
-| `backoffice` | GitHub, Build Path `/` | `Dockerfile.web` | 3000 | `admin.seudominio` | — |
+| `storage` | GitHub | `infra/storage/Dockerfile` | 9000 | opcional (`arquivos.seudominio`) | `/data` |
+| `api` | GitHub | `backend/Dockerfile` | 8080 | `api.seudominio` | — |
+| `web` | GitHub | `Dockerfile.web` | 3000 | `seudominio` | — |
+| `partner-web` | GitHub | `Dockerfile.web` | 3000 | `parceiro.seudominio` | — |
+| `backoffice` | GitHub | `Dockerfile.web` | 3000 | `admin.seudominio` | — |
 
 **Nome interno:** no EasyPanel um serviço fala com outro por `<projeto>_<serviço>`. Com o projeto `market`, o banco é `market_postgres`, a API é `market_api` e assim por diante.
 
