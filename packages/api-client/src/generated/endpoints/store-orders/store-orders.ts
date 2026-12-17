@@ -27,8 +27,10 @@ import type {
   AcceptBody,
   ApproveReturnBody,
   AssignBody,
+  CancelNoCourierBody,
   ConfirmReceiptBody,
   CourierDto,
+  DispatchJobDto,
   GetSellerOrderMetricsParams,
   HttpValidationProblemDetails,
   ListSellerOrdersParams,
@@ -37,6 +39,7 @@ import type {
   PickupConfirmBody,
   ProblemDetails,
   ReasonBody2,
+  RequestDispatchBody,
   ReturnDto,
   SellerDeliveryDto,
   SellerOrderDto,
@@ -61,7 +64,7 @@ export type listSellerOrdersResponse200 = {
   data: SellerOrderDto[]
   status: 200
 }
-    
+
 export type listSellerOrdersResponseSuccess = (listSellerOrdersResponse200) & {
   headers: Headers;
 };
@@ -73,7 +76,7 @@ export const getListSellerOrdersUrl = (params?: ListSellerOrdersParams,) => {
   const normalizedParams = new URLSearchParams();
 
   Object.entries(params || {}).forEach(([key, value]) => {
-    
+
     if (value !== undefined) {
       normalizedParams.append(key, value === null ? 'null' : value.toString())
     }
@@ -85,13 +88,13 @@ export const getListSellerOrdersUrl = (params?: ListSellerOrdersParams,) => {
 }
 
 export const listSellerOrders = async (params?: ListSellerOrdersParams, options?: RequestInit): Promise<listSellerOrdersResponse> => {
-  
+
   return marketFetch<listSellerOrdersResponse>(getListSellerOrdersUrl(params),
-  {      
+  {
     ...options,
     method: 'GET'
-    
-    
+
+
   }
 );}
 
@@ -105,7 +108,7 @@ export const getListSellerOrdersQueryKey = (params?: ListSellerOrdersParams,) =>
     ] as const;
     }
 
-    
+
 export const getListSellerOrdersQueryOptions = <TData = Awaited<ReturnType<typeof listSellerOrders>>, TError = unknown>(params?: ListSellerOrdersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSellerOrders>>, TError, TData>>, request?: SecondParameter<typeof marketFetch>}
 ) => {
 
@@ -113,13 +116,13 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
   const queryKey =  queryOptions?.queryKey ?? getListSellerOrdersQueryKey(params);
 
-  
+
 
     const queryFn: QueryFunction<Awaited<ReturnType<typeof listSellerOrders>>> = ({ signal }) => listSellerOrders(params, { signal, ...requestOptions });
 
-      
 
-      
+
+
 
    return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listSellerOrders>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
@@ -155,7 +158,7 @@ export function useListSellerOrders<TData = Awaited<ReturnType<typeof listSeller
 
 export function useListSellerOrders<TData = Awaited<ReturnType<typeof listSellerOrders>>, TError = unknown>(
  params?: ListSellerOrdersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSellerOrders>>, TError, TData>>, request?: SecondParameter<typeof marketFetch>}
- , queryClient?: QueryClient 
+ , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getListSellerOrdersQueryOptions(params,options)
@@ -179,7 +182,7 @@ export type getSellerOrderResponse404 = {
   data: ProblemDetails
   status: 404
 }
-    
+
 export type getSellerOrderResponseSuccess = (getSellerOrderResponse200) & {
   headers: Headers;
 };
@@ -192,19 +195,19 @@ export type getSellerOrderResponse = (getSellerOrderResponseSuccess | getSellerO
 export const getGetSellerOrderUrl = (id: string,) => {
 
 
-  
+
 
   return `/api/v1/seller/orders/${id}`
 }
 
 export const getSellerOrder = async (id: string, options?: RequestInit): Promise<getSellerOrderResponse> => {
-  
+
   return marketFetch<getSellerOrderResponse>(getGetSellerOrderUrl(id),
-  {      
+  {
     ...options,
     method: 'GET'
-    
-    
+
+
   }
 );}
 
@@ -218,7 +221,7 @@ export const getGetSellerOrderQueryKey = (id?: string,) => {
     ] as const;
     }
 
-    
+
 export const getGetSellerOrderQueryOptions = <TData = Awaited<ReturnType<typeof getSellerOrder>>, TError = ProblemDetails>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSellerOrder>>, TError, TData>>, request?: SecondParameter<typeof marketFetch>}
 ) => {
 
@@ -226,13 +229,13 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
   const queryKey =  queryOptions?.queryKey ?? getGetSellerOrderQueryKey(id);
 
-  
+
 
     const queryFn: QueryFunction<Awaited<ReturnType<typeof getSellerOrder>>> = ({ signal }) => getSellerOrder(id, { signal, ...requestOptions });
 
-      
 
-      
+
+
 
    return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getSellerOrder>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
@@ -268,7 +271,7 @@ export function useGetSellerOrder<TData = Awaited<ReturnType<typeof getSellerOrd
 
 export function useGetSellerOrder<TData = Awaited<ReturnType<typeof getSellerOrder>>, TError = ProblemDetails>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSellerOrder>>, TError, TData>>, request?: SecondParameter<typeof marketFetch>}
- , queryClient?: QueryClient 
+ , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getGetSellerOrderQueryOptions(id,options)
@@ -287,7 +290,7 @@ export type acceptOrderResponse200 = {
   data: SellerOrderDto
   status: 200
 }
-    
+
 export type acceptOrderResponseSuccess = (acceptOrderResponse200) & {
   headers: Headers;
 };
@@ -298,16 +301,16 @@ export type acceptOrderResponse = (acceptOrderResponseSuccess)
 export const getAcceptOrderUrl = (id: string,) => {
 
 
-  
+
 
   return `/api/v1/seller/orders/${id}/accept`
 }
 
 export const acceptOrder = async (id: string,
     acceptBody: AcceptBody, options?: RequestInit): Promise<acceptOrderResponse> => {
-  
+
   return marketFetch<acceptOrderResponse>(getAcceptOrderUrl(id),
-  {      
+  {
     ...options,
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...options?.headers },
@@ -330,7 +333,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       : {...options, mutation: {...options.mutation, mutationKey}}
       : {mutation: { mutationKey, }, request: undefined};
 
-      
+
 
 
       const mutationFn: MutationFunction<Awaited<ReturnType<typeof acceptOrder>>, {id: string;data: AcceptBody}> = (props) => {
@@ -339,7 +342,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
           return  acceptOrder(id,data,requestOptions)
         }
 
-        
+
 
 
   return  { mutationFn, ...mutationOptions }}
@@ -365,7 +368,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
   data: SellerOrderDto
   status: 200
 }
-    
+
 export type rejectOrderResponseSuccess = (rejectOrderResponse200) & {
   headers: Headers;
 };
@@ -376,16 +379,16 @@ export type rejectOrderResponse = (rejectOrderResponseSuccess)
 export const getRejectOrderUrl = (id: string,) => {
 
 
-  
+
 
   return `/api/v1/seller/orders/${id}/reject`
 }
 
 export const rejectOrder = async (id: string,
     reasonBody2: ReasonBody2, options?: RequestInit): Promise<rejectOrderResponse> => {
-  
+
   return marketFetch<rejectOrderResponse>(getRejectOrderUrl(id),
-  {      
+  {
     ...options,
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...options?.headers },
@@ -408,7 +411,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       : {...options, mutation: {...options.mutation, mutationKey}}
       : {mutation: { mutationKey, }, request: undefined};
 
-      
+
 
 
       const mutationFn: MutationFunction<Awaited<ReturnType<typeof rejectOrder>>, {id: string;data: ReasonBody2}> = (props) => {
@@ -417,7 +420,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
           return  rejectOrder(id,data,requestOptions)
         }
 
-        
+
 
 
   return  { mutationFn, ...mutationOptions }}
@@ -443,7 +446,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
   data: SellerOrderDto
   status: 200
 }
-    
+
 export type markOrderPreparingResponseSuccess = (markOrderPreparingResponse200) & {
   headers: Headers;
 };
@@ -454,19 +457,19 @@ export type markOrderPreparingResponse = (markOrderPreparingResponseSuccess)
 export const getMarkOrderPreparingUrl = (id: string,) => {
 
 
-  
+
 
   return `/api/v1/seller/orders/${id}/preparing`
 }
 
 export const markOrderPreparing = async (id: string, options?: RequestInit): Promise<markOrderPreparingResponse> => {
-  
+
   return marketFetch<markOrderPreparingResponse>(getMarkOrderPreparingUrl(id),
-  {      
+  {
     ...options,
     method: 'POST'
-    
-    
+
+
   }
 );}
 
@@ -484,7 +487,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       : {...options, mutation: {...options.mutation, mutationKey}}
       : {mutation: { mutationKey, }, request: undefined};
 
-      
+
 
 
       const mutationFn: MutationFunction<Awaited<ReturnType<typeof markOrderPreparing>>, {id: string}> = (props) => {
@@ -493,13 +496,13 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
           return  markOrderPreparing(id,requestOptions)
         }
 
-        
+
 
 
   return  { mutationFn, ...mutationOptions }}
 
     export type MarkOrderPreparingMutationResult = NonNullable<Awaited<ReturnType<typeof markOrderPreparing>>>
-    
+
     export type MarkOrderPreparingMutationError = unknown
 
     export const useMarkOrderPreparing = <TError = unknown,
@@ -519,7 +522,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
   data: SellerOrderDto
   status: 200
 }
-    
+
 export type markOrderReadyResponseSuccess = (markOrderReadyResponse200) & {
   headers: Headers;
 };
@@ -530,19 +533,19 @@ export type markOrderReadyResponse = (markOrderReadyResponseSuccess)
 export const getMarkOrderReadyUrl = (id: string,) => {
 
 
-  
+
 
   return `/api/v1/seller/orders/${id}/ready`
 }
 
 export const markOrderReady = async (id: string, options?: RequestInit): Promise<markOrderReadyResponse> => {
-  
+
   return marketFetch<markOrderReadyResponse>(getMarkOrderReadyUrl(id),
-  {      
+  {
     ...options,
     method: 'POST'
-    
-    
+
+
   }
 );}
 
@@ -560,7 +563,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       : {...options, mutation: {...options.mutation, mutationKey}}
       : {mutation: { mutationKey, }, request: undefined};
 
-      
+
 
 
       const mutationFn: MutationFunction<Awaited<ReturnType<typeof markOrderReady>>, {id: string}> = (props) => {
@@ -569,13 +572,13 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
           return  markOrderReady(id,requestOptions)
         }
 
-        
+
 
 
   return  { mutationFn, ...mutationOptions }}
 
     export type MarkOrderReadyMutationResult = NonNullable<Awaited<ReturnType<typeof markOrderReady>>>
-    
+
     export type MarkOrderReadyMutationError = unknown
 
     export const useMarkOrderReady = <TError = unknown,
@@ -595,7 +598,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
   data: SellerOrderDto
   status: 200
 }
-    
+
 export type cancelOrderByStoreResponseSuccess = (cancelOrderByStoreResponse200) & {
   headers: Headers;
 };
@@ -606,16 +609,16 @@ export type cancelOrderByStoreResponse = (cancelOrderByStoreResponseSuccess)
 export const getCancelOrderByStoreUrl = (id: string,) => {
 
 
-  
+
 
   return `/api/v1/seller/orders/${id}/cancel`
 }
 
 export const cancelOrderByStore = async (id: string,
     reasonBody2: ReasonBody2, options?: RequestInit): Promise<cancelOrderByStoreResponse> => {
-  
+
   return marketFetch<cancelOrderByStoreResponse>(getCancelOrderByStoreUrl(id),
-  {      
+  {
     ...options,
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...options?.headers },
@@ -638,7 +641,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       : {...options, mutation: {...options.mutation, mutationKey}}
       : {mutation: { mutationKey, }, request: undefined};
 
-      
+
 
 
       const mutationFn: MutationFunction<Awaited<ReturnType<typeof cancelOrderByStore>>, {id: string;data: ReasonBody2}> = (props) => {
@@ -647,7 +650,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
           return  cancelOrderByStore(id,data,requestOptions)
         }
 
-        
+
 
 
   return  { mutationFn, ...mutationOptions }}
@@ -673,7 +676,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
   data: SellerOrderDto
   status: 200
 }
-    
+
 export type removeOrderLineResponseSuccess = (removeOrderLineResponse200) & {
   headers: Headers;
 };
@@ -685,7 +688,7 @@ export const getRemoveOrderLineUrl = (id: string,
     lineId: string,) => {
 
 
-  
+
 
   return `/api/v1/seller/orders/${id}/lines/${lineId}/remove`
 }
@@ -693,9 +696,9 @@ export const getRemoveOrderLineUrl = (id: string,
 export const removeOrderLine = async (id: string,
     lineId: string,
     reasonBody2: ReasonBody2, options?: RequestInit): Promise<removeOrderLineResponse> => {
-  
+
   return marketFetch<removeOrderLineResponse>(getRemoveOrderLineUrl(id,lineId),
-  {      
+  {
     ...options,
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...options?.headers },
@@ -718,7 +721,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       : {...options, mutation: {...options.mutation, mutationKey}}
       : {mutation: { mutationKey, }, request: undefined};
 
-      
+
 
 
       const mutationFn: MutationFunction<Awaited<ReturnType<typeof removeOrderLine>>, {id: string;lineId: string;data: ReasonBody2}> = (props) => {
@@ -727,7 +730,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
           return  removeOrderLine(id,lineId,data,requestOptions)
         }
 
-        
+
 
 
   return  { mutationFn, ...mutationOptions }}
@@ -753,7 +756,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
   data: SellerOrderDto
   status: 200
 }
-    
+
 export type proposeSubstitutionResponseSuccess = (proposeSubstitutionResponse200) & {
   headers: Headers;
 };
@@ -765,7 +768,7 @@ export const getProposeSubstitutionUrl = (id: string,
     lineId: string,) => {
 
 
-  
+
 
   return `/api/v1/seller/orders/${id}/lines/${lineId}/substitution`
 }
@@ -773,9 +776,9 @@ export const getProposeSubstitutionUrl = (id: string,
 export const proposeSubstitution = async (id: string,
     lineId: string,
     substitutionBody: SubstitutionBody, options?: RequestInit): Promise<proposeSubstitutionResponse> => {
-  
+
   return marketFetch<proposeSubstitutionResponse>(getProposeSubstitutionUrl(id,lineId),
-  {      
+  {
     ...options,
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...options?.headers },
@@ -798,7 +801,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       : {...options, mutation: {...options.mutation, mutationKey}}
       : {mutation: { mutationKey, }, request: undefined};
 
-      
+
 
 
       const mutationFn: MutationFunction<Awaited<ReturnType<typeof proposeSubstitution>>, {id: string;lineId: string;data: SubstitutionBody}> = (props) => {
@@ -807,7 +810,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
           return  proposeSubstitution(id,lineId,data,requestOptions)
         }
 
-        
+
 
 
   return  { mutationFn, ...mutationOptions }}
@@ -833,7 +836,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
   data: OrderSettingsDto
   status: 200
 }
-    
+
 export type getOrderSettingsResponseSuccess = (getOrderSettingsResponse200) & {
   headers: Headers;
 };
@@ -844,19 +847,19 @@ export type getOrderSettingsResponse = (getOrderSettingsResponseSuccess)
 export const getGetOrderSettingsUrl = () => {
 
 
-  
+
 
   return `/api/v1/seller/order-settings`
 }
 
 export const getOrderSettings = async ( options?: RequestInit): Promise<getOrderSettingsResponse> => {
-  
+
   return marketFetch<getOrderSettingsResponse>(getGetOrderSettingsUrl(),
-  {      
+  {
     ...options,
     method: 'GET'
-    
-    
+
+
   }
 );}
 
@@ -870,7 +873,7 @@ export const getGetOrderSettingsQueryKey = () => {
     ] as const;
     }
 
-    
+
 export const getGetOrderSettingsQueryOptions = <TData = Awaited<ReturnType<typeof getOrderSettings>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrderSettings>>, TError, TData>>, request?: SecondParameter<typeof marketFetch>}
 ) => {
 
@@ -878,13 +881,13 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
   const queryKey =  queryOptions?.queryKey ?? getGetOrderSettingsQueryKey();
 
-  
+
 
     const queryFn: QueryFunction<Awaited<ReturnType<typeof getOrderSettings>>> = ({ signal }) => getOrderSettings({ signal, ...requestOptions });
 
-      
 
-      
+
+
 
    return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getOrderSettings>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
@@ -920,7 +923,7 @@ export function useGetOrderSettings<TData = Awaited<ReturnType<typeof getOrderSe
 
 export function useGetOrderSettings<TData = Awaited<ReturnType<typeof getOrderSettings>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrderSettings>>, TError, TData>>, request?: SecondParameter<typeof marketFetch>}
- , queryClient?: QueryClient 
+ , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getGetOrderSettingsQueryOptions(options)
@@ -944,7 +947,7 @@ export type updateOrderSettingsResponse400 = {
   data: HttpValidationProblemDetails
   status: 400
 }
-    
+
 export type updateOrderSettingsResponseSuccess = (updateOrderSettingsResponse204) & {
   headers: Headers;
 };
@@ -957,15 +960,15 @@ export type updateOrderSettingsResponse = (updateOrderSettingsResponseSuccess | 
 export const getUpdateOrderSettingsUrl = () => {
 
 
-  
+
 
   return `/api/v1/seller/order-settings`
 }
 
 export const updateOrderSettings = async (updateOrderSettingsCommand: UpdateOrderSettingsCommand, options?: RequestInit): Promise<updateOrderSettingsResponse> => {
-  
+
   return marketFetch<updateOrderSettingsResponse>(getUpdateOrderSettingsUrl(),
-  {      
+  {
     ...options,
     method: 'PUT',
     headers: { 'Content-Type': 'application/json', ...options?.headers },
@@ -988,7 +991,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       : {...options, mutation: {...options.mutation, mutationKey}}
       : {mutation: { mutationKey, }, request: undefined};
 
-      
+
 
 
       const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateOrderSettings>>, {data: UpdateOrderSettingsCommand}> = (props) => {
@@ -997,7 +1000,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
           return  updateOrderSettings(data,requestOptions)
         }
 
-        
+
 
 
   return  { mutationFn, ...mutationOptions }}
@@ -1023,7 +1026,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
   data: SellerOrderMetricsDto
   status: 200
 }
-    
+
 export type getSellerOrderMetricsResponseSuccess = (getSellerOrderMetricsResponse200) & {
   headers: Headers;
 };
@@ -1035,7 +1038,7 @@ export const getGetSellerOrderMetricsUrl = (params?: GetSellerOrderMetricsParams
   const normalizedParams = new URLSearchParams();
 
   Object.entries(params || {}).forEach(([key, value]) => {
-    
+
     if (value !== undefined) {
       normalizedParams.append(key, value === null ? 'null' : value.toString())
     }
@@ -1047,13 +1050,13 @@ export const getGetSellerOrderMetricsUrl = (params?: GetSellerOrderMetricsParams
 }
 
 export const getSellerOrderMetrics = async (params?: GetSellerOrderMetricsParams, options?: RequestInit): Promise<getSellerOrderMetricsResponse> => {
-  
+
   return marketFetch<getSellerOrderMetricsResponse>(getGetSellerOrderMetricsUrl(params),
-  {      
+  {
     ...options,
     method: 'GET'
-    
-    
+
+
   }
 );}
 
@@ -1067,7 +1070,7 @@ export const getGetSellerOrderMetricsQueryKey = (params?: GetSellerOrderMetricsP
     ] as const;
     }
 
-    
+
 export const getGetSellerOrderMetricsQueryOptions = <TData = Awaited<ReturnType<typeof getSellerOrderMetrics>>, TError = unknown>(params?: GetSellerOrderMetricsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSellerOrderMetrics>>, TError, TData>>, request?: SecondParameter<typeof marketFetch>}
 ) => {
 
@@ -1075,13 +1078,13 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
   const queryKey =  queryOptions?.queryKey ?? getGetSellerOrderMetricsQueryKey(params);
 
-  
+
 
     const queryFn: QueryFunction<Awaited<ReturnType<typeof getSellerOrderMetrics>>> = ({ signal }) => getSellerOrderMetrics(params, { signal, ...requestOptions });
 
-      
 
-      
+
+
 
    return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getSellerOrderMetrics>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
@@ -1117,7 +1120,7 @@ export function useGetSellerOrderMetrics<TData = Awaited<ReturnType<typeof getSe
 
 export function useGetSellerOrderMetrics<TData = Awaited<ReturnType<typeof getSellerOrderMetrics>>, TError = unknown>(
  params?: GetSellerOrderMetricsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSellerOrderMetrics>>, TError, TData>>, request?: SecondParameter<typeof marketFetch>}
- , queryClient?: QueryClient 
+ , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getGetSellerOrderMetricsQueryOptions(params,options)
@@ -1151,7 +1154,7 @@ export type confirmOrderPickupResponse409 = {
   data: ProblemDetails
   status: 409
 }
-    
+
 export type confirmOrderPickupResponseSuccess = (confirmOrderPickupResponse200) & {
   headers: Headers;
 };
@@ -1164,16 +1167,16 @@ export type confirmOrderPickupResponse = (confirmOrderPickupResponseSuccess | co
 export const getConfirmOrderPickupUrl = (id: string,) => {
 
 
-  
+
 
   return `/api/v1/seller/orders/${id}/pickup-confirm`
 }
 
 export const confirmOrderPickup = async (id: string,
     pickupConfirmBody: PickupConfirmBody, options?: RequestInit): Promise<confirmOrderPickupResponse> => {
-  
+
   return marketFetch<confirmOrderPickupResponse>(getConfirmOrderPickupUrl(id),
-  {      
+  {
     ...options,
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...options?.headers },
@@ -1196,7 +1199,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       : {...options, mutation: {...options.mutation, mutationKey}}
       : {mutation: { mutationKey, }, request: undefined};
 
-      
+
 
 
       const mutationFn: MutationFunction<Awaited<ReturnType<typeof confirmOrderPickup>>, {id: string;data: PickupConfirmBody}> = (props) => {
@@ -1205,7 +1208,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
           return  confirmOrderPickup(id,data,requestOptions)
         }
 
-        
+
 
 
   return  { mutationFn, ...mutationOptions }}
@@ -1231,7 +1234,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
   data: ReturnDto[]
   status: 200
 }
-    
+
 export type listSellerReturnsResponseSuccess = (listSellerReturnsResponse200) & {
   headers: Headers;
 };
@@ -1243,7 +1246,7 @@ export const getListSellerReturnsUrl = (params?: ListSellerReturnsParams,) => {
   const normalizedParams = new URLSearchParams();
 
   Object.entries(params || {}).forEach(([key, value]) => {
-    
+
     if (value !== undefined) {
       normalizedParams.append(key, value === null ? 'null' : value.toString())
     }
@@ -1255,13 +1258,13 @@ export const getListSellerReturnsUrl = (params?: ListSellerReturnsParams,) => {
 }
 
 export const listSellerReturns = async (params?: ListSellerReturnsParams, options?: RequestInit): Promise<listSellerReturnsResponse> => {
-  
+
   return marketFetch<listSellerReturnsResponse>(getListSellerReturnsUrl(params),
-  {      
+  {
     ...options,
     method: 'GET'
-    
-    
+
+
   }
 );}
 
@@ -1275,7 +1278,7 @@ export const getListSellerReturnsQueryKey = (params?: ListSellerReturnsParams,) 
     ] as const;
     }
 
-    
+
 export const getListSellerReturnsQueryOptions = <TData = Awaited<ReturnType<typeof listSellerReturns>>, TError = unknown>(params?: ListSellerReturnsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSellerReturns>>, TError, TData>>, request?: SecondParameter<typeof marketFetch>}
 ) => {
 
@@ -1283,13 +1286,13 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
   const queryKey =  queryOptions?.queryKey ?? getListSellerReturnsQueryKey(params);
 
-  
+
 
     const queryFn: QueryFunction<Awaited<ReturnType<typeof listSellerReturns>>> = ({ signal }) => listSellerReturns(params, { signal, ...requestOptions });
 
-      
 
-      
+
+
 
    return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listSellerReturns>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
@@ -1325,7 +1328,7 @@ export function useListSellerReturns<TData = Awaited<ReturnType<typeof listSelle
 
 export function useListSellerReturns<TData = Awaited<ReturnType<typeof listSellerReturns>>, TError = unknown>(
  params?: ListSellerReturnsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSellerReturns>>, TError, TData>>, request?: SecondParameter<typeof marketFetch>}
- , queryClient?: QueryClient 
+ , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getListSellerReturnsQueryOptions(params,options)
@@ -1349,7 +1352,7 @@ export type getSellerReturnResponse404 = {
   data: ProblemDetails
   status: 404
 }
-    
+
 export type getSellerReturnResponseSuccess = (getSellerReturnResponse200) & {
   headers: Headers;
 };
@@ -1362,19 +1365,19 @@ export type getSellerReturnResponse = (getSellerReturnResponseSuccess | getSelle
 export const getGetSellerReturnUrl = (id: string,) => {
 
 
-  
+
 
   return `/api/v1/seller/returns/${id}`
 }
 
 export const getSellerReturn = async (id: string, options?: RequestInit): Promise<getSellerReturnResponse> => {
-  
+
   return marketFetch<getSellerReturnResponse>(getGetSellerReturnUrl(id),
-  {      
+  {
     ...options,
     method: 'GET'
-    
-    
+
+
   }
 );}
 
@@ -1388,7 +1391,7 @@ export const getGetSellerReturnQueryKey = (id?: string,) => {
     ] as const;
     }
 
-    
+
 export const getGetSellerReturnQueryOptions = <TData = Awaited<ReturnType<typeof getSellerReturn>>, TError = ProblemDetails>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSellerReturn>>, TError, TData>>, request?: SecondParameter<typeof marketFetch>}
 ) => {
 
@@ -1396,13 +1399,13 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
   const queryKey =  queryOptions?.queryKey ?? getGetSellerReturnQueryKey(id);
 
-  
+
 
     const queryFn: QueryFunction<Awaited<ReturnType<typeof getSellerReturn>>> = ({ signal }) => getSellerReturn(id, { signal, ...requestOptions });
 
-      
 
-      
+
+
 
    return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getSellerReturn>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
@@ -1438,7 +1441,7 @@ export function useGetSellerReturn<TData = Awaited<ReturnType<typeof getSellerRe
 
 export function useGetSellerReturn<TData = Awaited<ReturnType<typeof getSellerReturn>>, TError = ProblemDetails>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSellerReturn>>, TError, TData>>, request?: SecondParameter<typeof marketFetch>}
- , queryClient?: QueryClient 
+ , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getGetSellerReturnQueryOptions(id,options)
@@ -1472,7 +1475,7 @@ export type approveReturnResponse409 = {
   data: ProblemDetails
   status: 409
 }
-    
+
 export type approveReturnResponseSuccess = (approveReturnResponse200) & {
   headers: Headers;
 };
@@ -1485,16 +1488,16 @@ export type approveReturnResponse = (approveReturnResponseSuccess | approveRetur
 export const getApproveReturnUrl = (id: string,) => {
 
 
-  
+
 
   return `/api/v1/seller/returns/${id}/approve`
 }
 
 export const approveReturn = async (id: string,
     approveReturnBody: ApproveReturnBody, options?: RequestInit): Promise<approveReturnResponse> => {
-  
+
   return marketFetch<approveReturnResponse>(getApproveReturnUrl(id),
-  {      
+  {
     ...options,
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...options?.headers },
@@ -1517,7 +1520,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       : {...options, mutation: {...options.mutation, mutationKey}}
       : {mutation: { mutationKey, }, request: undefined};
 
-      
+
 
 
       const mutationFn: MutationFunction<Awaited<ReturnType<typeof approveReturn>>, {id: string;data: ApproveReturnBody}> = (props) => {
@@ -1526,7 +1529,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
           return  approveReturn(id,data,requestOptions)
         }
 
-        
+
 
 
   return  { mutationFn, ...mutationOptions }}
@@ -1567,7 +1570,7 @@ export type rejectReturnResponse409 = {
   data: ProblemDetails
   status: 409
 }
-    
+
 export type rejectReturnResponseSuccess = (rejectReturnResponse200) & {
   headers: Headers;
 };
@@ -1580,16 +1583,16 @@ export type rejectReturnResponse = (rejectReturnResponseSuccess | rejectReturnRe
 export const getRejectReturnUrl = (id: string,) => {
 
 
-  
+
 
   return `/api/v1/seller/returns/${id}/reject`
 }
 
 export const rejectReturn = async (id: string,
     reasonBody2: ReasonBody2, options?: RequestInit): Promise<rejectReturnResponse> => {
-  
+
   return marketFetch<rejectReturnResponse>(getRejectReturnUrl(id),
-  {      
+  {
     ...options,
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...options?.headers },
@@ -1612,7 +1615,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       : {...options, mutation: {...options.mutation, mutationKey}}
       : {mutation: { mutationKey, }, request: undefined};
 
-      
+
 
 
       const mutationFn: MutationFunction<Awaited<ReturnType<typeof rejectReturn>>, {id: string;data: ReasonBody2}> = (props) => {
@@ -1621,7 +1624,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
           return  rejectReturn(id,data,requestOptions)
         }
 
-        
+
 
 
   return  { mutationFn, ...mutationOptions }}
@@ -1662,7 +1665,7 @@ export type updateReturnLogisticsResponse409 = {
   data: ProblemDetails
   status: 409
 }
-    
+
 export type updateReturnLogisticsResponseSuccess = (updateReturnLogisticsResponse200) & {
   headers: Headers;
 };
@@ -1675,16 +1678,16 @@ export type updateReturnLogisticsResponse = (updateReturnLogisticsResponseSucces
 export const getUpdateReturnLogisticsUrl = (id: string,) => {
 
 
-  
+
 
   return `/api/v1/seller/returns/${id}/logistics`
 }
 
 export const updateReturnLogistics = async (id: string,
     updateLogisticsBody: UpdateLogisticsBody, options?: RequestInit): Promise<updateReturnLogisticsResponse> => {
-  
+
   return marketFetch<updateReturnLogisticsResponse>(getUpdateReturnLogisticsUrl(id),
-  {      
+  {
     ...options,
     method: 'PUT',
     headers: { 'Content-Type': 'application/json', ...options?.headers },
@@ -1707,7 +1710,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       : {...options, mutation: {...options.mutation, mutationKey}}
       : {mutation: { mutationKey, }, request: undefined};
 
-      
+
 
 
       const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateReturnLogistics>>, {id: string;data: UpdateLogisticsBody}> = (props) => {
@@ -1716,7 +1719,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
           return  updateReturnLogistics(id,data,requestOptions)
         }
 
-        
+
 
 
   return  { mutationFn, ...mutationOptions }}
@@ -1752,7 +1755,7 @@ export type confirmReturnReceiptResponse409 = {
   data: ProblemDetails
   status: 409
 }
-    
+
 export type confirmReturnReceiptResponseSuccess = (confirmReturnReceiptResponse200) & {
   headers: Headers;
 };
@@ -1765,16 +1768,16 @@ export type confirmReturnReceiptResponse = (confirmReturnReceiptResponseSuccess 
 export const getConfirmReturnReceiptUrl = (id: string,) => {
 
 
-  
+
 
   return `/api/v1/seller/returns/${id}/confirm-receipt`
 }
 
 export const confirmReturnReceipt = async (id: string,
     confirmReceiptBody: ConfirmReceiptBody, options?: RequestInit): Promise<confirmReturnReceiptResponse> => {
-  
+
   return marketFetch<confirmReturnReceiptResponse>(getConfirmReturnReceiptUrl(id),
-  {      
+  {
     ...options,
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...options?.headers },
@@ -1797,7 +1800,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       : {...options, mutation: {...options.mutation, mutationKey}}
       : {mutation: { mutationKey, }, request: undefined};
 
-      
+
 
 
       const mutationFn: MutationFunction<Awaited<ReturnType<typeof confirmReturnReceipt>>, {id: string;data: ConfirmReceiptBody}> = (props) => {
@@ -1806,7 +1809,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
           return  confirmReturnReceipt(id,data,requestOptions)
         }
 
-        
+
 
 
   return  { mutationFn, ...mutationOptions }}
@@ -1832,7 +1835,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
   data: CourierDto[]
   status: 200
 }
-    
+
 export type listCouriersResponseSuccess = (listCouriersResponse200) & {
   headers: Headers;
 };
@@ -1843,19 +1846,19 @@ export type listCouriersResponse = (listCouriersResponseSuccess)
 export const getListCouriersUrl = () => {
 
 
-  
+
 
   return `/api/v1/seller/couriers`
 }
 
 export const listCouriers = async ( options?: RequestInit): Promise<listCouriersResponse> => {
-  
+
   return marketFetch<listCouriersResponse>(getListCouriersUrl(),
-  {      
+  {
     ...options,
     method: 'GET'
-    
-    
+
+
   }
 );}
 
@@ -1869,7 +1872,7 @@ export const getListCouriersQueryKey = () => {
     ] as const;
     }
 
-    
+
 export const getListCouriersQueryOptions = <TData = Awaited<ReturnType<typeof listCouriers>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCouriers>>, TError, TData>>, request?: SecondParameter<typeof marketFetch>}
 ) => {
 
@@ -1877,13 +1880,13 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
   const queryKey =  queryOptions?.queryKey ?? getListCouriersQueryKey();
 
-  
+
 
     const queryFn: QueryFunction<Awaited<ReturnType<typeof listCouriers>>> = ({ signal }) => listCouriers({ signal, ...requestOptions });
 
-      
 
-      
+
+
 
    return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listCouriers>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
@@ -1919,7 +1922,7 @@ export function useListCouriers<TData = Awaited<ReturnType<typeof listCouriers>>
 
 export function useListCouriers<TData = Awaited<ReturnType<typeof listCouriers>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCouriers>>, TError, TData>>, request?: SecondParameter<typeof marketFetch>}
- , queryClient?: QueryClient 
+ , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getListCouriersQueryOptions(options)
@@ -1948,7 +1951,7 @@ export type assignCourierResponse409 = {
   data: ProblemDetails
   status: 409
 }
-    
+
 export type assignCourierResponseSuccess = (assignCourierResponse200) & {
   headers: Headers;
 };
@@ -1961,16 +1964,16 @@ export type assignCourierResponse = (assignCourierResponseSuccess | assignCourie
 export const getAssignCourierUrl = (id: string,) => {
 
 
-  
+
 
   return `/api/v1/seller/orders/${id}/courier`
 }
 
 export const assignCourier = async (id: string,
     assignBody: AssignBody, options?: RequestInit): Promise<assignCourierResponse> => {
-  
+
   return marketFetch<assignCourierResponse>(getAssignCourierUrl(id),
-  {      
+  {
     ...options,
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...options?.headers },
@@ -1993,7 +1996,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       : {...options, mutation: {...options.mutation, mutationKey}}
       : {mutation: { mutationKey, }, request: undefined};
 
-      
+
 
 
       const mutationFn: MutationFunction<Awaited<ReturnType<typeof assignCourier>>, {id: string;data: AssignBody}> = (props) => {
@@ -2002,7 +2005,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
           return  assignCourier(id,data,requestOptions)
         }
 
-        
+
 
 
   return  { mutationFn, ...mutationOptions }}
@@ -2033,7 +2036,7 @@ export type getOrderDeliveryResponse404 = {
   data: ProblemDetails
   status: 404
 }
-    
+
 export type getOrderDeliveryResponseSuccess = (getOrderDeliveryResponse200) & {
   headers: Headers;
 };
@@ -2046,19 +2049,19 @@ export type getOrderDeliveryResponse = (getOrderDeliveryResponseSuccess | getOrd
 export const getGetOrderDeliveryUrl = (id: string,) => {
 
 
-  
+
 
   return `/api/v1/seller/orders/${id}/delivery`
 }
 
 export const getOrderDelivery = async (id: string, options?: RequestInit): Promise<getOrderDeliveryResponse> => {
-  
+
   return marketFetch<getOrderDeliveryResponse>(getGetOrderDeliveryUrl(id),
-  {      
+  {
     ...options,
     method: 'GET'
-    
-    
+
+
   }
 );}
 
@@ -2072,7 +2075,7 @@ export const getGetOrderDeliveryQueryKey = (id?: string,) => {
     ] as const;
     }
 
-    
+
 export const getGetOrderDeliveryQueryOptions = <TData = Awaited<ReturnType<typeof getOrderDelivery>>, TError = ProblemDetails>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrderDelivery>>, TError, TData>>, request?: SecondParameter<typeof marketFetch>}
 ) => {
 
@@ -2080,13 +2083,13 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
   const queryKey =  queryOptions?.queryKey ?? getGetOrderDeliveryQueryKey(id);
 
-  
+
 
     const queryFn: QueryFunction<Awaited<ReturnType<typeof getOrderDelivery>>> = ({ signal }) => getOrderDelivery(id, { signal, ...requestOptions });
 
-      
 
-      
+
+
 
    return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getOrderDelivery>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
@@ -2122,7 +2125,7 @@ export function useGetOrderDelivery<TData = Awaited<ReturnType<typeof getOrderDe
 
 export function useGetOrderDelivery<TData = Awaited<ReturnType<typeof getOrderDelivery>>, TError = ProblemDetails>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrderDelivery>>, TError, TData>>, request?: SecondParameter<typeof marketFetch>}
- , queryClient?: QueryClient 
+ , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getGetOrderDeliveryQueryOptions(id,options)
@@ -2146,7 +2149,7 @@ export type getDeliveryProofPhotoResponse404 = {
   data: ProblemDetails
   status: 404
 }
-    
+
 export type getDeliveryProofPhotoResponseSuccess = (getDeliveryProofPhotoResponse200) & {
   headers: Headers;
 };
@@ -2159,19 +2162,19 @@ export type getDeliveryProofPhotoResponse = (getDeliveryProofPhotoResponseSucces
 export const getGetDeliveryProofPhotoUrl = (id: string,) => {
 
 
-  
+
 
   return `/api/v1/seller/orders/${id}/delivery/proof`
 }
 
 export const getDeliveryProofPhoto = async (id: string, options?: RequestInit): Promise<getDeliveryProofPhotoResponse> => {
-  
+
   return marketFetch<getDeliveryProofPhotoResponse>(getGetDeliveryProofPhotoUrl(id),
-  {      
+  {
     ...options,
     method: 'GET'
-    
-    
+
+
   }
 );}
 
@@ -2185,7 +2188,7 @@ export const getGetDeliveryProofPhotoQueryKey = (id?: string,) => {
     ] as const;
     }
 
-    
+
 export const getGetDeliveryProofPhotoQueryOptions = <TData = Awaited<ReturnType<typeof getDeliveryProofPhoto>>, TError = ProblemDetails>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDeliveryProofPhoto>>, TError, TData>>, request?: SecondParameter<typeof marketFetch>}
 ) => {
 
@@ -2193,13 +2196,13 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
   const queryKey =  queryOptions?.queryKey ?? getGetDeliveryProofPhotoQueryKey(id);
 
-  
+
 
     const queryFn: QueryFunction<Awaited<ReturnType<typeof getDeliveryProofPhoto>>> = ({ signal }) => getDeliveryProofPhoto(id, { signal, ...requestOptions });
 
-      
 
-      
+
+
 
    return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getDeliveryProofPhoto>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
@@ -2235,7 +2238,7 @@ export function useGetDeliveryProofPhoto<TData = Awaited<ReturnType<typeof getDe
 
 export function useGetDeliveryProofPhoto<TData = Awaited<ReturnType<typeof getDeliveryProofPhoto>>, TError = ProblemDetails>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDeliveryProofPhoto>>, TError, TData>>, request?: SecondParameter<typeof marketFetch>}
- , queryClient?: QueryClient 
+ , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getGetDeliveryProofPhotoQueryOptions(id,options)
@@ -2250,3 +2253,384 @@ export function useGetDeliveryProofPhoto<TData = Awaited<ReturnType<typeof getDe
 
 
 
+export type requestNetworkDispatchResponse200 = {
+  data: DispatchJobDto
+  status: 200
+}
+
+export type requestNetworkDispatchResponse409 = {
+  data: ProblemDetails
+  status: 409
+}
+
+export type requestNetworkDispatchResponse422 = {
+  data: ProblemDetails
+  status: 422
+}
+
+export type requestNetworkDispatchResponseSuccess = (requestNetworkDispatchResponse200) & {
+  headers: Headers;
+};
+export type requestNetworkDispatchResponseError = (requestNetworkDispatchResponse409 | requestNetworkDispatchResponse422) & {
+  headers: Headers;
+};
+
+export type requestNetworkDispatchResponse = (requestNetworkDispatchResponseSuccess | requestNetworkDispatchResponseError)
+
+export const getRequestNetworkDispatchUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/seller/orders/${id}/dispatch-network`
+}
+
+export const requestNetworkDispatch = async (id: string,
+    requestDispatchBody: RequestDispatchBody, options?: RequestInit): Promise<requestNetworkDispatchResponse> => {
+
+  return marketFetch<requestNetworkDispatchResponse>(getRequestNetworkDispatchUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      requestDispatchBody,)
+  }
+);}
+
+
+
+
+export const getRequestNetworkDispatchMutationOptions = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestNetworkDispatch>>, TError,{id: string;data: RequestDispatchBody}, TContext>, request?: SecondParameter<typeof marketFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof requestNetworkDispatch>>, TError,{id: string;data: RequestDispatchBody}, TContext> => {
+
+const mutationKey = ['requestNetworkDispatch'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof requestNetworkDispatch>>, {id: string;data: RequestDispatchBody}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  requestNetworkDispatch(id,data,requestOptions)
+        }
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RequestNetworkDispatchMutationResult = NonNullable<Awaited<ReturnType<typeof requestNetworkDispatch>>>
+    export type RequestNetworkDispatchMutationBody = RequestDispatchBody
+    export type RequestNetworkDispatchMutationError = ProblemDetails
+
+    export const useRequestNetworkDispatch = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestNetworkDispatch>>, TError,{id: string;data: RequestDispatchBody}, TContext>, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof requestNetworkDispatch>>,
+        TError,
+        {id: string;data: RequestDispatchBody},
+        TContext
+      > => {
+
+      const mutationOptions = getRequestNetworkDispatchMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type getOrderDispatchStatusResponse200 = {
+  data: DispatchJobDto
+  status: 200
+}
+
+export type getOrderDispatchStatusResponse404 = {
+  data: ProblemDetails
+  status: 404
+}
+
+export type getOrderDispatchStatusResponseSuccess = (getOrderDispatchStatusResponse200) & {
+  headers: Headers;
+};
+export type getOrderDispatchStatusResponseError = (getOrderDispatchStatusResponse404) & {
+  headers: Headers;
+};
+
+export type getOrderDispatchStatusResponse = (getOrderDispatchStatusResponseSuccess | getOrderDispatchStatusResponseError)
+
+export const getGetOrderDispatchStatusUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/seller/orders/${id}/dispatch`
+}
+
+export const getOrderDispatchStatus = async (id: string, options?: RequestInit): Promise<getOrderDispatchStatusResponse> => {
+
+  return marketFetch<getOrderDispatchStatusResponse>(getGetOrderDispatchStatusUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetOrderDispatchStatusQueryKey = (id?: string,) => {
+    return [
+    `/api/v1/seller/orders/${id}/dispatch`
+    ] as const;
+    }
+
+
+export const getGetOrderDispatchStatusQueryOptions = <TData = Awaited<ReturnType<typeof getOrderDispatchStatus>>, TError = ProblemDetails>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrderDispatchStatus>>, TError, TData>>, request?: SecondParameter<typeof marketFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetOrderDispatchStatusQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getOrderDispatchStatus>>> = ({ signal }) => getOrderDispatchStatus(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getOrderDispatchStatus>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetOrderDispatchStatusQueryResult = NonNullable<Awaited<ReturnType<typeof getOrderDispatchStatus>>>
+export type GetOrderDispatchStatusQueryError = ProblemDetails
+
+
+export function useGetOrderDispatchStatus<TData = Awaited<ReturnType<typeof getOrderDispatchStatus>>, TError = ProblemDetails>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrderDispatchStatus>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getOrderDispatchStatus>>,
+          TError,
+          Awaited<ReturnType<typeof getOrderDispatchStatus>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetOrderDispatchStatus<TData = Awaited<ReturnType<typeof getOrderDispatchStatus>>, TError = ProblemDetails>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrderDispatchStatus>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getOrderDispatchStatus>>,
+          TError,
+          Awaited<ReturnType<typeof getOrderDispatchStatus>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetOrderDispatchStatus<TData = Awaited<ReturnType<typeof getOrderDispatchStatus>>, TError = ProblemDetails>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrderDispatchStatus>>, TError, TData>>, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetOrderDispatchStatus<TData = Awaited<ReturnType<typeof getOrderDispatchStatus>>, TError = ProblemDetails>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrderDispatchStatus>>, TError, TData>>, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetOrderDispatchStatusQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+export type fallbackToOwnCourierResponse200 = {
+  data: DispatchJobDto
+  status: 200
+}
+
+export type fallbackToOwnCourierResponse404 = {
+  data: ProblemDetails
+  status: 404
+}
+
+export type fallbackToOwnCourierResponse409 = {
+  data: ProblemDetails
+  status: 409
+}
+
+export type fallbackToOwnCourierResponseSuccess = (fallbackToOwnCourierResponse200) & {
+  headers: Headers;
+};
+export type fallbackToOwnCourierResponseError = (fallbackToOwnCourierResponse404 | fallbackToOwnCourierResponse409) & {
+  headers: Headers;
+};
+
+export type fallbackToOwnCourierResponse = (fallbackToOwnCourierResponseSuccess | fallbackToOwnCourierResponseError)
+
+export const getFallbackToOwnCourierUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/seller/orders/${id}/fallback-own-courier`
+}
+
+export const fallbackToOwnCourier = async (id: string, options?: RequestInit): Promise<fallbackToOwnCourierResponse> => {
+
+  return marketFetch<fallbackToOwnCourierResponse>(getFallbackToOwnCourierUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+export const getFallbackToOwnCourierMutationOptions = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof fallbackToOwnCourier>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof marketFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof fallbackToOwnCourier>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['fallbackToOwnCourier'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof fallbackToOwnCourier>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  fallbackToOwnCourier(id,requestOptions)
+        }
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type FallbackToOwnCourierMutationResult = NonNullable<Awaited<ReturnType<typeof fallbackToOwnCourier>>>
+
+    export type FallbackToOwnCourierMutationError = ProblemDetails
+
+    export const useFallbackToOwnCourier = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof fallbackToOwnCourier>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof fallbackToOwnCourier>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+
+      const mutationOptions = getFallbackToOwnCourierMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type cancelOrderNoCourierResponse200 = {
+  data: DispatchJobDto
+  status: 200
+}
+
+export type cancelOrderNoCourierResponse404 = {
+  data: ProblemDetails
+  status: 404
+}
+
+export type cancelOrderNoCourierResponse409 = {
+  data: ProblemDetails
+  status: 409
+}
+
+export type cancelOrderNoCourierResponseSuccess = (cancelOrderNoCourierResponse200) & {
+  headers: Headers;
+};
+export type cancelOrderNoCourierResponseError = (cancelOrderNoCourierResponse404 | cancelOrderNoCourierResponse409) & {
+  headers: Headers;
+};
+
+export type cancelOrderNoCourierResponse = (cancelOrderNoCourierResponseSuccess | cancelOrderNoCourierResponseError)
+
+export const getCancelOrderNoCourierUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/seller/orders/${id}/cancel-no-courier`
+}
+
+export const cancelOrderNoCourier = async (id: string,
+    cancelNoCourierBody: CancelNoCourierBody, options?: RequestInit): Promise<cancelOrderNoCourierResponse> => {
+
+  return marketFetch<cancelOrderNoCourierResponse>(getCancelOrderNoCourierUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      cancelNoCourierBody,)
+  }
+);}
+
+
+
+
+export const getCancelOrderNoCourierMutationOptions = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelOrderNoCourier>>, TError,{id: string;data: CancelNoCourierBody}, TContext>, request?: SecondParameter<typeof marketFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof cancelOrderNoCourier>>, TError,{id: string;data: CancelNoCourierBody}, TContext> => {
+
+const mutationKey = ['cancelOrderNoCourier'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof cancelOrderNoCourier>>, {id: string;data: CancelNoCourierBody}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  cancelOrderNoCourier(id,data,requestOptions)
+        }
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CancelOrderNoCourierMutationResult = NonNullable<Awaited<ReturnType<typeof cancelOrderNoCourier>>>
+    export type CancelOrderNoCourierMutationBody = CancelNoCourierBody
+    export type CancelOrderNoCourierMutationError = ProblemDetails
+
+    export const useCancelOrderNoCourier = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelOrderNoCourier>>, TError,{id: string;data: CancelNoCourierBody}, TContext>, request?: SecondParameter<typeof marketFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof cancelOrderNoCourier>>,
+        TError,
+        {id: string;data: CancelNoCourierBody},
+        TContext
+      > => {
+
+      const mutationOptions = getCancelOrderNoCourierMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }

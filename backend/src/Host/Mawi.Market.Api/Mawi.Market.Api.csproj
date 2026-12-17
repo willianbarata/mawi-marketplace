@@ -30,6 +30,7 @@
     <ProjectReference Include="..\..\Modules\Trust\Mawi.Market.Modules.Trust.Infrastructure\Mawi.Market.Modules.Trust.Infrastructure.csproj" />
     <ProjectReference Include="..\..\Modules\Chat\Mawi.Market.Modules.Chat.Infrastructure\Mawi.Market.Modules.Chat.Infrastructure.csproj" />
     <ProjectReference Include="..\..\Modules\Ads\Mawi.Market.Modules.Ads.Infrastructure\Mawi.Market.Modules.Ads.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Couriers\Mawi.Market.Modules.Couriers.Infrastructure\Mawi.Market.Modules.Couriers.Infrastructure.csproj" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Mawi.Market.Api.IntegrationTests" />

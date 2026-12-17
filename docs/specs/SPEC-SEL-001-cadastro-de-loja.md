@@ -79,7 +79,7 @@ Tempo na fila de revisão (alerta acima de 24 h úteis), lojas por status por ci
 ## 8. Tarefas
 - [x] BE módulo `sellers` + rotina diária de licenças (`LicenseExpirationJob`, a cada 24 h)
 - [x] BE token do Portal/App do Parceiro com as lojas da tabela de membros (`ISellerDirectory`); o papel é lido do banco a cada ação
-- [ ] FE assistente de cadastro — **feito na web** (CNPJ → dados e endereço → enviar; abas Equipe, Licenças, Recebimento). **Falta:** app MAWI Parceiro, logo/capa e categorias (dependem de armazenamento de arquivos e da SPEC-TAX-001)
+- [ ] FE assistente de cadastro — **feito na web** (CNPJ → dados e endereço → enviar; abas Equipe, Licenças, Recebimento). O app MAWI Parceiro agora inicia o cadastro com CNPJ quando a conta não possui lojas. **Falta:** concluir no app endereço, logo/capa e categorias.
 - [x] FE fila de revisão no backoffice (lista por situação, detalhe, aprovar/pedir ajuste/recusar/suspender, aprovar/recusar licença)
 - [x] QA testes da seção 7 — 14 unitários de domínio, 11 de integração (`SellersTests`), suíte de isolamento cobrindo os 13 endpoints `/seller/*`, E2E `seller-onboarding`
 - [x] BE upload de documentos (S3) — v1.5: PDF/JPEG/PNG de até 10 MB conferidos pelo conteúdo; download por rota autorizada (ver histórico)

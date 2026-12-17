@@ -22,17 +22,44 @@ import { colors } from '@mawi-market/tokens';
 import { t, type MessageKey } from '@mawi-market/i18n';
 import { useRealtime } from '@mawi-market/realtime';
 import { Body, Button, Card, Field, Screen, Title } from '@mawi-market/ui-native';
+import { HistoryTab, NetworkTab, OnboardingTab, WalletTab } from '../src/NetworkCourierView';
 import { apiUrl, useSession } from '../src/session';
 
 const k = (key: string) => key as MessageKey;
 const message = (e: unknown) => (e instanceof ApiError ? e.message : t('common.error'));
 
-/** MAWI Entregador da loja (SPEC-DLV-001): login por telefone, loja, entregas atribuídas e conclusão. */
+type CourierTab = 'network' | 'onboarding' | 'history' | 'wallet' | 'own';
+
+/** MAWI Entregador completo (SPEC-DLV-001 + SPEC-LOG-001/002/003 / F5-APP-01): Rede MAWI, cadastro/docs, histórico, carteira/Pix e loja própria. */
 export default function CourierHome() {
-  const { status, sellerId } = useSession();
+  const { status, sellerId, signOut } = useSession();
+  const [activeTab, setActiveTab] = useState<CourierTab>('network');
   if (status === 'loading') return null;
   if (status !== 'signedIn') return <Login />;
-  return sellerId ? <Deliveries /> : <Stores />;
+
+  return (
+    <Screen>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+        {(['network', 'onboarding', 'history', 'wallet', 'own'] as const).map((tab) => (
+          <Button
+            key={tab}
+            label={t(k(`courierNet.tabs.${tab}`))}
+            variant={activeTab === tab ? 'primary' : 'outline'}
+            testID={`tab-${tab}`}
+            onPress={() => setActiveTab(tab)}
+          />
+        ))}
+        <Button label={t('auth.signOut')} variant="outline" onPress={() => void signOut()} />
+      </View>
+      <View style={{ flex: 1 }}>
+        {activeTab === 'network' ? <NetworkTab /> : null}
+        {activeTab === 'onboarding' ? <OnboardingTab /> : null}
+        {activeTab === 'history' ? <HistoryTab /> : null}
+        {activeTab === 'wallet' ? <WalletTab /> : null}
+        {activeTab === 'own' ? (sellerId ? <Deliveries /> : <Stores />) : null}
+      </View>
+    </Screen>
+  );
 }
 
 function Stores() {

@@ -18,7 +18,10 @@ export type RealtimeEventName =
   | 'delivery.courier_assigned'
   | 'delivery.status_changed'
   | 'chat.message_received'
-  | 'chat.offer_updated';
+  | 'chat.offer_updated'
+  | 'courier.offer_received'
+  | 'courier.offer_expired'
+  | 'dispatch.no_courier_found';
 
 export const REALTIME_EVENTS: readonly RealtimeEventName[] = [
   'order.placed',
@@ -29,6 +32,9 @@ export const REALTIME_EVENTS: readonly RealtimeEventName[] = [
   'delivery.status_changed',
   'chat.message_received',
   'chat.offer_updated',
+  'courier.offer_received',
+  'courier.offer_expired',
+  'dispatch.no_courier_found',
 ];
 
 /** Intervalo de polling de reserva quando a conexão em tempo real está ativa (SPEC-RT-001 RN-RT-03). */

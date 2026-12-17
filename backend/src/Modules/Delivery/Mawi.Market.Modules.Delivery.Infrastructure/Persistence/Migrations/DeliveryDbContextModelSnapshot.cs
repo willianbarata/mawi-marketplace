@@ -95,6 +95,54 @@ namespace Mawi.Market.Modules.Delivery.Infrastructure.Persistence.Migrations
                     b.ToTable("outbox_messages", "delivery");
                 });
 
+            modelBuilder.Entity("Mawi.Market.Modules.Delivery.Domain.CityNetworkTariff", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<long>("BaseFeeCents")
+                        .HasColumnType("bigint")
+                        .HasColumnName("base_fee_cents");
+
+                    b.Property<string>("City")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("city");
+
+                    b.Property<int>("CourierShareBps")
+                        .HasColumnType("integer")
+                        .HasColumnName("courier_share_bps");
+
+                    b.Property<long>("LargeVolumeSurchargeCents")
+                        .HasColumnType("bigint")
+                        .HasColumnName("large_volume_surcharge_cents");
+
+                    b.Property<long>("PerKmCents")
+                        .HasColumnType("bigint")
+                        .HasColumnName("per_km_cents");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(4)
+                        .HasColumnType("character varying(4)")
+                        .HasColumnName("state");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_city_network_tariffs");
+
+                    b.HasIndex("City", "State")
+                        .IsUnique()
+                        .HasDatabaseName("ix_city_network_tariffs_city_state");
+
+                    b.ToTable("city_network_tariffs", "delivery");
+                });
+
             modelBuilder.Entity("Mawi.Market.Modules.Delivery.Domain.CourierPosition", b =>
                 {
                     b.Property<Guid>("Id")
@@ -155,6 +203,10 @@ namespace Mawi.Market.Modules.Delivery.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("courier_account_id");
 
+                    b.Property<long>("CourierPayoutCents")
+                        .HasColumnType("bigint")
+                        .HasColumnName("courier_payout_cents");
+
                     b.Property<string>("Cylinder")
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)")
@@ -164,9 +216,32 @@ namespace Mawi.Market.Modules.Delivery.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("delivered_at");
 
+                    b.Property<long>("DeliveryFeeCents")
+                        .HasColumnType("bigint")
+                        .HasColumnName("delivery_fee_cents");
+
+                    b.Property<string>("DestinationCity")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("destination_city");
+
+                    b.Property<string>("DestinationDistrict")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("destination_district");
+
+                    b.Property<string>("DestinationState")
+                        .HasMaxLength(4)
+                        .HasColumnType("character varying(4)")
+                        .HasColumnName("destination_state");
+
                     b.Property<bool?>("DocumentOk")
                         .HasColumnType("boolean")
                         .HasColumnName("document_ok");
+
+                    b.Property<double?>("EstimatedDistanceKm")
+                        .HasColumnType("double precision")
+                        .HasColumnName("estimated_distance_km");
 
                     b.Property<string>("Justification")
                         .HasMaxLength(300)
@@ -185,9 +260,35 @@ namespace Mawi.Market.Modules.Delivery.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("last_position_at");
 
+                    b.Property<string>("Mode")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("OwnStore")
+                        .HasColumnName("mode");
+
                     b.Property<Guid>("OrderId")
                         .HasColumnType("uuid")
                         .HasColumnName("order_id");
+
+                    b.Property<DateTimeOffset?>("PickedUpAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("picked_up_at");
+
+                    b.Property<string>("PickupAddress")
+                        .HasMaxLength(240)
+                        .HasColumnType("character varying(240)")
+                        .HasColumnName("pickup_address");
+
+                    b.Property<string>("PickupStoreName")
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)")
+                        .HasColumnName("pickup_store_name");
+
+                    b.Property<long>("PlatformMarginCents")
+                        .HasColumnType("bigint")
+                        .HasColumnName("platform_margin_cents");
 
                     b.Property<string>("ProofPhotoKey")
                         .HasMaxLength(200)
@@ -215,6 +316,11 @@ namespace Mawi.Market.Modules.Delivery.Infrastructure.Persistence.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)")
                         .HasColumnName("status");
+
+                    b.Property<string>("SupportContactNote")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("support_contact_note");
 
                     b.Property<DateTimeOffset>("created_at")
                         .HasColumnType("timestamp with time zone")
@@ -252,6 +358,231 @@ namespace Mawi.Market.Modules.Delivery.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_deliveries_courier_account_id_status");
 
                     b.ToTable("deliveries", "delivery");
+                });
+
+            modelBuilder.Entity("Mawi.Market.Modules.Delivery.Domain.DispatchJob", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid?>("AssignedCourierAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("assigned_courier_account_id");
+
+                    b.Property<Guid?>("AssignedDeliveryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("assigned_delivery_id");
+
+                    b.Property<string>("City")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("city");
+
+                    b.Property<long>("CourierPayoutCents")
+                        .HasColumnType("bigint")
+                        .HasColumnName("courier_payout_cents");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<long>("DeliveryFeeCents")
+                        .HasColumnType("bigint")
+                        .HasColumnName("delivery_fee_cents");
+
+                    b.Property<string>("DestinationDistrict")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("destination_district");
+
+                    b.Property<double>("DestinationLatitude")
+                        .HasColumnType("double precision")
+                        .HasColumnName("destination_latitude");
+
+                    b.Property<double>("DestinationLongitude")
+                        .HasColumnType("double precision")
+                        .HasColumnName("destination_longitude");
+
+                    b.Property<double>("EstimatedDistanceKm")
+                        .HasColumnType("double precision")
+                        .HasColumnName("estimated_distance_km");
+
+                    b.Property<Guid>("OrderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("order_id");
+
+                    b.Property<int>("OrderNumber")
+                        .HasColumnType("integer")
+                        .HasColumnName("order_number");
+
+                    b.Property<string>("PickupAddress")
+                        .IsRequired()
+                        .HasMaxLength(240)
+                        .HasColumnType("character varying(240)")
+                        .HasColumnName("pickup_address");
+
+                    b.Property<double>("PickupLatitude")
+                        .HasColumnType("double precision")
+                        .HasColumnName("pickup_latitude");
+
+                    b.Property<double>("PickupLongitude")
+                        .HasColumnType("double precision")
+                        .HasColumnName("pickup_longitude");
+
+                    b.Property<string>("PickupStoreName")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)")
+                        .HasColumnName("pickup_store_name");
+
+                    b.Property<long>("PlatformMarginCents")
+                        .HasColumnType("bigint")
+                        .HasColumnName("platform_margin_cents");
+
+                    b.Property<bool>("RequiresLargeVehicle")
+                        .HasColumnType("boolean")
+                        .HasColumnName("requires_large_vehicle");
+
+                    b.Property<Guid>("SellerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("seller_id");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(4)
+                        .HasColumnType("character varying(4)")
+                        .HasColumnName("state");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("status");
+
+                    b.Property<DateTimeOffset>("TimeoutAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("timeout_at");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<DateTimeOffset>("created_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("created_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset?>("updated_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("updated_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_dispatch_jobs");
+
+                    b.HasIndex("OrderId")
+                        .HasDatabaseName("ix_dispatch_jobs_order_id");
+
+                    b.HasIndex("SellerId")
+                        .HasDatabaseName("ix_dispatch_jobs_seller_id");
+
+                    b.HasIndex("Status", "TimeoutAt")
+                        .HasDatabaseName("ix_dispatch_jobs_status_timeout_at");
+
+                    b.ToTable("dispatch_jobs", "delivery", t =>
+                        {
+                            t.Property("created_at")
+                                .HasColumnName("created_at1");
+
+                            t.Property("updated_at")
+                                .HasColumnName("updated_at1");
+                        });
+                });
+
+            modelBuilder.Entity("Mawi.Market.Modules.Delivery.Domain.DispatchOffer", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("CourierAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("courier_account_id");
+
+                    b.Property<long>("CourierPayoutCents")
+                        .HasColumnType("bigint")
+                        .HasColumnName("courier_payout_cents");
+
+                    b.Property<Guid>("DispatchJobId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("dispatch_job_id");
+
+                    b.Property<double>("DistanceToPickupKm")
+                        .HasColumnType("double precision")
+                        .HasColumnName("distance_to_pickup_km");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<DateTimeOffset>("OfferedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("offered_at");
+
+                    b.Property<DateTimeOffset?>("RespondedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("responded_at");
+
+                    b.Property<double>("Score")
+                        .HasColumnType("double precision")
+                        .HasColumnName("score");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.HasKey("Id")
+                        .HasName("pk_dispatch_offers");
+
+                    b.HasIndex("CourierAccountId", "Status")
+                        .HasDatabaseName("ix_dispatch_offers_courier_account_id_status");
+
+                    b.HasIndex("DispatchJobId", "Status")
+                        .HasDatabaseName("ix_dispatch_offers_dispatch_job_id_status");
+
+                    b.ToTable("dispatch_offers", "delivery");
+                });
+
+            modelBuilder.Entity("Mawi.Market.Modules.Delivery.Domain.DispatchOffer", b =>
+                {
+                    b.HasOne("Mawi.Market.Modules.Delivery.Domain.DispatchJob", null)
+                        .WithMany("Offers")
+                        .HasForeignKey("DispatchJobId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_dispatch_offers_dispatch_jobs_dispatch_job_id");
+                });
+
+            modelBuilder.Entity("Mawi.Market.Modules.Delivery.Domain.DispatchJob", b =>
+                {
+                    b.Navigation("Offers");
                 });
 #pragma warning restore 612, 618
         }

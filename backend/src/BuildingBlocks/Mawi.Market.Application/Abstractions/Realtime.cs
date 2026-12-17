@@ -23,6 +23,9 @@ public static class RealtimeEvents
     public const string DeliveryStatusChanged = "delivery.status_changed";
     public const string ChatMessageReceived = "chat.message_received";
     public const string ChatOfferUpdated = "chat.offer_updated";
+    public const string CourierOfferReceived = "courier.offer_received";
+    public const string CourierOfferExpired = "courier.offer_expired";
+    public const string DispatchNoCourierFound = "dispatch.no_courier_found";
 }
 
 /// <summary>Publicação de eventos em tempo real para grupos autenticados (implementada via SignalR em Mawi.Market.Web).</summary>

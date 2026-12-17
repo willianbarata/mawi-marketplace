@@ -76,7 +76,8 @@ public sealed record OrderForDelivery(
     long TotalCents,
     string PaymentMethod,
     string? DeliveryCode,
-    IReadOnlyList<OrderLineForDelivery> Lines);
+    IReadOnlyList<OrderLineForDelivery> Lines,
+    long DeliveryFeeCents = 0);
 
 /// <summary>Usada pelo módulo delivery: saída, conclusão e item que volta (documento, RN-DLV-08).</summary>
 public interface IOrderDeliveries
@@ -89,6 +90,9 @@ public interface IOrderDeliveries
 
     /// <summary>Tira as linhas do pedido com estorno parcial (a taxa de entrega não volta).</summary>
     Task<Result> RemoveLinesAsync(Guid orderId, IReadOnlyCollection<Guid> lineIds, string reason, Guid courierAccountId, CancellationToken cancellationToken);
+
+    /// <summary>Cancelamento sem entregador disponível na Rede MAWI (RN-LOG-05): estorno integral sem penalidade para a loja.</summary>
+    Task<Result> CancelNoCourierAsync(Guid orderId, Guid byAccountId, string reason, CancellationToken cancellationToken);
 }
 
 /// <summary>O que a avaliação precisa saber do pedido (SPEC-REV-001 RN-REV-01/03/08).</summary>

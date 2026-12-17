@@ -21,6 +21,8 @@ import { ApiError, openBlob } from '@mawi-market/api-client';
 import {
   acceptOrder,
   assignCourier,
+  cancelOrderNoCourier,
+  fallbackToOwnCourier,
   getDeliveryProofPhoto,
   cancelOrderByStore,
   closeStoreNow,
@@ -34,10 +36,12 @@ import {
   rejectOrder,
   removeOrderLine,
   reopenStore,
+  requestNetworkDispatch,
   resumeStore,
   setStoreHours,
   updateOrderSettings,
   useGetOrderDelivery,
+  useGetOrderDispatchStatus,
   useGetOrderSettings,
   useGetSellerOrderMetrics,
   useGetSellerPayouts,
@@ -351,12 +355,17 @@ function OrderCard({ order, myRole }: { order: SellerOrderDto; myRole: string })
   );
 }
 
-/** Entregador da loja para o pedido pronto (SPEC-DLV-001 RN-DLV1-02). */
+/** Entregador da loja ou Rede MAWI para o pedido pronto (SPEC-DLV-001 + SPEC-LOG-002). */
 function CourierPicker({ orderId, locked }: { orderId: string; locked: boolean }) {
+  const queryClient = useQueryClient();
   const couriers = useListCouriers();
   const delivery = useGetOrderDelivery(orderId, { query: { retry: false } });
+  const dispatch = useGetOrderDispatchStatus(orderId, { query: { retry: false } });
   const [error, setError] = useState<string>();
+  const [notice, setNotice] = useState<string>();
+  const [busy, setBusy] = useState(false);
   const current = delivery.data?.status === 200 ? delivery.data.data : undefined;
+  const job = dispatch.data?.status === 200 ? dispatch.data.data : undefined;
   const list = couriers.data?.data ?? [];
 
   if (locked)
@@ -371,31 +380,125 @@ function CourierPicker({ orderId, locked }: { orderId: string; locked: boolean }
         )}
       </Stack>
     ) : null;
-  if (list.length === 0) return <Typography variant="body2" color="text.secondary">{t('orders.noCouriers')}</Typography>;
+
+  const canCallNetwork = !current && (!job || job.status === 'fallback_own_store');
+
   return (
-    <Stack direction="row" spacing={1} sx={{ mt: 1 }} alignItems="center">
-      <TextField
-        select
-        size="small"
-        label={t('orders.courier')}
-        value={current?.courierAccountId ?? ''}
-        sx={{ minWidth: 220 }}
-        onChange={async (e) => {
-          setError(undefined);
-          try {
-            await assignCourier(orderId, { courierAccountId: e.target.value });
-            await delivery.refetch();
-          } catch (err) {
-            setError(messageOf(err));
-          }
-        }}
-      >
-        {list.map((c) => (
-          <MenuItem key={c.accountId} value={c.accountId}>
-            {c.name ?? c.maskedPhone}
-          </MenuItem>
-        ))}
-      </TextField>
+    <Stack spacing={1} sx={{ mt: 1 }}>
+      <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
+        {list.length > 0 ? (
+          <TextField
+            select
+            size="small"
+            label={t('orders.courier')}
+            value={current?.courierAccountId ?? ''}
+            sx={{ minWidth: 220 }}
+            onChange={async (e) => {
+              setError(undefined);
+              setNotice(undefined);
+              try {
+                await assignCourier(orderId, { courierAccountId: e.target.value });
+                await delivery.refetch();
+              } catch (err) {
+                setError(messageOf(err));
+              }
+            }}
+          >
+            {list.map((c) => (
+              <MenuItem key={c.accountId} value={c.accountId}>
+                {c.name ?? c.maskedPhone}
+              </MenuItem>
+            ))}
+          </TextField>
+        ) : (
+          <Typography variant="body2" color="text.secondary">
+            {t('orders.noCouriers')}
+          </Typography>
+        )}
+
+        {canCallNetwork && (
+          <Button
+            size="small"
+            variant="contained"
+            color="secondary"
+            disabled={busy}
+            data-testid={`call-network-dispatch-btn-${orderId}`}
+            onClick={async () => {
+              setBusy(true);
+              setError(undefined);
+              setNotice(undefined);
+              try {
+                await requestNetworkDispatch(orderId, { requiresLargeVehicle: false });
+                setNotice(t('networkDispatch.calledSuccess'));
+                await dispatch.refetch();
+              } catch (err) {
+                setError(messageOf(err));
+              } finally {
+                setBusy(false);
+              }
+            }}
+          >
+            {busy ? t('networkDispatch.calling') : t('networkDispatch.callButton')}
+          </Button>
+        )}
+
+        {job && (job.status === 'searching' || job.status === 'assigned') && (
+          <Chip
+            size="small"
+            color={job.status === 'assigned' ? 'success' : 'info'}
+            data-testid={`network-dispatch-status-${orderId}`}
+            label={job.status === 'assigned' ? t('networkDispatch.statusAssigned') : t('networkDispatch.statusSearching')}
+          />
+        )}
+      </Stack>
+
+      {job && job.status === 'no_courier_found' && (
+        <Alert severity="warning" data-testid={`network-dispatch-status-${orderId}`}>
+          <Stack spacing={1}>
+            <Typography variant="body2">{t('networkDispatch.statusNoCourier')}</Typography>
+            <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+              <Button
+                size="small"
+                variant="outlined"
+                data-testid="fallback-own-courier-btn"
+                onClick={async () => {
+                  setError(undefined);
+                  try {
+                    await fallbackToOwnCourier(orderId);
+                    setNotice(t('networkDispatch.fallbackSuccess'));
+                    await dispatch.refetch();
+                  } catch (err) {
+                    setError(messageOf(err));
+                  }
+                }}
+              >
+                {t('networkDispatch.fallbackOwnButton')}
+              </Button>
+              <Button
+                size="small"
+                variant="outlined"
+                color="error"
+                data-testid="cancel-no-courier-btn"
+                onClick={async () => {
+                  setError(undefined);
+                  try {
+                    await cancelOrderNoCourier(orderId, { reason: null });
+                    setNotice(t('networkDispatch.cancelledSuccess'));
+                    await dispatch.refetch();
+                    await queryClient.invalidateQueries({ queryKey: getListSellerOrdersQueryKey() });
+                  } catch (err) {
+                    setError(messageOf(err));
+                  }
+                }}
+              >
+                {t('networkDispatch.cancelNoCourierButton')}
+              </Button>
+            </Stack>
+          </Stack>
+        </Alert>
+      )}
+
+      {notice && <Alert severity="success">{notice}</Alert>}
       {error && <Alert severity="error">{error}</Alert>}
     </Stack>
   );

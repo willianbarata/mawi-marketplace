@@ -19,6 +19,23 @@ public static class DeliveryErrors
     public static readonly Error CylinderRequired = Error.Validation("delivery.cylinder_exchange_required", "Confirme a troca do vasilhame (recebido ou vendido) antes de concluir.");
     public static readonly Error AgeCheckRequired = Error.Validation("delivery.age_check_required", "Confira o documento do cliente (item para maiores de idade) antes de concluir.");
     public static readonly Error PositionInvalid = Error.Validation("delivery.position_invalid", "Posição inválida.");
+    public static readonly Error GlpOwnCourierOnly = Error.Failure("delivery.glp_own_courier_only", "Pedidos com gás GLP exigem entregador próprio autorizado pela ANP (RN-GAS-02).");
+    public static readonly Error CodeAttemptsExceeded = Error.Conflict("delivery.code_attempts_exceeded", "Limite de 3 tentativas atingido. Envie foto de comprovação e contate o suporte para concluir.");
+    public static readonly Error DispatchNotFound = Error.NotFound("delivery.dispatch_not_found", "Despacho na Rede MAWI não encontrado.");
+    public static readonly Error DispatchAlreadyActive = Error.Conflict("delivery.dispatch_already_active", "Já existe um despacho ou entrega ativa para este pedido.");
+    public static readonly Error OfferNotFound = Error.NotFound("delivery.offer_not_found", "Oferta de entrega não encontrada.");
+    public static readonly Error OfferExpired = Error.Conflict("delivery.offer_expired", "O tempo para aceitar esta oferta terminou.");
+    public static readonly Error OfferNotPending = Error.Conflict("delivery.offer_not_pending", "Esta oferta não está mais disponível.");
+    public static readonly Error NoCourierNotReached = Error.Conflict("delivery.no_courier_not_reached", "O despacho ainda não está sem entregador.");
+    public static readonly Error CourierAlreadyBusy = Error.Conflict("delivery.courier_already_busy", "Conclua sua entrega atual antes de aceitar outra.");
+    public static readonly Error PickupCodeInvalid = Error.Validation("delivery.pickup_code_invalid", "Código de coleta do pedido incorreto.");
+    public static readonly Error SupportNoteRequired = Error.Validation("delivery.support_note_required", "Informe o registro do contato com o suporte.");
+}
+
+public enum DeliveryMode
+{
+    OwnStore = 0,
+    MawiNetwork = 1,
 }
 
 public enum DeliveryStatus
@@ -88,18 +105,172 @@ public sealed class Delivery : AggregateRoot<Guid>, IOwnedBySeller
 
     public DateTimeOffset? LastPositionAt { get; private set; }
 
-    public bool CodeLocked => CodeAttempts >= MaxCodeAttempts;
+    public DeliveryMode Mode { get; private set; } = DeliveryMode.OwnStore;
+
+    public long DeliveryFeeCents { get; private set; }
+
+    public long CourierPayoutCents { get; private set; }
+
+    public long PlatformMarginCents { get; private set; }
+
+    public string? PickupStoreName { get; private set; }
+
+    public string? PickupAddress { get; private set; }
+
+    public string? DestinationDistrict { get; private set; }
+
+    public string? DestinationCity { get; private set; }
+
+    public string? DestinationState { get; private set; }
+
+    public double? EstimatedDistanceKm { get; private set; }
+
+    public DateTimeOffset? PickedUpAt { get; private set; }
+
+    public string? SupportContactNote { get; private set; }
+
+    public int MaxAttemptsForMode => Mode == DeliveryMode.MawiNetwork ? 3 : MaxCodeAttempts;
+
+    public bool CodeLocked => CodeAttempts >= MaxAttemptsForMode;
 
     public static Delivery Assign(Guid sellerId, Guid orderId, Guid courierAccountId, bool requiresCylinder, bool requiresAgeCheck, DateTimeOffset now) => new(Ids.New())
     {
         SellerId = sellerId,
         OrderId = orderId,
         CourierAccountId = courierAccountId,
+        Mode = DeliveryMode.OwnStore,
         RequiresCylinder = requiresCylinder,
         RequiresAgeCheck = requiresAgeCheck,
         Status = DeliveryStatus.Assigned,
         AssignedAt = now,
     };
+
+    /// <summary>Cria entrega via Rede MAWI após aceite de oferta (SPEC-LOG-002).</summary>
+    public static Delivery AssignNetwork(
+        Guid sellerId,
+        Guid orderId,
+        Guid courierAccountId,
+        bool requiresAgeCheck,
+        long deliveryFeeCents,
+        long courierPayoutCents,
+        long platformMarginCents,
+        string pickupStoreName,
+        string pickupAddress,
+        string destinationDistrict,
+        string destinationCity,
+        string destinationState,
+        double estimatedDistanceKm,
+        DateTimeOffset now) => new(Ids.New())
+    {
+        SellerId = sellerId,
+        OrderId = orderId,
+        CourierAccountId = courierAccountId,
+        Mode = DeliveryMode.MawiNetwork,
+        RequiresCylinder = false,
+        RequiresAgeCheck = requiresAgeCheck,
+        DeliveryFeeCents = deliveryFeeCents,
+        CourierPayoutCents = courierPayoutCents,
+        PlatformMarginCents = platformMarginCents,
+        PickupStoreName = pickupStoreName,
+        PickupAddress = pickupAddress,
+        DestinationDistrict = destinationDistrict,
+        DestinationCity = destinationCity,
+        DestinationState = destinationState,
+        EstimatedDistanceKm = estimatedDistanceKm,
+        Status = DeliveryStatus.Assigned,
+        AssignedAt = now,
+    };
+
+    /// <summary>Confirma coleta na loja pelo código do pedido (SPEC-LOG-002 RN-LOG-03).</summary>
+    public Result ConfirmPickup(DateTimeOffset now)
+    {
+        if (Status != DeliveryStatus.Assigned)
+        {
+            return DeliveryErrors.InvalidTransition;
+        }
+
+        Status = DeliveryStatus.OnTheWay;
+        PickedUpAt = now;
+        StartedAt = now;
+        return Result.Success();
+    }
+
+    /// <summary>Conclui entrega da Rede MAWI por código com limite rígido de 3 erros (RN-LOG-03, CA-LOG-03).</summary>
+    public Result CompleteNetwork(string? expectedCode, string? code, DateTimeOffset now)
+    {
+        if (Status != DeliveryStatus.OnTheWay)
+        {
+            return DeliveryErrors.InvalidTransition;
+        }
+
+        if (RequiresAgeCheck && DocumentOk is null)
+        {
+            return DeliveryErrors.AgeCheckRequired;
+        }
+
+        if (expectedCode is not null)
+        {
+            if (CodeLocked)
+            {
+                return DeliveryErrors.CodeAttemptsExceeded;
+            }
+
+            if (string.IsNullOrWhiteSpace(code))
+            {
+                return DeliveryErrors.CodeRequired;
+            }
+
+            if (!string.Equals(code.Trim(), expectedCode.Trim(), StringComparison.Ordinal))
+            {
+                CodeAttempts++;
+                return CodeLocked ? DeliveryErrors.CodeAttemptsExceeded : DeliveryErrors.CodeWrong;
+            }
+
+            ConfirmedWithCode = true;
+        }
+
+        Status = DeliveryStatus.Delivered;
+        DeliveredAt = now;
+        LastLatitude = null;
+        LastLongitude = null;
+        LastPositionAt = null;
+        return Result.Success();
+    }
+
+    /// <summary>Conclui entrega da Rede MAWI após 3 erros de código com foto de prova + registro de suporte (RN-LOG-03, CA-LOG-03).</summary>
+    public Result CompleteNetworkWithSupport(string? supportNote, DateTimeOffset now)
+    {
+        if (Status != DeliveryStatus.OnTheWay)
+        {
+            return DeliveryErrors.InvalidTransition;
+        }
+
+        if (!CodeLocked)
+        {
+            return DeliveryErrors.CodeRequired;
+        }
+
+        if (ProofPhotoKey is null)
+        {
+            return DeliveryErrors.PhotoRequired;
+        }
+
+        if (string.IsNullOrWhiteSpace(supportNote) || supportNote.Trim().Length < 5)
+        {
+            return DeliveryErrors.SupportNoteRequired;
+        }
+
+        var trimmed = supportNote.Trim();
+        SupportContactNote = trimmed.Length > 300 ? trimmed[..300] : trimmed;
+        Justification = SupportContactNote;
+        ConfirmedWithCode = false;
+        Status = DeliveryStatus.Delivered;
+        DeliveredAt = now;
+        LastLatitude = null;
+        LastLongitude = null;
+        LastPositionAt = null;
+        return Result.Success();
+    }
 
     /// <summary>Troca o entregador antes da saída (RN-DLV1-02).</summary>
     public Result Reassign(Guid courierAccountId, DateTimeOffset now)

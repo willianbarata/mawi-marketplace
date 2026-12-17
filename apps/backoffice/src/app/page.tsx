@@ -14,6 +14,7 @@ import { useState } from 'react';
 import { AccessLogs } from './AccessLogs';
 import { Categories } from './Categories';
 import { Cities } from './Cities';
+import { CouriersAdmin } from './CouriersAdmin';
 import { FinanceAdmin } from './FinanceAdmin';
 import { PartnersAdmin } from './PartnersAdmin';
 import { Refunds } from './Refunds';
@@ -22,7 +23,7 @@ import { SellerReview } from './SellerReview';
 import { SupportAdmin } from './SupportAdmin';
 import { TrustAdmin } from './TrustAdmin';
 
-type Tab = 'stores' | 'cities' | 'categories' | 'reviews' | 'accessLogs' | 'refunds' | 'finance' | 'support' | 'partners' | 'trust';
+type Tab = 'stores' | 'cities' | 'categories' | 'reviews' | 'accessLogs' | 'refunds' | 'finance' | 'support' | 'partners' | 'trust' | 'couriers';
 
 const apiUrl = process.env.NEXT_PUBLIC_MARKET_API_URL ?? 'http://localhost:5180';
 
@@ -63,6 +64,7 @@ export default function BackofficeHome() {
             <Tab value="support" label={t('support.tab')} />
             <Tab value="partners" label={t('partners.tab')} />
             <Tab value="trust" label={t('trust.tab')} />
+            <Tab value="couriers" label={t('couriers.tab')} />
           </Tabs>
           {tab === 'stores' && <SellerReview />}
           {tab === 'cities' && <Cities />}
@@ -74,6 +76,7 @@ export default function BackofficeHome() {
           {tab === 'support' && <SupportAdmin />}
           {tab === 'partners' && <PartnersAdmin />}
           {tab === 'trust' && <TrustAdmin />}
+          {tab === 'couriers' && <CouriersAdmin />}
         </>
       ) : (
         <Stack spacing={2}>

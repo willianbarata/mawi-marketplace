@@ -9,7 +9,8 @@
     "ios": "expo start --ios",
     "lint": "eslint app",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run --passWithNoTests"
+    "test": "vitest run --passWithNoTests",
+    "web": "expo start --web --port 8083"
   },
   "dependencies": {
     "@expo/metro-runtime": "~58.0.19",

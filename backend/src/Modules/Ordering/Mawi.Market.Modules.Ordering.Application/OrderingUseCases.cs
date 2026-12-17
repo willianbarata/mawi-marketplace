@@ -1283,7 +1283,8 @@ internal sealed class OrderDeliveries(IOrderingStore store, ISellerContextSetter
             ? new OrderForDelivery(
                 o.Id, o.SellerId, o.CustomerId, o.Number, OrderMap.Status(o.Status), o.CustomerName, o.CustomerPhone, o.Address.Text, o.Address.Reference,
                 o.Address.Latitude, o.Address.Longitude, o.TotalCents, OrderMap.Method(o.PaymentMethod), o.DeliveryCode,
-                o.Lines.Select(l => new OrderLineForDelivery(l.Id, l.Name, l.Quantity, l.TotalCents, l.Attributes, l.MinimumAge, l.Removed)).ToList())
+                o.Lines.Select(l => new OrderLineForDelivery(l.Id, l.Name, l.Quantity, l.TotalCents, l.Attributes, l.MinimumAge, l.Removed)).ToList(),
+                o.DeliveryFeeCents)
             : null;
 
     public Task<Result> MarkOutForDeliveryAsync(Guid orderId, Guid courierAccountId, CancellationToken cancellationToken) =>
@@ -1323,6 +1324,27 @@ internal sealed class OrderDeliveries(IOrderingStore store, ISellerContextSetter
         scope.SetSeller(order.SellerId);
         await store.SaveChangesAsync(cancellationToken);
         await money.RefundAsync(order, new RefundDue(refunds.Sum(r => r.AmountCents), reason), cancellationToken);
+        return Result.Success();
+    }
+
+    public async Task<Result> CancelNoCourierAsync(Guid orderId, Guid byAccountId, string reason, CancellationToken cancellationToken)
+    {
+        var order = await store.GetOrderOfAnyAsync(orderId, cancellationToken);
+        if (order is null)
+        {
+            return OrderingErrors.OrderNotFound;
+        }
+
+        var cancelled = order.CancelByStore(byAccountId, reason, clock.UtcNow);
+        if (cancelled.IsFailure)
+        {
+            return cancelled.Error;
+        }
+
+        scope.SetSeller(order.SellerId);
+        bus.Publish(new OrderStatusChangedIntegrationEvent(order.Id, order.SellerId, order.CustomerId, OrderMap.Status(order.Status), order.Number));
+        await store.SaveChangesAsync(cancellationToken);
+        await money.RefundAsync(order, cancelled.Value, cancellationToken);
         return Result.Success();
     }
 

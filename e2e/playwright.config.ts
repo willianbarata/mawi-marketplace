@@ -51,5 +51,12 @@ export default defineConfig({
       reuseExistingServer: true,
       timeout: 240_000,
     },
+    {
+      command: 'node ../../node_modules/expo/bin/cli start --web --port 8083',
+      cwd: '../apps/courier',
+      url: 'http://localhost:8083',
+      reuseExistingServer: true,
+      timeout: 240_000,
+    },
   ],
 });

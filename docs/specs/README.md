@@ -47,4 +47,11 @@ Ordem de implementação proposta: IDN → SEL → AUD → TAX → GEO → CAT (
 | [SPEC-CLS-002](SPEC-CLS-002-busca-alertas-e-favoritos.md) — Busca do Desapega, favoritos e alertas de busca salva | `search`, `listings`, `notifications`, `web` | Etapa 21 (`F4-BE-04`) | **Aprovada** · implementada (v1.0) |
 | [SPEC-ADS-001](SPEC-ADS-001-destaques-e-plano-profissional.md) — Módulo `ads`: destaques de anúncio e plano profissional | `ads`, `listings`, `search`, `trust`, `web` | Etapa 22 (`F4-BE-05`) | **Aprovada** · implementada (v1.0) |
 
-Bloco A (F2), Bloco B (F3 — Lojas) e **Bloco C (F4 — Desapega / Marco M2)** concluídos em 100% das etapas deste repositório (Etapas 1–6, 11–17 e 18–23). Próximo bloco: **Bloco D (F5 — Rede MAWI de entregadores)**, começando pela Etapa 24 (`SPEC-LOG-001` / `F5-BE-01`).
+Bloco A (F2), Bloco B (F3 — Lojas) e **Bloco C (F4 — Desapega / Marco M2)** concluídos em 100% das etapas deste repositório (Etapas 1–6, 11–17 e 18–23). Próximo bloco: **Bloco D (F5 — Rede MAWI de entregadores)** com 3 specs propostas aguardando aprovação.
+
+## F5 — Rede MAWI de entregadores (Bloco D)
+| Spec | Módulo | Checklist | Status |
+|---|---|---|---|
+| [SPEC-LOG-001](SPEC-LOG-001-cadastro-entregadores.md) — Módulo `couriers`: cadastro, veículos e validade de documentos | `couriers`, `backoffice`, `courier` | Etapa 24 (`F5-BE-01`) | **Aprovada** (em implementação) |
+| [SPEC-LOG-002](SPEC-LOG-002-despacho-rede-mawi.md) — Despacho na Rede MAWI: ofertas sequenciais, regras públicas e rastreio | `delivery`, `couriers`, `realtime`, `partner-web` | Etapa 25 (`F5-BE-02`, `F5-QA-01`) | **Aprovada** (fila) |
+| [SPEC-LOG-003](SPEC-LOG-003-carteira-ganhos-e-saque-entregador.md) — Carteira de ganhos, split, saque Pix e App Entregador completo | `couriers`, `delivery`, `courier`, `backoffice` | Etapas 26–27 (`F5-BE-03`, `F5-APP-01`) | **Aprovada** (fila) |

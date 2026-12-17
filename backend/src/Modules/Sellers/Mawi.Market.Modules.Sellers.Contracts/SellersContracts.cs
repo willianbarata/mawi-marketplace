@@ -89,7 +89,8 @@ public sealed record VisibleSellerRef(
     string? LogoUrl = null,
     string? LogoThumbUrl = null,
     string? CoverUrl = null,
-    string? CoverThumbUrl = null);
+    string? CoverThumbUrl = null,
+    string? AddressLine = null);
 
 /// <summary>Estado efetivo da loja (SPEC-SEL-002): open, closed, paused ou closed_manually; <c>Until</c> = fim da pausa ou próxima abertura.</summary>
 public sealed record StoreStatusRef(string State, DateTimeOffset? Until)

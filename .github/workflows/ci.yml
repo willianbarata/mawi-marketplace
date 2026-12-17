@@ -53,8 +53,31 @@ jobs:
           ASPNETCORE_URLS: http://localhost:5180
           Outbox__Enabled: "false"
         run: |
+          set -euo pipefail
           dotnet run --project src/Host/Mawi.Market.Api -c Release &
-          for i in $(seq 1 60); do curl -sf http://localhost:5180/health/live && break; sleep 2; done
+          api_pid=$!
+          cleanup() {
+            kill "$api_pid" 2>/dev/null || true
+            wait "$api_pid" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+
+          healthy=false
+          for i in $(seq 1 60); do
+            if curl --fail --silent --show-error http://localhost:5180/health/live; then
+              healthy=true
+              break
+            fi
+            if ! kill -0 "$api_pid" 2>/dev/null; then
+              echo "A API encerrou antes de ficar saudável" >&2
+              exit 1
+            fi
+            sleep 2
+          done
+          if [ "$healthy" != true ]; then
+            echo "Timeout aguardando a API em /health/live" >&2
+            exit 1
+          fi
           curl -sf http://localhost:5180/openapi/v1.json -o ../packages/api-client/openapi.json
       # O cliente gerado tem de estar em dia com a API: rode `pnpm --filter @mawi-market/api-client openapi generate`.
       - run: pnpm --filter @mawi-market/api-client generate

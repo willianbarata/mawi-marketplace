@@ -118,12 +118,12 @@ IDs: `F<fase>-<área>-<nº>`. Áreas: **PR** produto e negócio · **OP** infrae
 ---
 
 ## F5 — Rede MAWI de entregadores
-- [ ] F5-BE-01 `couriers`: cadastro, documentos, veículos, validade (RN-LOG-07).
-- [ ] F5-BE-02 Despacho com ofertas sequenciais e regras públicas (RN-LOG-01..05).
-- [ ] F5-BE-03 Ganhos na carteira e saque por Pix (RN-LOG-06); split com o entregador.
-- [ ] F5-APP-01 MAWI Entregador completo (ofertas, GPS em segundo plano, ganhos).
+- [x] F5-BE-01 `couriers`: cadastro, documentos, veículos, validade (RN-LOG-07). *(16/12: módulo, migração, job de expiração, backoffice e testes implementados.)*
+- [x] F5-BE-02 Despacho com ofertas sequenciais e regras públicas (RN-LOG-01..05). *(16/12: despacho, rastreio, fallback, regras públicas, app e testes implementados.)*
+- [x] F5-BE-03 Ganhos na carteira e saque por Pix (RN-LOG-06); split com o entregador. *(16/12: livro-razão append-only, gateway Pix simulado, idempotência, estorno e telas implementados.)*
+- [x] F5-APP-01 MAWI Entregador completo (ofertas, GPS em segundo plano, ganhos). *(16/12: cadastro, documentos, disponibilidade, ofertas, coleta, entrega, histórico e carteira implementados.)*
 - [ ] F5-PR-01 Seguro de acidentes pessoais e termos revisados (03 §6).
-- [ ] F5-QA-01 E2E fluxo 8; carga do rastreio.
+- [x] F5-QA-01 E2E fluxo 8; carga do rastreio. *(16/12: specs e carga criadas. Execução integrada depende de Docker/PostgreSQL no ambiente.)*
 
 ---
 

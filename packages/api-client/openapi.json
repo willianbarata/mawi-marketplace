@@ -536,6 +536,46 @@
         }
       }
     },
+    "/api/v1/public/delivery/dispatch-rules": {
+      "get": {
+        "tags": [
+          "PublicDelivery"
+        ],
+        "operationId": "GetDispatchRules",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DispatchRulesDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/delivery/process-dispatch-timeouts": {
+      "post": {
+        "tags": [
+          "BackofficeDelivery"
+        ],
+        "operationId": "ProcessDispatchTimeouts",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProcessDispatchTimeoutsResultDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/me/orders/{id}/tracking": {
       "get": {
         "tags": [
@@ -6639,6 +6679,752 @@
           },
           "404": {
             "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/seller/orders/{id}/dispatch-network": {
+      "post": {
+        "tags": [
+          "StoreOrders"
+        ],
+        "operationId": "RequestNetworkDispatch",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestDispatchBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DispatchJobDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/seller/orders/{id}/dispatch": {
+      "get": {
+        "tags": [
+          "StoreOrders"
+        ],
+        "operationId": "GetOrderDispatchStatus",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DispatchJobDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/seller/orders/{id}/fallback-own-courier": {
+      "post": {
+        "tags": [
+          "StoreOrders"
+        ],
+        "operationId": "FallbackToOwnCourier",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DispatchJobDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/seller/orders/{id}/cancel-no-courier": {
+      "post": {
+        "tags": [
+          "StoreOrders"
+        ],
+        "operationId": "CancelOrderNoCourier",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelNoCourierBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DispatchJobDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/courier/network/offers/current": {
+      "get": {
+        "tags": [
+          "NetworkCourier"
+        ],
+        "operationId": "GetCurrentNetworkOffer",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetworkOfferDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/courier/network/offers/{offerId}/accept": {
+      "post": {
+        "tags": [
+          "NetworkCourier"
+        ],
+        "operationId": "AcceptNetworkOffer",
+        "parameters": [
+          {
+            "name": "offerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActiveNetworkDeliveryDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/courier/network/offers/{offerId}/decline": {
+      "post": {
+        "tags": [
+          "NetworkCourier"
+        ],
+        "operationId": "DeclineNetworkOffer",
+        "parameters": [
+          {
+            "name": "offerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/courier/network/deliveries/active": {
+      "get": {
+        "tags": [
+          "NetworkCourier"
+        ],
+        "operationId": "GetActiveNetworkDelivery",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActiveNetworkDeliveryDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/courier/network/deliveries/history": {
+      "get": {
+        "tags": [
+          "NetworkCourier"
+        ],
+        "operationId": "ListNetworkDeliveryHistory",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/NetworkDeliveryHistoryItemDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/courier/network/deliveries/{deliveryId}/pickup": {
+      "post": {
+        "tags": [
+          "NetworkCourier"
+        ],
+        "operationId": "PickupNetworkDelivery",
+        "parameters": [
+          {
+            "name": "deliveryId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NetworkPickupBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActiveNetworkDeliveryDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/courier/network/deliveries/{deliveryId}/position": {
+      "post": {
+        "tags": [
+          "NetworkCourier"
+        ],
+        "operationId": "TrackNetworkDeliveryPosition",
+        "parameters": [
+          {
+            "name": "deliveryId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NetworkPositionBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/courier/network/deliveries/{deliveryId}/proof": {
+      "post": {
+        "tags": [
+          "NetworkCourier"
+        ],
+        "operationId": "UploadNetworkProofPhoto",
+        "parameters": [
+          {
+            "name": "deliveryId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "required": [
+                  "file"
+                ],
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "$ref": "#/components/schemas/IFormFile"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActiveNetworkDeliveryDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/courier/network/deliveries/{deliveryId}/complete": {
+      "post": {
+        "tags": [
+          "NetworkCourier"
+        ],
+        "operationId": "CompleteNetworkDelivery",
+        "parameters": [
+          {
+            "name": "deliveryId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NetworkCompleteBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActiveNetworkDeliveryDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/courier/network/deliveries/{deliveryId}/complete-with-support": {
+      "post": {
+        "tags": [
+          "NetworkCourier"
+        ],
+        "operationId": "CompleteNetworkDeliveryWithSupport",
+        "parameters": [
+          {
+            "name": "deliveryId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NetworkCompleteSupportBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActiveNetworkDeliveryDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -13279,6 +14065,810 @@
         }
       }
     },
+    "/api/v1/courier/profile": {
+      "get": {
+        "tags": [
+          "CourierProfile"
+        ],
+        "operationId": "GetMyCourierProfile",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourierProfileDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "CourierProfile"
+        ],
+        "operationId": "UpsertMyCourierProfile",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpsertCourierProfileInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourierProfileDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/courier/documents": {
+      "post": {
+        "tags": [
+          "CourierProfile"
+        ],
+        "operationId": "UploadCourierDocument",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "expiresAt",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "required": [
+                  "file"
+                ],
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "$ref": "#/components/schemas/IFormFile"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourierProfileDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/courier/submit": {
+      "post": {
+        "tags": [
+          "CourierProfile"
+        ],
+        "operationId": "SubmitCourierProfile",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourierProfileDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/courier/availability": {
+      "put": {
+        "tags": [
+          "CourierProfile"
+        ],
+        "operationId": "SetCourierAvailability",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CourierAvailabilityBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourierProfileDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/courier/indicators": {
+      "get": {
+        "tags": [
+          "CourierProfile"
+        ],
+        "operationId": "GetMyCourierIndicators",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourierIndicatorsDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/courier/wallet": {
+      "get": {
+        "tags": [
+          "CourierProfile"
+        ],
+        "operationId": "GetMyCourierWallet",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourierWalletDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/courier/wallet/withdrawals": {
+      "get": {
+        "tags": [
+          "CourierProfile"
+        ],
+        "operationId": "ListMyCourierWithdrawals",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CourierPayoutDto"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "CourierProfile"
+        ],
+        "operationId": "RequestCourierWithdrawal",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CourierWithdrawalBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourierPayoutDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/couriers": {
+      "get": {
+        "tags": [
+          "BackofficeCouriers"
+        ],
+        "operationId": "ListAdminCouriers",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "city",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CourierProfileDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/couriers/{profileId}/documents/{documentId}": {
+      "get": {
+        "tags": [
+          "BackofficeCouriers"
+        ],
+        "operationId": "GetCourierDocumentFile",
+        "parameters": [
+          {
+            "name": "profileId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "documentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/couriers/{profileId}/approve": {
+      "post": {
+        "tags": [
+          "BackofficeCouriers"
+        ],
+        "operationId": "ApproveCourier",
+        "parameters": [
+          {
+            "name": "profileId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourierProfileDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/couriers/{profileId}/reject": {
+      "post": {
+        "tags": [
+          "BackofficeCouriers"
+        ],
+        "operationId": "RejectCourier",
+        "parameters": [
+          {
+            "name": "profileId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CourierReasonBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourierProfileDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/couriers/{profileId}/suspend": {
+      "post": {
+        "tags": [
+          "BackofficeCouriers"
+        ],
+        "operationId": "SuspendCourier",
+        "parameters": [
+          {
+            "name": "profileId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CourierReasonBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourierProfileDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/couriers/process-expirations": {
+      "post": {
+        "tags": [
+          "BackofficeCouriers"
+        ],
+        "operationId": "ProcessCourierExpirations",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourierExpirationsResultDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/couriers/withdrawals": {
+      "get": {
+        "tags": [
+          "BackofficeCouriers"
+        ],
+        "operationId": "ListAdminCourierWithdrawals",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CourierPayoutDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/couriers/{profileId}/adjustments": {
+      "post": {
+        "tags": [
+          "BackofficeCouriers"
+        ],
+        "operationId": "CreateCourierManualAdjustment",
+        "parameters": [
+          {
+            "name": "profileId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CourierAdjustmentBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourierLedgerEntryDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/seller/template/items": {
       "get": {
         "tags": [
@@ -13549,6 +15139,111 @@
           },
           "action": {
             "type": "string"
+          }
+        }
+      },
+      "ActiveNetworkDeliveryDto": {
+        "required": [
+          "deliveryId",
+          "orderId",
+          "orderNumber",
+          "status",
+          "pickupStoreName",
+          "pickupAddress",
+          "destinationAddress",
+          "destinationReference",
+          "destinationDistrict",
+          "destinationLatitude",
+          "destinationLongitude",
+          "customerName",
+          "customerPhone",
+          "courierPayoutCents",
+          "estimatedDistanceKm",
+          "requiresCode",
+          "codeLocked",
+          "codeAttemptsLeft",
+          "hasProofPhoto",
+          "assignedAt",
+          "pickedUpAt"
+        ],
+        "type": "object",
+        "properties": {
+          "deliveryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "orderId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "orderNumber": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "status": {
+            "type": "string"
+          },
+          "pickupStoreName": {
+            "type": "string"
+          },
+          "pickupAddress": {
+            "type": "string"
+          },
+          "destinationAddress": {
+            "type": "string"
+          },
+          "destinationReference": {
+            "type": "string",
+            "nullable": true
+          },
+          "destinationDistrict": {
+            "type": "string"
+          },
+          "destinationLatitude": {
+            "type": "number",
+            "format": "double"
+          },
+          "destinationLongitude": {
+            "type": "number",
+            "format": "double"
+          },
+          "customerName": {
+            "type": "string",
+            "nullable": true
+          },
+          "customerPhone": {
+            "type": "string",
+            "nullable": true
+          },
+          "courierPayoutCents": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "estimatedDistanceKm": {
+            "type": "number",
+            "format": "double"
+          },
+          "requiresCode": {
+            "type": "boolean"
+          },
+          "codeLocked": {
+            "type": "boolean"
+          },
+          "codeAttemptsLeft": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "hasProofPhoto": {
+            "type": "boolean"
+          },
+          "assignedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "pickedUpAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
           }
         }
       },
@@ -14390,6 +16085,17 @@
             "type": "string"
           }
         }
+      },
+      "CancelNoCourierBody": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "default": null,
+            "nullable": true
+          }
+        },
+        "nullable": true
       },
       "CartDto": {
         "required": [
@@ -15250,6 +16956,45 @@
           }
         }
       },
+      "CourierAdjustmentBody": {
+        "required": [
+          "signedAmountCents",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "signedAmountCents": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      },
+      "CourierAvailabilityBody": {
+        "required": [
+          "isOnline"
+        ],
+        "type": "object",
+        "properties": {
+          "isOnline": {
+            "type": "boolean"
+          },
+          "latitude": {
+            "type": "number",
+            "format": "double",
+            "default": null,
+            "nullable": true
+          },
+          "longitude": {
+            "type": "number",
+            "format": "double",
+            "default": null,
+            "nullable": true
+          }
+        }
+      },
       "CourierBody": {
         "required": [
           "latitude",
@@ -15401,6 +17146,41 @@
           }
         }
       },
+      "CourierDocumentDto": {
+        "required": [
+          "id",
+          "kind",
+          "contentType",
+          "expiresAt",
+          "status",
+          "uploadedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "contentType": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "status": {
+            "type": "string"
+          },
+          "uploadedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "CourierDto": {
         "required": [
           "accountId",
@@ -15420,6 +17200,99 @@
           "maskedPhone": {
             "type": "string",
             "nullable": true
+          }
+        }
+      },
+      "CourierExpirationsResultDto": {
+        "required": [
+          "suspendedCount"
+        ],
+        "type": "object",
+        "properties": {
+          "suspendedCount": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "CourierIndicatorsDto": {
+        "required": [
+          "completedDeliveries",
+          "offersReceived",
+          "offersAccepted",
+          "acceptanceRate",
+          "cancelledAfterAccept",
+          "ratingAverage",
+          "onlineHours30d",
+          "deliveryHoursTotal"
+        ],
+        "type": "object",
+        "properties": {
+          "completedDeliveries": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "offersReceived": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "offersAccepted": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "acceptanceRate": {
+            "type": "number",
+            "format": "double"
+          },
+          "cancelledAfterAccept": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "ratingAverage": {
+            "type": "number",
+            "format": "double"
+          },
+          "onlineHours30d": {
+            "type": "number",
+            "format": "double"
+          },
+          "deliveryHoursTotal": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "CourierLedgerEntryDto": {
+        "required": [
+          "id",
+          "kind",
+          "amountCents",
+          "referenceKey",
+          "description",
+          "createdAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "amountCents": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "referenceKey": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -15475,6 +17348,172 @@
           }
         }
       },
+      "CourierPayoutDto": {
+        "required": [
+          "id",
+          "courierProfileId",
+          "amountCents",
+          "pixKeyMasked",
+          "status",
+          "externalRef",
+          "failureReason",
+          "createdAt",
+          "completedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "courierProfileId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "amountCents": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "pixKeyMasked": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "externalRef": {
+            "type": "string",
+            "nullable": true
+          },
+          "failureReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "completedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        }
+      },
+      "CourierProfileDto": {
+        "required": [
+          "id",
+          "accountId",
+          "fullName",
+          "cpfMasked",
+          "pixKeyMasked",
+          "city",
+          "state",
+          "vehicleType",
+          "vehiclePlate",
+          "vehicleModel",
+          "status",
+          "rejectionReason",
+          "isOnline",
+          "lastLatitude",
+          "lastLongitude",
+          "ratingAverage",
+          "acceptanceRate",
+          "completedDeliveriesCount",
+          "requiredDocuments",
+          "documents",
+          "createdAt",
+          "updatedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "cpfMasked": {
+            "type": "string"
+          },
+          "pixKeyMasked": {
+            "type": "string"
+          },
+          "city": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "vehicleType": {
+            "type": "string"
+          },
+          "vehiclePlate": {
+            "type": "string",
+            "nullable": true
+          },
+          "vehicleModel": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string"
+          },
+          "rejectionReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "isOnline": {
+            "type": "boolean"
+          },
+          "lastLatitude": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "lastLongitude": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "ratingAverage": {
+            "type": "number",
+            "format": "double"
+          },
+          "acceptanceRate": {
+            "type": "number",
+            "format": "double"
+          },
+          "completedDeliveriesCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "requiredDocuments": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "documents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CourierDocumentDto"
+            }
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "CourierRatingSummaryDto": {
         "required": [
           "courierAccountId",
@@ -15500,6 +17539,87 @@
           "reviewCount": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "CourierReasonBody": {
+        "required": [
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          }
+        }
+      },
+      "CourierWalletDto": {
+        "required": [
+          "availableCents",
+          "pendingCents",
+          "totalEarned30dCents",
+          "onlineHours30d",
+          "averageEarningsPerHourCents",
+          "minWithdrawalCents",
+          "pixKeyMasked",
+          "entries"
+        ],
+        "type": "object",
+        "properties": {
+          "availableCents": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "pendingCents": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalEarned30dCents": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "onlineHours30d": {
+            "type": "number",
+            "format": "double"
+          },
+          "averageEarningsPerHourCents": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "minWithdrawalCents": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "pixKeyMasked": {
+            "type": "string"
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CourierLedgerEntryDto"
+            }
+          }
+        }
+      },
+      "CourierWithdrawalBody": {
+        "required": [
+          "amountCents"
+        ],
+        "type": "object",
+        "properties": {
+          "amountCents": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "pixKey": {
+            "type": "string",
+            "default": null,
+            "nullable": true
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "default": null,
+            "nullable": true
           }
         }
       },
@@ -15991,6 +18111,134 @@
           "distanceMeters": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "DispatchJobDto": {
+        "required": [
+          "id",
+          "orderId",
+          "orderNumber",
+          "status",
+          "destinationDistrict",
+          "estimatedDistanceKm",
+          "deliveryFeeCents",
+          "courierPayoutCents",
+          "platformMarginCents",
+          "assignedCourierAccountId",
+          "assignedDeliveryId",
+          "offersSentCount",
+          "createdAt",
+          "timeoutAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "orderId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "orderNumber": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "status": {
+            "type": "string"
+          },
+          "destinationDistrict": {
+            "type": "string"
+          },
+          "estimatedDistanceKm": {
+            "type": "number",
+            "format": "double"
+          },
+          "deliveryFeeCents": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "courierPayoutCents": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "platformMarginCents": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "assignedCourierAccountId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "assignedDeliveryId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "offersSentCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "timeoutAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "DispatchRulesDto": {
+        "required": [
+          "weightProximity",
+          "weightRating",
+          "weightAcceptanceRate",
+          "weightVehicleFit",
+          "offerTimeoutSeconds",
+          "noCourierTimeoutMinutes",
+          "defaultCourierSharePercent",
+          "maxCodeAttempts",
+          "declinePolicy"
+        ],
+        "type": "object",
+        "properties": {
+          "weightProximity": {
+            "type": "number",
+            "format": "double"
+          },
+          "weightRating": {
+            "type": "number",
+            "format": "double"
+          },
+          "weightAcceptanceRate": {
+            "type": "number",
+            "format": "double"
+          },
+          "weightVehicleFit": {
+            "type": "number",
+            "format": "double"
+          },
+          "offerTimeoutSeconds": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "noCourierTimeoutMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "defaultCourierSharePercent": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maxCodeAttempts": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "declinePolicy": {
+            "type": "string"
           }
         }
       },
@@ -17735,6 +19983,179 @@
         "properties": {
           "geoJson": {
             "type": "string"
+          }
+        }
+      },
+      "NetworkCompleteBody": {
+        "required": [
+          "code"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          }
+        }
+      },
+      "NetworkCompleteSupportBody": {
+        "required": [
+          "supportNote"
+        ],
+        "type": "object",
+        "properties": {
+          "supportNote": {
+            "type": "string"
+          }
+        }
+      },
+      "NetworkDeliveryHistoryItemDto": {
+        "required": [
+          "deliveryId",
+          "orderNumber",
+          "destinationDistrict",
+          "destinationCity",
+          "destinationState",
+          "estimatedDistanceKm",
+          "courierPayoutCents",
+          "confirmedWithCode",
+          "assignedAt",
+          "pickedUpAt",
+          "deliveredAt"
+        ],
+        "type": "object",
+        "properties": {
+          "deliveryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "orderNumber": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "destinationDistrict": {
+            "type": "string"
+          },
+          "destinationCity": {
+            "type": "string"
+          },
+          "destinationState": {
+            "type": "string"
+          },
+          "estimatedDistanceKm": {
+            "type": "number",
+            "format": "double"
+          },
+          "courierPayoutCents": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "confirmedWithCode": {
+            "type": "boolean"
+          },
+          "assignedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "pickedUpAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "deliveredAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        }
+      },
+      "NetworkOfferDto": {
+        "required": [
+          "offerId",
+          "dispatchJobId",
+          "orderNumber",
+          "pickupStoreName",
+          "pickupAddress",
+          "destinationDistrict",
+          "estimatedDistanceKm",
+          "distanceToPickupKm",
+          "courierPayoutCents",
+          "status",
+          "offeredAt",
+          "expiresAt"
+        ],
+        "type": "object",
+        "properties": {
+          "offerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "dispatchJobId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "orderNumber": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pickupStoreName": {
+            "type": "string"
+          },
+          "pickupAddress": {
+            "type": "string"
+          },
+          "destinationDistrict": {
+            "type": "string"
+          },
+          "estimatedDistanceKm": {
+            "type": "number",
+            "format": "double"
+          },
+          "distanceToPickupKm": {
+            "type": "number",
+            "format": "double"
+          },
+          "courierPayoutCents": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "status": {
+            "type": "string"
+          },
+          "offeredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "NetworkPickupBody": {
+        "required": [
+          "pickupCode"
+        ],
+        "type": "object",
+        "properties": {
+          "pickupCode": {
+            "type": "string"
+          }
+        }
+      },
+      "NetworkPositionBody": {
+        "required": [
+          "latitude",
+          "longitude"
+        ],
+        "type": "object",
+        "properties": {
+          "latitude": {
+            "type": "number",
+            "format": "double"
+          },
+          "longitude": {
+            "type": "number",
+            "format": "double"
           }
         }
       },
@@ -19648,6 +22069,28 @@
           }
         }
       },
+      "ProcessDispatchTimeoutsResultDto": {
+        "required": [
+          "expiredOffers",
+          "reofferedJobs",
+          "noCourierJobs"
+        ],
+        "type": "object",
+        "properties": {
+          "expiredOffers": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "reofferedJobs": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "noCourierJobs": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "ProductDto": {
         "required": [
           "id",
@@ -21392,6 +23835,16 @@
             "nullable": true
           }
         }
+      },
+      "RequestDispatchBody": {
+        "type": "object",
+        "properties": {
+          "requiresLargeVehicle": {
+            "type": "boolean",
+            "default": false
+          }
+        },
+        "nullable": true
       },
       "RequestReturnBody": {
         "required": [
@@ -23979,6 +26432,47 @@
           }
         }
       },
+      "UpsertCourierProfileInput": {
+        "required": [
+          "fullName",
+          "cpf",
+          "pixKey",
+          "city",
+          "state",
+          "vehicleType",
+          "vehiclePlate",
+          "vehicleModel"
+        ],
+        "type": "object",
+        "properties": {
+          "fullName": {
+            "type": "string"
+          },
+          "cpf": {
+            "type": "string"
+          },
+          "pixKey": {
+            "type": "string"
+          },
+          "city": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "vehicleType": {
+            "type": "string"
+          },
+          "vehiclePlate": {
+            "type": "string",
+            "nullable": true
+          },
+          "vehicleModel": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
       "VerifyOtpRequest": {
         "required": [
           "phone",
@@ -24200,6 +26694,12 @@
       "name": "MyOrders"
     },
     {
+      "name": "PublicDelivery"
+    },
+    {
+      "name": "BackofficeDelivery"
+    },
+    {
       "name": "Courier"
     },
     {
@@ -24219,6 +26719,9 @@
     },
     {
       "name": "StoreOrders"
+    },
+    {
+      "name": "NetworkCourier"
     },
     {
       "name": "Notifications"
@@ -24282,6 +26785,12 @@
     },
     {
       "name": "BackofficeAds"
+    },
+    {
+      "name": "CourierProfile"
+    },
+    {
+      "name": "BackofficeCouriers"
     },
     {
       "name": "Template"

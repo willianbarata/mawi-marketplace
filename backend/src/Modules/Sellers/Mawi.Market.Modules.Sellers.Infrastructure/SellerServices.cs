@@ -142,7 +142,8 @@ internal sealed class SellerDirectory(SellersDbContext db, IClock clock, ICityDi
             Map.PublicFileUrl(seller.LogoKey),
             Map.PublicFileUrl(seller.LogoThumbKey),
             Map.PublicFileUrl(seller.CoverKey),
-            Map.PublicFileUrl(seller.CoverThumbKey));
+            Map.PublicFileUrl(seller.CoverThumbKey),
+            $"{address.Street}, {address.Number} - {address.District}");
     }
 
     public async Task<VisibleSellerRef?> FindVisibleAsync(Guid sellerId, CancellationToken cancellationToken)
@@ -165,7 +166,8 @@ internal sealed class SellerDirectory(SellersDbContext db, IClock clock, ICityDi
             Map.PublicFileUrl(seller.LogoKey),
             Map.PublicFileUrl(seller.LogoThumbKey),
             Map.PublicFileUrl(seller.CoverKey),
-            Map.PublicFileUrl(seller.CoverThumbKey));
+            Map.PublicFileUrl(seller.CoverThumbKey),
+            $"{address.Street}, {address.Number} - {address.District}");
     }
 
     public async Task<string?> GetRoleAsync(Guid sellerId, Guid accountId, CancellationToken cancellationToken)
